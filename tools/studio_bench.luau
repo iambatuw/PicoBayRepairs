@@ -1,6 +1,10 @@
 -- Run in Studio's command bar in Edit mode. All geometry lives in a detached folder.
+-- Set exhaustive to false for a quick pass with one fault per phone.
+local exhaustive = true
 local source = game.StarterPlayer.StarterPlayerScripts.Pico
 local Bench = require(source.Bench)
+local Phone = require(source.BenchArt.Phone)
+local Display = require(source.BenchArt.Display)
 local Catalog = require(game.ReplicatedStorage.Shared.Catalog)
 local Repairs = require(game.ReplicatedStorage.Shared.Repairs)
 local container = Instance.new("Folder")
@@ -37,10 +41,20 @@ local function changeFinish(state, finish)
 	swaps += 1
 end
 
-assert(#Catalog.devices.order == 12 and #Catalog.order == 8, "Review bench coverage")
-for i, device in ipairs(Catalog.devices.order) do
-	local job = Catalog.job(i - 1)
-	local fault = Catalog.order[(i - 1) % #Catalog.order + 1]
+assert(#Catalog.devices.order == 36 and #Catalog.order == 8, "Review bench coverage")
+local function exercise(i, device, fault)
+	local job = Catalog.job(i - 1, fault)
+	local album = Catalog.phone(i)
+	album.fault, album.customer = "preview", 1
+	local holder = Instance.new("WorldModel")
+	local sample = Phone.build(holder, album)
+	assert(sample.parts.board and not sample.display and not sample.reject, device)
+	local front = Instance.new("Frame")
+	Display.preview(front, album)
+	assert(front:FindFirstChild("Lens") and front:FindFirstChild("Battery"), device)
+	assert((front:FindFirstChild("Live capsule") ~= nil) == (Catalog.devices.models[device].cutout == "pill"))
+	front:Destroy()
+	holder:Destroy()
 	assert(job.device == device and job.fault == fault, "Unexpected job for " .. device)
 	local steps = Repairs.plan(fault)
 	local state = {
@@ -84,11 +98,21 @@ for i, device in ipairs(Catalog.devices.order) do
 	bench:destroy()
 	assert(#container:GetChildren() == 0, "Geometry leak after " .. fault)
 end
+local runs = if exhaustive then #Catalog.order else 1
+for i, device in ipairs(Catalog.devices.order) do
+	for pass = 1, runs do
+		exercise(i, device, Catalog.order[(i + pass - 2) % #Catalog.order + 1])
+	end
+	if i % 4 == 0 then
+		task.wait()
+	end
+end
 container:Destroy()
-assert(swaps == 2, "Missing finish swap coverage")
+assert(swaps == 2 * runs, "Missing finish swap coverage")
 return string.format(
-	"PASS  %d models, %d steps, %d targets, two mat swaps and final diagnostics",
+	"PASS  %d models with album views, %d steps, %d targets, %d mat swaps and final diagnostics",
 	#Catalog.devices.order,
 	count,
-	contacts
+	contacts,
+	swaps
 )

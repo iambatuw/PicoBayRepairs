@@ -454,6 +454,9 @@ function Hand:tick(dt)
 			local d = ring.d + pulse + (if selected then 4 else 0)
 			local diameter = math.min(d, if self.needle then math.max(12, self.unit * 0.45 / ui.scale) else 44)
 			ring.object.Position = U(pos.X, pos.Y)
+			if t.axis == "x" then
+				diameter = math.min(diameter, math.max(11, self.unit * 0.34 / ui.scale))
+			end
 			ring.object.Size = U(diameter, diameter)
 			ring.stroke.Color = if selected then c.aqua else c.gold
 		elseif finished then

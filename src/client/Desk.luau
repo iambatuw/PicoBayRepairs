@@ -69,6 +69,48 @@ local function tabBar(ui, p, w, y)
 	end
 end
 
+local staff = {
+	clerk = {
+		portrait = 9,
+		role = "Clerk",
+		station = "Pickup desk · Right",
+		benefit = "Faster visits and $18 extra per sale.",
+		backdrop = c.lemon,
+	},
+	tech = {
+		portrait = 10,
+		role = "Technician",
+		station = "Parts bench · Left",
+		benefit = "Removes and refits two screws per job.",
+		backdrop = c.sky,
+	},
+}
+
+local function staffRow(a, list, key, y, w, row, narrow, hired)
+	local member, item = staff[key], Catalog.goods[key]
+	local size = if narrow then 72 else math.min(102, row - 24)
+	local top = if narrow then 9 else (row - size) / 2
+	local photo = a.view(list, item.name, 13, y + top, size, size, member.backdrop)
+	a.outline(photo, 2, c.ink)
+	Cast.portrait(photo, member.portrait)
+	local x = size + 27
+	local width = w - x - (if narrow then 38 else 190)
+	local name = item.name .. " · " .. member.role
+	a.fit(a.label(list, name, x, y + top, width, 29, f.title, 23), 15)
+	a.fit(a.label(list, member.station, x, y + top + 28, width, 22, f.bold, 17, c.teal))
+	if narrow then
+		a.fit(a.label(list, member.benefit, 12, y + 85, w - 45, 27, f.body, 17, c.gray), 12)
+	else
+		a.label(list, member.benefit, x, y + top + 50, width, 48, f.body, 17, c.gray, nil, true)
+	end
+	local text = if hired then "Paid $" .. item.price else "Lv. " .. item.level .. " · One-time fee"
+	if narrow then
+		a.label(list, text, x, y + top + 49, width, 22, f.bold, 15, c.gray)
+	else
+		a.fit(a.center(list, text, w - 174, y + (row - 50) / 2 - 26, 139, 22, f.bold, 15, c.gray))
+	end
+end
+
 function Desk.upgrade(ui)
 	dim(ui)
 	local a, data = ui.kit, ui.state
@@ -76,7 +118,11 @@ function Desk.upgrade(ui)
 	local short = ui.h < 480
 	local narrow = w < 505
 	local row = if narrow then 122 elseif short then math.clamp(math.floor((ui.h - 150) / 3), 70, 77) else 98
-	local h = math.min(ui.h - 20, 135 + 3 * row)
+	local team = ui.tab == "Team"
+	if team then
+		row = if narrow then 178 else 132
+	end
+	local h = math.min(ui.h - 20, 135 + #Catalog.shelves[ui.tab] * row)
 	local p = header(ui, w, h, "UpgradeDesk", "Upgrades")
 	counter(a, p, data, w)
 	tabBar(ui, p, w, 65)
@@ -98,79 +144,80 @@ function Desk.upgrade(ui)
 		local bought = data.owned[key]
 		local reason = Catalog.lock(data, key)
 		local price = Catalog.price(data, key)
-		local badge = if key == "tech" or key == "clerk" then "Team" else key
-		local size = if narrow then 46 elseif short then 51 else 64
-		local art = a.frame(
-			list,
-			key,
-			10,
-			y + (if narrow then 9 else (row - size) / 2),
-			size,
-			size,
-			if bought then c.mint else c.cream,
-			12
-		)
-		if badge == "Team" then
-			Cast.portrait(a.view(art, "Portrait", 0, 0, size, size), if key == "clerk" then 9 else 10)
+		if team then
+			staffRow(a, list, key, y, w, row, narrow, bought)
 		else
-			a.icon(art, badge, 7, 7, size - 14)
-		end
-		local tx = 22 + size
-		local maxW = w - tx - (if narrow then 144 else 174)
-		a.fit(
+			local size = if narrow then 46 elseif short then 51 else 64
+			local art = a.frame(
+				list,
+				key,
+				10,
+				y + (if narrow then 9 else (row - size) / 2),
+				size,
+				size,
+				if bought then c.mint else c.cream,
+				12
+			)
+			a.icon(art, key, 7, 7, size - 14)
+			local tx = 22 + size
+			local maxW = w - tx - (if narrow then 144 else 174)
+			a.fit(
+				a.label(
+					list,
+					spec.name,
+					tx,
+					y + (if narrow then 8 elseif short then 5 else 11),
+					maxW,
+					29,
+					f.title,
+					if narrow then 19 else 22
+				)
+			)
+			if narrow then
+				a.label(
+					list,
+					if bought then "In use" else "Level " .. spec.level,
+					tx,
+					y + 32,
+					maxW,
+					23,
+					f.bold,
+					16,
+					c.gray
+				)
+			end
 			a.label(
 				list,
-				spec.name,
-				tx,
-				y + (if narrow then 8 elseif short then 5 else 11),
-				maxW,
-				29,
-				f.title,
-				if narrow then 19 else 22
-			)
-		)
-		if narrow then
-			a.label(
-				list,
-				if key == "clerk"
-					then "Shop clerk"
-					elseif key == "tech" then "Technician"
-					else (if bought then "In use" else "Level " .. spec.level),
-				tx,
-				y + 32,
-				maxW,
-				23,
-				f.bold,
-				16,
-				c.gray
+				spec.detail,
+				if narrow then 11 else tx,
+				y + (if narrow then 58 elseif short then 30 else 38),
+				if narrow then w - 43 else maxW,
+				if narrow then 54 elseif short then 41 else 50,
+				f.body,
+				if short then 16 else 18,
+				c.gray,
+				nil,
+				true
 			)
 		end
-		local note = spec.detail
-		if key == "tech" and not narrow then
-			note = "Your technician takes care of two screws at each stage."
-		end
-		a.label(
-			list,
-			note,
-			if narrow then 11 else tx,
-			y + (if narrow then 58 elseif short then 30 else 38),
-			if narrow then w - 43 else maxW,
-			if narrow then 54 elseif short then 41 else 50,
-			f.body,
-			if short then 16 else 18,
-			c.gray,
-			nil,
-			true
-		)
-		local bw = if narrow then 107 else 125
+		local bw = if team then 139 elseif narrow then 107 else 125
 		local bx = w - bw - 35
 		local side = a:touchSize(48)
-		local by = y + (if narrow then 7 else (row - side) / 2)
+		local by = y + (if team and narrow then 115 elseif narrow then 7 else (row - side) / 2)
+		local offer = (if team then "Hire · $" else "$") .. price
+		if team and narrow then
+			if reason and not bought then
+				a.fit(a.label(list, reason, 13, by, bx - 22, side, f.bold, 16, c.rust), 13)
+			end
+			if bought or not reason then
+				bx, bw = 13, w - 48
+			end
+		end
 		if bought then
 			a:button(
 				list,
 				"Owned" .. key,
-				"Owned",
+				if team then "Hired" else "Owned",
 				bx,
 				by,
 				bw,
@@ -179,11 +226,15 @@ function Desk.upgrade(ui)
 				{ fill = c.mint, icon = "check", iconSize = 18, color = c.teal, border = false, size = 17 }
 			)
 		elseif reason then
-			a.center(list, "$" .. price, bx, by - 2, bw, 25, f.title, 20, c.ink)
-			a.fit(a.center(list, reason, bx - 4, by + 23, bw + 8, 23, f.bold, 15, c.rust), 13)
+			if team and narrow then
+				a.center(list, offer, bx, by, bw, side, f.title, 20, c.ink)
+			else
+				a.center(list, offer, bx, by - 2, bw, 25, f.title, 20, c.ink)
+				a.fit(a.center(list, reason, bx - 4, by + 23, bw + 8, 23, f.bold, 15, c.rust), 13)
+			end
 		else
 			local buy, caption
-			buy = a:button(list, "Buy" .. key, "$" .. price, bx, by, bw, side, function()
+			buy = a:button(list, "Buy" .. key, offer, bx, by, bw, side, function()
 				if buy:GetAttribute("Tint") then
 					ui.purchase = key
 					ui:send("buy", key)
@@ -192,11 +243,11 @@ function Desk.upgrade(ui)
 					if cancelConfirm then
 						cancelConfirm()
 					end
-					caption.Text = "Confirm"
+					caption.Text = if team then "Confirm $" .. price else "Confirm"
 					buy:SetAttribute("Tint", c.aqua)
 					a:tween(buy, 0.09, { BackgroundColor3 = c.aqua })
 					cancelConfirm = function()
-						caption.Text = "$" .. price
+						caption.Text = offer
 						buy:SetAttribute("Tint", nil)
 						a:tween(buy, 0.09, { BackgroundColor3 = c.gold })
 					end

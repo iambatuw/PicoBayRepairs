@@ -135,28 +135,13 @@ Catalog.checklist = {
 	button = { "Switch detected", "Return spring OK", "Signal stable" },
 }
 
-local colors = {
-	"FA8261",
-	"47C6D7",
-	"7797F8",
-	"F4B4CF",
-	"F6B842",
-	"A8A2F0",
-	"80CCA4",
-	"EA6C89",
-	"F17732",
-	"9585E6",
-	"7BC8A7",
-	"E6CB8D",
-}
-
 function Catalog.phone(index)
 	local key = Devices.order[(index - 1) % #Devices.order + 1]
 	local spec = Devices.models[key]
 	return {
 		device = key,
 		model = if #spec.name <= 3 then spec.title else spec.name,
-		color = colors[(index - 1) % #colors + 1],
+		color = spec.color,
 	}
 end
 

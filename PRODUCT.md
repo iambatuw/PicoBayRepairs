@@ -20,4 +20,4 @@ A neighbor needs a working phone. Bring it home, find what failed, repair it at 
 
 ## Development choices
 
-The game uses Luau, Roblox native parts, a scripted camera and Rojo. Real model names label original stylized phones. The characters, town, rates and progression are fictional. A rotating ferry market lets players refurbish phones between customer jobs. The lab phone runs a tile puzzle. Cosmetic work mats are the only planned Robux purchases. The repair sequences are game mechanics and omit real device procedures.
+The game uses Luau, Roblox native parts, a scripted camera and Rojo. The six phone makers and all model names are fictional. The album and workbench share each handset's camera, battery, circuit board and contact layout. A rotating ferry market lets players refurbish phones between customer jobs. The lab phone runs a tile puzzle. Cosmetic work mats are the only planned Robux purchases. The repair sequences are game mechanics and omit real device procedures.

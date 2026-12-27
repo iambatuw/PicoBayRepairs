@@ -29,30 +29,31 @@ function Targets.list(step, job, origin)
 	if not step then
 		return list
 	end
+	local layout = Phone.layout(job)
 	for i, id in step.ids do
 		local kind = step.kind
 		if kind == "heat" or kind == "seal" then
 			local x, z, axis, length = edge(i)
 			add(list, id, origin, x, if kind == "heat" then 0.037 else -0.053, z, 0.396, axis, length)
 		elseif kind == "screw" or kind == "unscrew" then
-			local p = Phone.screws[i]
+			local p = layout.screws[i]
 			add(list, id, origin, p[1], 0.086, p[2], 0.31)
 		elseif kind == "solder" or kind == "desolder" then
-			local p = Phone.pads[job.fault][i]
+			local p = layout.pads[job.fault][i]
 			add(list, id, origin, p[1], -0.024, p[2], 0.294)
 		elseif kind == "plug" or kind == "unplug" then
 			local tilt = if kind == "plug" then Phone.lidOpen else CFrame.identity
-			local p = (Phone.lidPivot(id) * tilt * Phone.lidTip).Position
+			local p = (Phone.lidPivot(id, layout) * tilt * Phone.lidTip).Position
 			add(list, id, origin, p.X, p.Y, p.Z, 0.434)
 		elseif kind == "peel" then
-			local p = Phone.tabs[i]
+			local p = layout.tabs[i]
 			add(list, id, origin, p[1], -0.038, p[2], 0.456)
 		elseif kind == "test" then
 			add(list, id, origin, (i - 2) * 1.2, 0.003, 1.45, 0.458)
 		elseif kind == "lift" or kind == "close" then
 			add(list, id, origin, 0, 0, 0, 0.914)
 		else
-			local p = Phone.slots[step.part]
+			local p = layout.slots[step.part]
 			add(list, id, origin, p[1], -0.059, p[2], p[3])
 		end
 	end
@@ -121,15 +122,18 @@ function Targets.outline(parent)
 	return corners
 end
 
-function Targets.place(corners, step, progress, origin)
+function Targets.place(corners, step, progress, origin, layout)
 	local fitting = step and step.kind == "install"
 	local alpha = if fitting then math.min((progress[step.part] or 0) * 1.5, 1) else 1
 	for _, c in corners do
 		c.arm.Transparency = alpha
 		c.foot.Transparency = alpha
 		if alpha < 1 then
-			local target = Phone.slots[step.part]
-			local extent = bounds[step.part]
+			local target = layout.slots[step.part]
+			local extent = if step.part == "notch" and layout.centered
+				then { 1.19, 0.982 }
+				elseif step.part == "board" then { 1.14, 1.12 }
+				else bounds[step.part]
 			local x = target[1] + extent[1] * c.a / 2
 			local z = target[2] + extent[2] * c.b / 2
 			local y = if step.part == "frame" then -0.757 else 0.012

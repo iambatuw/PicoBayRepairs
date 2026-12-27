@@ -385,7 +385,15 @@ function ui:receive(data, event)
 			self.page = nil
 		end
 		if item then
-			self:notice(item.name .. (if item.tab == "Software" then " installed." else " unlocked."))
+			self:notice(
+				item.name
+					.. (
+						if item.tab == "Software"
+							then " installed."
+							elseif item.tab == "Team" then " hired."
+							else " unlocked."
+					)
+			)
 		end
 	elseif event == "travel" then
 		self.page = nil

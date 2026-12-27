@@ -98,10 +98,10 @@ end
 function Bay:anchors()
 	return {
 		path = { V(22, 0, -7.8), V(7.4, 0, -7.8), V(5.9, 0, -6.3), V(5.9, 0, 1.8) },
-		staff = { forward(2.28, 0.7, 0), forward(-1.1, 0.7, 0) },
+		staff = { forward(9.65, 0.7, -0.94, -9), forward(-8.76, 0.7, -0.94) },
 		pet = if self.shop then forward(-2.98, 0.07, 4.45, 12) else forward(-3.55, 0.07, 4.1, 12),
-		computer = if self.shop then V(-6.441, 4.279, -0.568) else V(-5.68, 4.377, -1.034),
-		bench = if self.shop then V(-1.253, 2.804, 2.581) else V(-0.013, 2.964, -0.079),
+		computer = if self.shop then V(-4.73, 4.279, -0.987) else V(-5.68, 4.377, -1.034),
+		bench = if self.shop then V(0.012, 2.815, 2.174) else V(-0.013, 2.964, -0.079),
 		door = V(5.9, 3.07, 1.8),
 	}
 end
@@ -124,6 +124,13 @@ function Bay:view(name, aspect)
 	-- Frame the room vertically on narrow devices. Do not crop either
 	-- interaction when the phone rotates or the Studio viewport is resized.
 	local narrow = math.clamp((0.46 - a) / 0.09, 0, 1)
+	if self.shop then
+		-- The pickup and parts desks flank the central workbench.
+		local eye = V(4.85 - 3.45 * p, 9.85 + 6.35 * p + 3.1 * narrow, 20.2 + 1.2 * p + 3.9 * narrow)
+		local look = V(0.27 - 0.38 * p, 3.6 - 0.8 * p, 0.25 - 0.5 * p)
+		local fov = math.clamp(math.deg(2 * math.atan(0.595 / a)), 37.6, 79)
+		return CFrame.lookAt(eye, look), fov
+	end
 	local eye = V(5.4 - 4 * p, 9.8 + 6.4 * p + 3.1 * narrow, 19.2 + 2.2 * p + 3.9 * narrow)
 	local look = V(-0.15 + 0.04 * p, 3.6 - 0.8 * p, 0.25 - 0.5 * p)
 	local fov = math.clamp(math.deg(2 * math.atan(0.39 / a)), 36, 79)

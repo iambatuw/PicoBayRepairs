@@ -562,10 +562,24 @@ function Art.phone(color, cracked, job)
 	piece(model, "Wallpaper", display, CF(0, -0.002, 0.068), 0.474, 0.876, 0.022)
 	oval(model, "Sun", gold, 0.062, 0.159, 0.081, 0.255, 0.251, 0.027)
 	oval(model, "Wave", "158596", 0, -0.011, 0.087, 0.464, 0.164, 0.027, tilt(0, 0, 8))
-	if device.cutout == "dot" then
+	if device.cutout == "corner" then
+		oval(model, "Camera", ink, 0.18, 0.399, 0.081, 0.042, 0.042, 0.023)
+	elseif device.cutout == "drop" then
+		oval(model, "Drop", ink, 0, 0.423, 0.081, 0.052, 0.063, 0.023)
+	elseif device.cutout == "dot" then
 		oval(model, "Camera", ink, 0, 0.399, 0.081, 0.042, 0.042, 0.023)
-	elseif device.cutout == "pill" then
-		oval(model, "Sensors", ink, 0, 0.396, 0.081, 0.166, 0.043, 0.027)
+	elseif device.cutout == "dual" or device.cutout == "pill" then
+		oval(
+			model,
+			"Sensors",
+			ink,
+			0,
+			0.396,
+			0.081,
+			if device.cutout == "dual" then 0.084 else 0.132,
+			0.043,
+			0.027
+		)
 	else
 		piece(model, "Notch", ink, CF(0, 0.431, 0.083), 0.203, 0.053, 0.027)
 	end

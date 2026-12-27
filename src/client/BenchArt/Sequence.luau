@@ -70,7 +70,7 @@ function Sequence.new(parent, job, origin)
 	self.corners = Targets.outline(assembly)
 	self.flex = ribbon(assembly)
 	self.tape = {}
-	for i, p in Phone.tabs do
+	for i, p in self.phone.layout.tabs do
 		local part = B.box(assembly, "Adhesive tail", p[1], 0, p[2], 0.408, 0.023, 0.057, "FFEBC4")
 		part.Transparency = 1
 		self.tape[i] = part
@@ -352,7 +352,7 @@ function Sequence:update(state)
 	end
 	self.lamp.Brightness = if state.owned and state.owned.lights and not state.atHome then 1.13 else 0.54
 	Targets.paint(self.rim, kind, progress)
-	Targets.place(self.corners, step, progress, self.origin)
+	Targets.place(self.corners, step, progress, self.origin, self.phone.layout)
 	self:glass(kind, done, progress, kind == "fixed")
 	self:hardware(kind, done, progress)
 	self:routeFlex()
@@ -384,7 +384,7 @@ function Sequence:grasp(point)
 		local pose = self.phone.screen:GetPivot()
 		return pose.Position, pose.Rotation
 	elseif kind == "peel" then
-		local index = nearest(Phone.tabs, point - self.origin)
+		local index = nearest(self.phone.layout.tabs, point - self.origin)
 		if amount(self.progress, "tab" .. index) < 1 then
 			return (self.phone.tabs[index]:GetPivot() * cf(0, 0.047, 0)).Position
 		end
@@ -399,7 +399,7 @@ function Sequence:grasp(point)
 			return (component:GetPivot() * grip).Position
 		end
 	elseif kind == "unscrew" or kind == "screw" then
-		local index = nearest(Phone.screws, point - self.origin)
+		local index = nearest(self.phone.layout.screws, point - self.origin)
 		if amount(self.progress, "s" .. index) < 1 then
 			local screw = self.phone.screws[index]:GetPivot()
 			local spin = math.atan2(-screw.XVector.Z, screw.XVector.X)
@@ -409,7 +409,7 @@ function Sequence:grasp(point)
 		local id = if step.part == "battery" then "power" else "ribbon"
 		return (self.phone.contacts[id].model:GetPivot() * Phone.lidTip).Position
 	elseif kind == "solder" or kind == "desolder" then
-		local index = nearest(Phone.pads[step.part], point - self.origin)
+		local index = nearest(self.phone.layout.pads[step.part], point - self.origin)
 		local joint = self.phone.pads[index]
 		return joint.Position + v(0, if kind == "solder" then -0.017 else 0.029, 0)
 	end

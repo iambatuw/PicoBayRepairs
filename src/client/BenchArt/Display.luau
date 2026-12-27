@@ -84,12 +84,16 @@ local function coast(ui, customer, device)
 	local dusk = customer == 4 or customer == 7
 	local skyTop = if dusk then "393769" else "115080"
 	local skyMiddle = if dusk then "A473BD" else "27B4CA"
-	if device.brand == "Samsung" then
+	if device.layout == 3 then
 		skyTop, skyMiddle = "25315D", "7474D4"
-	elseif device.brand == "Xiaomi" then
+	elseif device.layout == 2 then
 		skyTop, skyMiddle = "144760", "32B5A5"
-	elseif device.brand == "HONOR" then
+	elseif device.layout == 4 then
 		skyTop, skyMiddle = "422D61", "CA6892"
+	elseif device.layout == 5 then
+		skyTop, skyMiddle = "1A365B", "6286A3"
+	elseif device.layout == 6 then
+		skyTop, skyMiddle = "4D2E4F", "B9706B"
 	end
 	local sky = shape(ui, "Sky", 200, 425, 400, 850, "FFFFFF", 36)
 	gradient(sky, {
@@ -167,13 +171,22 @@ local function coast(ui, customer, device)
 	shape(craft, "Wake", 251, 654, 68, 3, "E0FFF4", 3)
 
 	for i = 1, 4 do
-		shape(ui, "Signal", 27 + 6 * i, 34 - i * 1.5, 4, 3 + i * 3, "FFF8DF", 1)
+		shape(
+			ui,
+			"Signal",
+			(if device.cutout == "corner" then 73 else 31) + 6 * i,
+			40 - i * 1.5,
+			4,
+			3 + i * 3,
+			"FFF8DF",
+			1
+		)
 	end
-	if device.brand == "Xiaomi" then
+	if device.layout == 2 then
 		text(ui, 108, 107, 182, 59, "09:41", "FFFFFF", Enum.Font.GothamBold)
 		text(ui, 116, 161, 210, 19, "Sunday in Pico Bay", "FEFDDB", Enum.Font.GothamMedium)
-	elseif device.brand == "Samsung" then
-		text(ui, 200, 83, 340, 21, "Sunday in Pico Bay", "FEFDDB", Enum.Font.GothamMedium)
+	elseif device.layout == 3 then
+		text(ui, 200, 89, 340, 21, "Sunday in Pico Bay", "FEFDDB", Enum.Font.GothamMedium)
 		text(ui, 200, 151, 360, 86, "09:41", "FFFFFF", Enum.Font.GothamBlack)
 	else
 		text(ui, 200, 110, 360, 73, "09:41", "FFFFFF", Enum.Font.GothamMedium)
@@ -244,6 +257,56 @@ local names = {
 	button = "Side key",
 }
 
+-- Native frame coordinates are shared by the mounted display and album viewer.
+local function bezel(ui, device)
+	local kind = device.cutout
+	local function lens(x, y, d)
+		shape(ui, "Lens", x, y, d, d, "11233B", d / 2)
+		shape(ui, "Iris", x, y, d * 0.69, d * 0.69, "08111E", d / 2)
+		shape(ui, "Reflection", x - 2, y - 2, 4, 4, "527699", 2)
+	end
+	local island
+	if kind == "pill" then
+		local body = shape(ui, "Live capsule", 200, 40, 107, 32, "060A10", 16)
+		lens(233, 40, 18)
+		local indicators = {}
+		for i = 1, 3 do
+			indicators[i] = shape(ui, "Check light", 124 + i * 15, 40, 9, 9, "39505A", 5)
+			indicators[i].Visible = false
+		end
+		island = { body = body, lights = indicators, span = 107 }
+	elseif kind == "dual" then
+		shape(ui, "Twin camera", 200, 38, 69, 29, "060A10", 15)
+		lens(182, 38, 17)
+		lens(218, 38, 17)
+	elseif kind == "notch" then
+		-- Fill right up to the upper edge, leaving only the lower corners round.
+		shape(ui, "Receiver", 200, 11, 160, 22, "09192E")
+		shape(ui, "Receiver lip", 200, 24, 160, 38, "09192E", 19)
+		shape(ui, "Ear grille", 200, 18, 64, 5, "324351", 3)
+		lens(141, 24, 16)
+	elseif kind == "drop" then
+		shape(ui, "Collar", 200, 9, 42, 18, "09192E")
+		shape(ui, "Tear drop", 200, 15, 42, 43, "09192E", 21)
+		lens(200, 19, 19)
+	else
+		local x = if kind == "corner" then 45 else 200
+		shape(ui, "Punch hole", x, 36, 25, 25, "060A10", 13)
+		lens(x, 36, 16)
+	end
+	shape(ui, "Battery", 351, 36, 31, 16, "FFFFFF", 4)
+	shape(ui, "Battery", 369, 36, 3, 8, "FFFFFF", 2)
+	shape(ui, "Battery", 351, 36, 27, 12, "204462", 2)
+	return shape(ui, "Charge", 351, 36, 23, 9, "D5FFAC", 2), island
+end
+
+function Display.preview(parent, job)
+	local device = Devices.identify(job)
+	coast(parent, job.customer or 1, device)
+	bezel(parent, device)
+	shape(parent, "Gesture bar", 200, 829, 124, 6, "FFFFFF", 4)
+end
+
 function Display.new(glass, job)
 	local self = setmetatable({}, Display)
 	local ui = Shape.surface(glass, "Lock screen", CFrame.new(0, 0, 0), 4, 8.5, Vector2.new(width, height))
@@ -253,23 +316,7 @@ function Display.new(glass, job)
 	self.accumulator = 0
 	self.results = Catalog.checklist[job.fault]
 	self.checks = {}
-	local lensX, lensY = 200, 29
-	if device.cutout == "pill" then
-		shape(ui, "Camera housing", 200, 32, 109, 30, "081721", 16)
-		lensX, lensY = 236, 32
-	elseif device.cutout == "notch" then
-		shape(ui, "Sensor strip", 200, 17, 174, 48, "09192E", 18)
-		shape(ui, "Ear grille", 200, 14, 69, 6, "35495A", 4)
-		lensX, lensY = 139, 21
-	else
-		shape(ui, "Camera ring", lensX, lensY, 24, 24, "081721", 12)
-	end
-	shape(ui, "Front lens", lensX, lensY, 16, 16, "183145", 9)
-	shape(ui, "Front lens", lensX - 2, lensY - 2, 5, 5, "6588B6", 3)
-	shape(ui, "Battery", 351, 30, 31, 16, "FFFFFF", 4)
-	shape(ui, "Battery", 369, 30, 3, 8, "FFFFFF", 2)
-	shape(ui, "Battery", 351, 30, 27, 12, "204462", 2)
-	self.charge = shape(ui, "Charge", 351, 30, 23, 9, "D5FFAC", 2)
+	self.charge, self.island = bezel(ui, device)
 	self.cracks = layer(ui, "Broken glass")
 	if job.fault == "display" then
 		fractures(self.cracks)
@@ -298,7 +345,7 @@ function Display:set(fresh, testing, passed, progress)
 	self.cracks.Visible = not fresh
 	local low = self.battery and not fresh
 	self.charge.Size = UDim2.fromOffset(if low then 6 else 23, 9)
-	self.charge.Position = UDim2.fromOffset(if low then 343 else 351, 30)
+	self.charge.Position = UDim2.fromOffset(if low then 343 else 351, 36)
 	self.charge.BackgroundColor3 = ink(if low then "FF6047" else "C4FFA2")
 	self.diag.Visible = testing or passed
 	if not self.diag.Visible then
@@ -322,6 +369,11 @@ function Display:set(fresh, testing, passed, progress)
 	self.result.Text = if n == 0 then "Run all three checks" else self.results[self.lastCheck]
 	self.status.Text = if n == 3 then "All checks passed" else n .. " / 3 passed"
 	self.completed = n
+	if self.island then
+		for i, light in self.island.lights do
+			light.BackgroundColor3 = ink(if self.checks[i] then "71EDB7" else "34434E")
+		end
+	end
 	self.instrument(self.clock, n, self.checks, self.lastCheck)
 end
 
@@ -335,6 +387,15 @@ function Display:step(dt)
 	self.clock += self.accumulator
 	self.accumulator = 0
 	local t = self.clock
+	if self.island and self.diag.Visible then
+		local island = self.island
+		local target = if self.completed == 3 then 160 else 182
+		island.span += (target - island.span) * 0.48
+		island.body.Size = UDim2.fromOffset(island.span, 32)
+		for _, light in island.lights do
+			light.Visible = island.span > 152
+		end
+	end
 	if self.diag.Visible then
 		self.instrument(t, self.completed, self.checks, self.lastCheck)
 	else

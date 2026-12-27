@@ -1,13 +1,13 @@
 """The storefront, display stock and purchasable shop fittings."""
 from kit import Group, O
 from props import (
-    ALU, BEECH, BLUE, CREAM, FOAM, HONEY, ICE, INK, JADE, LEAF, LIME, MELON, MILK, MINT,
-    OAK, PINK, POPPY, RUSSET, STEEL, SUN, TANGERINE, TEAL, VIOLET, WALNUT, books, device,
-    mug, open_mail, pencil_cup, plant, postage, speakers, task_lamp, tool, wall_clock,
+    ALU, BEECH, BLUE, CREAM, HONEY, ICE, INK, JADE, MELON, MILK, MINT,
+    OAK, PINK, POPPY, RUSSET, STEEL, SUN, TANGERINE, TEAL, VIOLET,
+    mug, open_mail, pencil_cup, plant, postage, task_lamp, tool, wall_clock,
 )
 from rooms import (
     architecture, bench, computer, drawer_chest, entry, floor, harbor_window,
-    parcel, pegboard, workstation,
+    workstation,
 )
 
 
@@ -35,7 +35,7 @@ def brand(g, pos):
 
 
 def till(g):
-    t = g.sub("Checkout", (1.983, 2.666, 2.682))
+    t = g.sub("Checkout", (.153, 2.666, 2.593))
     t.tablet("Base", (0, .181, 0), (1.627, .895, .341), .083, MILK, (-90, 0, 0))
     t.box("Drawer", (0, .19, .453), (1.464, .246, .041), TEAL)
     t.disk("Lock", (0, .179, .484), .067, .022, SUN, "z")
@@ -51,8 +51,6 @@ def till(g):
 
 
 def front_counter(g):
-    g.box("Staff riser", (.55, .332, -.142), (6.149, .664, 2.421), OAK, mat="wood")
-    g.box("Standing mat", (.55, .671, -.142), (6.134, .058, 2.399), TEAL)
     t = g.sub("Sales counter", (0, 0, 2.183))
     t.tablet("Foot", (.523, .112, 0), (6.754, 2.048, .196), .243, INK, (-90, 0, 0))
     t.tablet("Kiosk", (.523, 1.295, 0), (6.584, 1.926, 2.216), .264, TEAL, (-90, 0, 0))
@@ -65,52 +63,75 @@ def front_counter(g):
     t.disk("Sun", (-.823, 1.398, 1.127), .401, .11, MELON, "z")
     for i in range(3):
         t.box("Ripple", (-.823, 1.252-.111*i, 1.183), (.883, .061, .057), CREAM)
-    # Keep the staff work strips at z=1.16..1.94 and x=staff +/-0.5 clear.
-    bench(g, (-1.253, 2.667, 2.581), True)
-    tool(g, (-2.118, 2.855, 2.685), (90, -11, 0), MELON, .833)
-    tool(g, (-1.813, 2.853, 2.635), (90, -8, 0), SUN, .879)
-    device(g, (-.753, 2.797, 2.62), (-90, 70, 0), CREAM, INK, .847)
-    pencil_cup(g, (.536, 2.662, 1.557), POPPY)
-    open_mail(g, (.553, 2.704, 2.46), .934, (-90, -21, 0))
-    till(g)
-    # Counter bell.
-    s = g.sub("Service bell", (3.43, 2.668, 2.751))
-    s.disk("Base", (0, .065, 0), .297, .124, INK)
-    s.ball("Dome", (0, .194, 0), (.525, .343, .525), SUN)
-    s.disk("Bell top", (0, .374, 0), .032, .137, STEEL)
-    s.disk("Pin", (0, .44, 0), .079, .053, SUN)
+    # A full-size player bench, with the tools against the far edge.
+    bench(g, (.012, 2.664, 2.174))
+    workstation(g, (2.522, 2.665, 1.711))
+    pencil_cup(g, (-2.375, 2.665, 1.58), POPPY)
+    mug(g, (-2.208, 2.665, 2.711), TEAL)
+    open_mail(g, (2.585, 2.715, 2.791), .921, (-90, -14, 0))
+
+
+# Staff centers match Bay:anchors. Their hands, ledger and handset move in
+# desk-local space, so the two raised standing mats need identical heights.
+TECH = (-8.76, 0, -.94)
+CLERK = (9.65, 0, -.94)
+CLERK_TURN = (0, -9, 0)
+
+
+def station(g, label, paint, width):
+    g.box("Staff riser", (0, .332, -.088), (width-.3, .664, 2.19), OAK, mat="wood")
+    g.box("Standing mat", (0, .671, -.088), (width-.36, .058, 2.15), TEAL)
+    g.tablet("Plinth", (0, .158, 2.08), (width-.27, 1.95, .27), .18, INK, (-90, 0, 0))
+    g.tablet("Cabinet", (0, 1.357, 2.08), (width-.136, 2.02, 2.235), .21, paint, (-90, 0, 0))
+    g.tablet("Countertop", (0, 2.515, 2.08), (width, 2.20, .29), .195, BEECH, (-90, 0, 0))
+    g.tablet("Plaque", (0, 1.885, 3.134), (2.74, .71, .115), .174, MILK)
+    g.box("Lettering", (0, 1.889, 3.199), (2.329, .478, .027), MILK).sign(label, TEAL, aspect=4.88)
+
+
+def side_desks(g):
+    left = g.sub("Parts desk", TECH)
+    station(left, "PARTS", MELON, 3.45)
+    drawer_chest(left, (0, .34, 2.96), 2.98, 1.064, .32, 2, RUSSET, HONEY)
+    # Front bins stay clear of the screwdriver's two working positions.
+    for i, tint in enumerate((TEAL, BLUE, SUN)):
+        x = -.96+i*.95
+        left.box("Parts bin", (x, 2.799, 2.756), (.86, .268, .542), tint)
+        left.box("Inset", (x, 2.936, 2.756), (.735, .037, .418), INK)
+        for j in range(3):
+            left.disk("Fastener", (x-.224+j*.224, 3.006, 2.752), .079, .151, ALU)
+    right = g.sub("Service desk", CLERK, CLERK_TURN)
+    station(right, "PICKUP", JADE, 3.78)
+    for j in range(9):
+        right.box("Flute", (-1.314+j*.328, .865, 3.102), (.163, .947, .062), TEAL)
+    till(right)
+    right_bell = right.sub("Service bell", (-1.152, 2.669, 2.572))
+    right_bell.disk("Foot", (0, .047, 0), .287, .094, INK)
+    right_bell.ball("Dome", (0, .17, 0), (.51, .348, .51), SUN)
+    right_bell.disk("Button", (0, .363, 0), .079, .076, STEEL)
 
 
 def window_seat(g):
-    g.box("Frame", (-6.809, 1.28, -.472), (7.313, 2.432, 3.812), TEAL)
-    g.box("Cap", (-6.806, 2.58, -.477), (7.527, .27, 4.041), BEECH)
-    g.box("Inlay", (-6.816, 2.555, 1.542), (7.376, .114, .073), MILK)
-    for i in range(4):
-        x = -9.425+i*1.759
-        g.box("Door", (x, 1.319, 1.466), (1.73, 2.126, .122), JADE)
-        g.box("Panel", (x, 1.273, 1.537), (1.482, 1.859, .069), MINT)
-        g.disk("Pull", (x+.569*(-1)**i, 1.93, 1.592), .078, .091, SUN, "z")
-    computer(g, (-6.441, 2.721, -.568), (0, 12, 0), True)
-    pencil_cup(g, (-8.794, 2.721, .607), MELON)
-    mug(g, (-9.666, 2.721, .638), TEAL)
-    plant(g, (-9.602, 2.721, -.911), .968, MILK, 79, False, True)
-    workstation(g, (-3.975, 2.721, -1.423))
-    open_mail(g, (-3.931, 2.762, .923), .962, (-90, 13, 0))
+    # The window desk has its own knee space between two pedestals.
+    g.box("Desktop", (-4.518, 2.58, -.645), (4.93, .27, 3.278), BEECH)
+    g.box("Apron", (-4.518, 2.285, -.636), (4.746, .321, 3.027), TEAL)
+    for x in (-6.345, -2.69):
+        drawer_chest(g, (x, 0, -.626), 1.014, 2.169, 2.777, 3, TEAL, JADE)
+    computer(g, (-4.73, 2.721, -.987), (0, 12, 0), True)
 
 
 def signboard(g):
-    board = g.sub("Sidewalk sign", (8.502, 0, 1.344), (0, -17, 0))
-    for x in (-1.089, 1.089):
+    board = g.sub("Sidewalk sign", (8.236, 0, 4.556), (0, -17, 0))
+    for x in (-.792, .792):
         for i in (-1, 1):
-            board.rod("Frame", (x, 0, .711*i), (x, 3.134, 0), .072, OAK, rect=True)
-    sign = board.sub("Chalkboard", (0, 1.919, .277), (-12.8, 0, 0))
-    sign.box("Edge", O, (2.326, 2.599, .192), BEECH)
-    sign.box("Board", (0, 0, .119), (2.057, 2.338, .097), TEAL)
-    sign.box("Today", (0, .177, .175), (1.912, .526, .045), TEAL).sign("OPEN", CREAM, aspect=3.67)
-    sign.disk("Sun", (0, .748, .184), .243, .041, SUN, "z")
+            board.rod("Frame", (x, 0, .566*i), (x, 2.123, 0), .072, OAK, rect=True)
+    sign = board.sub("Chalkboard", (0, 1.334, .219), (-12.8, 0, 0))
+    sign.box("Edge", O, (1.717, 1.813, .192), BEECH)
+    sign.box("Board", (0, 0, .119), (1.547, 1.667, .097), TEAL)
+    sign.box("Today", (0, .177, .175), (1.395, .407, .045), TEAL).sign("OPEN", CREAM, aspect=3.67)
+    sign.disk("Sun", (0, .557, .184), .152, .041, SUN, "z")
     for i in range(3):
         sign.box("Hours", (0, -.287-i*.213, .194), (1.564-i*.273, .063, .037), CREAM)
-    sign.disk("Hinge", (-1.148, .982, .026), .113, .131, INK, "x")
+    sign.disk("Hinge", (-.813, .713, .026), .113, .131, INK, "x")
 
 
 def store():
@@ -128,10 +149,11 @@ def store():
     wall_clock(side, (-1.752, 7.373, .608), POPPY)
     postage(side, (-5.317, 6.57, .443), 2.334, 3.607)
     window_seat(g)
+    side_desks(g)
     front_counter(g)
     signboard(g)
     # The waiting nook and a table of current issues.
-    seat = g.sub("Waiting nook", (-9.388, .052, 4.581), (0, 90, 0))
+    seat = g.sub("Waiting nook", (-9.388, .052, 4.964), (0, 90, 0))
     seat.tablet("Oak plinth", O, (4.836, 2.067, .218), .165, OAK, (-90, 0, 0))
     seat.tablet("Bench", (0, .623, 0), (4.69, 1.988, 1.107), .186, BEECH, (-90, 0, 0))
     for i in (-1, 1):
@@ -140,8 +162,8 @@ def store():
     seat.tablet("Back", (0, 2.019, -1.026), (4.83, 1.92, .326), .237, POPPY, (-8, 0, 0))
     for x in (-1.493, 0, 1.493):
         seat.disk("Button", (x, 2.344, -.891), .062, .136, CREAM, "z")
-    plant(g, (-8.05, 0, 7.581), 1.426, TEAL, 71, True)
-    plant(g, (9.136, 0, -1.658), 1.073, POPPY, 27, True)
+    plant(g, (-8.05, 0, 7.731), 1.223, TEAL, 71, True)
+    plant(g, (12.474, 0, -1.651), 1.043, POPPY, 27, True)
     g.box("Pin board", (11.068, 5.811, -3.28), (3.814, 3.962, .201), OAK)
     g.box("Cork", (11.068, 5.811, -3.168), (3.592, 3.74, .144), HONEY)
     for i, c in enumerate((MILK, MINT, PINK, SUN)):
@@ -156,7 +178,7 @@ def store():
 def shelves():
     g = Group("Shelves")
     # Glass-fronted case below the window and a stocked shelf on the right.
-    stand = g.sub("New arrivals", (-5.807, .076, 2.902), (0, 8, 0))
+    stand = g.sub("New arrivals", (-5.073, .076, 2.855), (0, 8, 0))
     stand.tablet("Base", (0, .233, 0), (3.941, 1.714, .455), .154, TEAL, (-90, 0, 0))
     stand.box("Tray", (0, .558, 0), (3.824, .2, 1.618), BEECH)
     stand.box("Back", (0, 1.663, -.715), (3.699, 2.086, .131), TEAL)
@@ -176,7 +198,7 @@ def shelves():
     stand.box("Top", (0, 2.823, 0), (3.964, .159, 1.832), BEECH, shadow=False)
     stand.box("Label", (0, .273, .871), (2.244, .338, .044), TEAL).sign("CASES", CREAM, aspect=6.4)
     stand.box("Window", (0, 1.701, .763), (3.577, 2.123, .055), ICE, alpha=.865)
-    small = g.sub("Cases", (10.91, .036, 2.034), (0, -27, 0))
+    small = g.sub("Cases", (11.041, .036, 3.854), (0, -27, 0))
     small.box("Back", (0, 1.876, -.539), (2.218, 3.612, .184), TEAL)
     for side in (-1,1):
         small.box("End", (1.083*side, 1.865, 0), (.15, 3.73, 1.368), HONEY)
@@ -196,7 +218,7 @@ def shelves():
 
 def lights():
     g = Group("Lights")
-    for x in (-8.306, -5.16, -2.014):
+    for x in (-8.647, -1.148, 9.268):
         lamp = g.sub("Pendant", (x, 7.665, 1.544))
         lamp.disk("Flex", (0, 2.16, 0), .031, 4.329, TEAL)
         lamp.disk("Socket", (0, 0, 0), .136, .327, STEEL)
@@ -204,13 +226,14 @@ def lights():
         lamp.disk("Rim", (0, -.671, 0), .657, .207, TANGERINE)
         lamp.disk("Glow", (0, -.794, 0), .559, .05, MILK, mat="glow")
         lamp.ball("Bulb", (0, -.819, 0), .374, CREAM, mat="glow").bulb(power=.62, radius=8)
-    task_lamp(g, (-2.464, 2.667, 1.389), (0, -69, 0), TEAL)
+    task_lamp(g, (3.49, 2.667, 2.837), (0, 166, 0), TEAL)
     return g
 
 
 def clerk():
     g = Group("Clerk")
-    mail = g.sub("Outbound mail", (3.326, 2.665, 1.663), (0, 9, 0))
+    desk = g.sub("Dispatch", CLERK, CLERK_TURN)
+    mail = desk.sub("Outbound mail", (1.185, 2.665, 1.626), (0, 9, 0))
     mail.box("File", (0, .228, 0), (.973, .455, .65), JADE)
     mail.box("Label", (0, .219, .331), (.673, .238, .025), CREAM).sign("OUT", TEAL, aspect=2.5)
     for i in range(3):
@@ -220,6 +243,13 @@ def clerk():
 
 def tech():
     g = Group("Tech")
+    desk = g.sub("Precision bench", TECH)
+    desk.box("Mat", (0, 2.678, 1.714), (1.784, .032, 1.34), TEAL)
+    for j, tint in enumerate((SUN, MELON, JADE)):
+        tool(desk, (-1.381+j*.216, 2.753, 1.74), (90, 0, 0), tint, .776)
+    desk.disk("Spool", (1.225, 2.875, 1.691), .256, .427, STEEL)
+    for y in (2.722, 3.064):
+        desk.disk("Rim", (1.225, y, 1.691), .32, .094, SUN)
     # The staff member's open kit.
     b = g.sub("Mobile caddy", (-5.353, .027, 7.193), (0, -21, 0))
     for x in (-.691, .691):

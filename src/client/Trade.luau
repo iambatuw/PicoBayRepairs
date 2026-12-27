@@ -31,7 +31,7 @@ local function page(ui, name, title, width, height, back, destination)
 end
 
 -- A small coastal print behind each handset, with the horizon below its midpoint.
-local function preview(a, parent, x, y, w, h, phone)
+local function preview(a, parent, x, y, w, h, phone, view)
 	local sky = a.frame(parent, "Harbor", x, y, w, h, c.sky, 15)
 	local sun = math.min(w, h) * 0.21
 	a.frame(sky, "Sun", w * 0.71, h * 0.13, sun, sun, c.lemon, sun)
@@ -43,9 +43,13 @@ local function preview(a, parent, x, y, w, h, phone)
 	for _, wave in { { 0.06, 0.04, 0.21 }, { 0.75, 0.08, 0.17 }, { 0.64, 0.11, 0.18 }, { 0.12, 0.21, 0.18 } } do
 		a.frame(ocean, "Foam", w * wave[1], h * wave[2], w * wave[3], 3, c.aqua, 2)
 	end
+	if view == "Front" then
+		PhoneStand.front(sky, phone, w, h)
+		return sky
+	end
 	local viewport = a.view(sky, "Handset", 0, 0, w, h)
 	viewport:SetAttribute("Still", a.still == true)
-	PhoneStand.mount(viewport, phone)
+	PhoneStand.mount(viewport, phone, view == "Inside")
 	return sky
 end
 
@@ -209,7 +213,22 @@ function Trade.album(ui)
 	local phone = Catalog.phone(index)
 	local count = records[phone.device] or 0
 	local seen = 0
-	preview(a, p, 20, 74, 304, 356, phone)
+	local view = ui.albumView or "Back"
+	phone.customer, phone.fault = 1, "preview"
+	preview(a, p, 20, 74, 304, 300, phone, view)
+	local strip = a.frame(p, "Inspect", 20, 384, 304, 48, c.tan, 13)
+	for position, side in { "Back", "Front", "Inside" } do
+		local x = 2 + (position - 1) * 100
+		if side == view then
+			a.frame(strip, "Selected", x + 1, 3, 98, 42, c.deep, 10)
+		else
+			a:target(strip, "View" .. side, x, 0, 100, 48, nil, nil, function()
+				ui.albumView = side
+				ui:redraw()
+			end)
+		end
+		a.center(strip, side, x, 0, 100, 48, f.title, 18, if side == view then c.paper else c.ink)
+	end
 	a.fit(a.center(p, Catalog.devices.identify(phone).title, 16, 442, 312, 35, f.title, 24))
 	local status = if count == 0 then "No repairs yet" elseif count == 1 then "1 repair" else count .. " repairs"
 	a.center(p, status, 20, 478, 304, 32, f.bold, 19, c.teal)

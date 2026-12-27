@@ -14,7 +14,7 @@ Hana dropped her phone on the flower cart. There’s a crack through the lightho
 
 Download the raw **PicoBayRepairs.rbxlx** file, open it in Roblox Studio and press **Play**. The room in Edit mode is an editable preview. Use Play to start your workshop.
 
-For a quick tour of later levels, run `python tools/showcase.py` in a checkout and open **build/PicoBayShowcase.rbxlx**. This separate local Studio copy starts with eight deliveries, level 9 and $5,400. Try **Map → Shop**, **Map → Supplies** or **Open computer → Programs**. The next customer brings an iPhone 17 Pro.
+For a quick tour of later levels, run `python tools/showcase.py` in a checkout and open **build/PicoBayShowcase.rbxlx**. This separate local Studio copy starts with eight deliveries, level 9 and $5,400. Try **Map → Shop**, **Map → Supplies** or **Open computer → Programs**. The next customer brings a Veylark Kite 9 Pro.
 
 1. Choose **Open computer → Post listing**. Meet the neighbor at your door and take the phone.
 2. Hold the left mouse button or a finger on the orange rim. Move slowly. Every strip has its own heat progress. A mint strip is ready.
@@ -27,7 +27,7 @@ The bench is a simplified game. Use a suitable professional repair guide for rea
 ![One orange strip still holds the glass at 15 out of 16.](docs/heat.jpg)
 
 <details>
-<summary>Inside an iPhone 17 Pro at the Pico Bay bench</summary>
+<summary>Inside a Veylark Kite 9 Pro at the Pico Bay bench</summary>
 
 ![The display opens on its hinge to expose the ribbon and battery.](docs/inside.jpg)
 
@@ -52,16 +52,18 @@ After eight pickups, choose what to advertise on BayNet. The repair log counts c
 
 ## Phones on the bench
 
-The phone album tracks the models you repair for neighbors and the ones you resell. Find it under **Logbook → Phone album**. Browse twelve phones across two pages and compare their camera layouts, screen cutouts and case details.
+The phone album tracks the models you repair for neighbors and the ones you resell. Find it under **Logbook → Phone album**. Select **Back**, **Front** or **Inside** to compare 36 phones on six pages. The same hardware profile positions each component and its repair target. A different family can move the battery tabs, power connector, speaker, shield screws, processor and solder pads.
 
-| Maker | Models |
-| --- | --- |
-| Apple | iPhone 15, iPhone 13, [iPhone 17 Pro](https://support.apple.com/en-ie/125090) |
-| Samsung | Galaxy S24, Galaxy A55 5G, [Galaxy S26 Ultra](https://www.samsung.com/us/smartphones/galaxy-s26-ultra/) |
-| Xiaomi | Xiaomi 14, Redmi Note 13 Pro, [Xiaomi 17 Ultra](https://www.mi.com/global/support/faq/details/KA-667490/) |
-| HONOR | HONOR 90, HONOR 200, [HONOR Magic8 Pro](https://www.honor.com/global/phones/honor-magic8-pro/) |
+| Maker | Models | Board |
+| --- | --- | --- |
+| Merroway | Cove S, Cove X, Cove Mini, Cove Studio, Shoal 1, Shoal 2 | M4 |
+| Solnari | Ray Mini, Ray Plus, Ray Sport, Ray Zoom, Flare S, Flare Max | S7 |
+| Veylark | Kite 8, Kite 9 Pro, Kite 7, Kite 9, Rook 5, Rook 5 Pro | V9 |
+| Kestora | Vale Air, Vale Max, Vale S, Vale Duo, Glen Mini, Glen Plus | K2 |
+| Orynth | Cairn R, Cairn XT, Cairn R2, Cairn Trail, Ridge X, Ridge XR | O6 |
+| Briselle | Fleur 2, Fleur 3 Pro, Fleur Lite, Fleur 3, Petal S, Petal Max | B5 |
 
-These are original stylized models built from Roblox parts. The manufacturers have no affiliation with this project.
+The workshop uses fictional names and original Roblox geometry. Six front camera designs include a [live capsule that expands during diagnostics](docs/capsule.jpg). See the [Cove S display](docs/front.jpg), then compare the [two cells in the Ray Mini](docs/ray-mini.jpg) with the [charging coil in the Kite 8](docs/interior.jpg).
 
 ![A handset on the rotating display in the phone album.](docs/album.jpg)
 
@@ -87,7 +89,9 @@ The **Ferry market** lists the cost and base profit of three phones. The resale 
 
 Four deliveries, level 3 and $350 unlock the storefront. Open **Map → Shop** to buy it. Return home between jobs whenever you like. Tools work at either location. A better heat gun and driver halve the time their tasks take. A digital iron makes the release window wider.
 
-At the shop, the case display earns $24 per sale. Bench lights add 20 XP. Hire Yui to shorten customer trips and add $18 to sales. Hire Sora to handle two of the four screws during disassembly and reassembly.
+At the shop, the case display earns $24 per sale. Bench lights add 20 XP. In **Upgrades → Team**, hire Yui for $235 at level 4 to shorten customer trips and add $18 to sales. Hire Sora for $310 at level 5 to handle two of the four screws during disassembly and reassembly. Confirm each one-time payment separately. Yui works at the pickup desk on the right. Sora works at the parts bench on the left. The center bench is yours.
+
+[See the hiring screen](docs/team.jpg)
 
 After your second, fourth and sixth jobs, hatch an egg. Each hatch picks from the buddies you have yet to meet. Miso earns $15 tips, Pip saves 20% on tools and Sunny adds 15 XP. One buddy works at a time.
 
@@ -123,7 +127,7 @@ The build runs Rojo, places the home and harbor in `Workspace.BayPreview` and fr
 
 The check script compiles and analyzes all Luau files, runs the test suites and compares the scripts inside the standalone place with their sources. It also checks the workshop models and imported module names.
 
-For the geometry test, run [studio_bench.luau](tools/studio_bench.luau) in the Studio command bar in Edit mode. It exercises the first twelve tickets, two mat changes during a repair, and the final diagnostics. All test parts live in a detached folder.
+For the geometry test, run [studio_bench.luau](tools/studio_bench.luau) in the Studio command bar in Edit mode. It exercises all 288 combinations of phone and repair, album previews, mid-repair mat changes and the final diagnostics. All test parts live in a detached folder.
 
 | Path | Responsibility |
 | --- | --- |
