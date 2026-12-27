@@ -75,7 +75,7 @@ Catalog.faults = {
 	},
 	port = {
 		title = "Loose charging port",
-		part = "USB-C port",
+		part = "Charging port",
 		fee = 145,
 		xp = 70,
 		issue = "I've tried three cables. None of them stay connected.",
@@ -123,7 +123,32 @@ Catalog.faults = {
 	},
 }
 
-local colors = { "FA8261", "47C6D7", "7797F8", "F4B4CF", "F6B842", "A8A2F0", "80CCA4", "EA6C89" }
+-- The screen diagnostics and the printed report should always agree.
+Catalog.checklist = {
+	display = { "Touch detected", "No dead zones", "Colors verified" },
+	battery = { "Battery detected", "Voltage stable", "Capacity verified" },
+	port = { "Port detected", "Current stable", "Fast charge ready" },
+	notch = { "Sensor detected", "Screen dims", "Wake restored" },
+	frame = { "Corners aligned", "Buttons clear", "Seal flush" },
+	speaker = { "Left channel", "Right channel", "Tone sweep clear" },
+	camera = { "Focus locked", "Exposure stable", "Image sharp" },
+	button = { "Switch detected", "Return spring OK", "Signal stable" },
+}
+
+local colors = {
+	"FA8261",
+	"47C6D7",
+	"7797F8",
+	"F4B4CF",
+	"F6B842",
+	"A8A2F0",
+	"80CCA4",
+	"EA6C89",
+	"F17732",
+	"9585E6",
+	"7BC8A7",
+	"E6CB8D",
+}
 
 function Catalog.phone(index)
 	local key = Devices.order[(index - 1) % #Devices.order + 1]
@@ -142,12 +167,12 @@ function Catalog.job(completed, focus)
 	local person = (index + round * 3 - 1) % #Catalog.customers + 1
 	local fault = focus or Catalog.order[index]
 	local spec = Catalog.faults[fault]
-	local phone = Catalog.phone(person + round)
+	local phone = Catalog.phone(completed + 1)
 	return {
 		id = completed + 1,
 		customer = person,
 		fault = fault,
-		color = colors[person],
+		color = phone.color,
 		model = phone.model,
 		device = phone.device,
 		quote = spec.fee,

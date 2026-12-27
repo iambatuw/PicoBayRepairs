@@ -58,6 +58,7 @@ local pages = {
 	supplies = Programs.shop,
 	apps = Programs.shop,
 	lab = Programs.lab,
+	report = Programs.report,
 	boutique = Boutique.draw,
 	market = Trade.market,
 	sell = Trade.sell,
@@ -210,7 +211,13 @@ function ui:cameraName()
 	if self.island then
 		return "island"
 	end
-	if self.page == "computer" or self.page == "apps" or self.page == "lab" or self.page == "sell" then
+	if
+		self.page == "computer"
+		or self.page == "apps"
+		or self.page == "report"
+		or self.page == "lab"
+		or self.page == "sell"
+	then
 		return "computer"
 	end
 	if self.stage == "bench" then
@@ -324,14 +331,18 @@ function ui:openShop()
 	end)
 end
 
-function ui:receive(data, event)
-	local before = self.state
-	local initial = before == nil
-	self.state = data
+local function applyFinish(data)
 	if data.job then
 		local selection = data.settings.finish
 		data.job.finish = if data.passes and data.passes[selection] then selection else nil
 	end
+end
+
+function ui:receive(data, event)
+	local before = self.state
+	local initial = before == nil
+	self.state = data
+	applyFinish(data)
 	data.steps = if data.job then Repairs.plan(data.job.fault) else {}
 	data.step = if data.phase == "repair" then data.steps[data.index] else nil
 	self.kit.still = data.settings.still or GuiService.ReducedMotionEnabled
@@ -420,6 +431,10 @@ line.OnClientEvent:Connect(function(kind, data, extra, key, value)
 		ui:receive(data, extra)
 	elseif kind == "passes" and ui.state then
 		ui.state.passes = data
+		applyFinish(ui.state)
+		if ui:isWorking() and ui.bench.scene and ui.bench.scene.finish ~= ui.state.job.finish then
+			ui.bench:update(ui.state)
+		end
 		if ui.page == "boutique" then
 			ui:redraw()
 		end

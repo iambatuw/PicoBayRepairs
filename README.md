@@ -6,13 +6,15 @@ Hana dropped her phone on the flower cart. There’s a crack through the lightho
 
 [Download the Studio place](https://github.com/iambatuw/PicoBayRepairs/raw/refs/heads/main/PicoBayRepairs.rbxlx) · [Art direction](DESIGN.md) · [Game design](PRODUCT.md) · [Launch notes](docs/LAUNCH.md)
 
-![The home workshop, storefront, supply counter and ferry market in Pico Bay.](docs/island.jpg)
+![Your home workshop with a desk facing the bay.](docs/home.jpg)
 
 *These screenshots include a Studio test profile with a shop and equipment. A new workshop starts at home with $0.*
 
 ## First shift
 
 Download the raw **PicoBayRepairs.rbxlx** file, open it in Roblox Studio and press **Play**. The room in Edit mode is an editable preview. Use Play to start your workshop.
+
+For a quick tour of later levels, run `python tools/showcase.py` in a checkout and open **build/PicoBayShowcase.rbxlx**. This separate local Studio copy starts with eight deliveries, level 9 and $5,400. Try **Map → Shop**, **Map → Supplies** or **Open computer → Programs**. The next customer brings an iPhone 17 Pro.
 
 1. Choose **Open computer → Post listing**. Meet the neighbor at your door and take the phone.
 2. Hold the left mouse button or a finger on the orange rim. Move slowly. Every strip has its own heat progress. A mint strip is ready.
@@ -22,7 +24,14 @@ Download the raw **PicoBayRepairs.rbxlx** file, open it in Roblox Studio and pre
 
 The bench is a simplified game. Use a suitable professional repair guide for real hardware.
 
-![The display opens on its hinge to expose the ribbon and battery.](docs/ribbon.jpg)
+![One orange strip still holds the glass at 15 out of 16.](docs/heat.jpg)
+
+<details>
+<summary>Inside an iPhone 17 Pro at the Pico Bay bench</summary>
+
+![The display opens on its hinge to expose the ribbon and battery.](docs/inside.jpg)
+
+</details>
 
 ## Work orders
 
@@ -43,14 +52,14 @@ After eight pickups, choose what to advertise on BayNet. The repair log counts c
 
 ## Phones on the bench
 
-The phone album tracks the models you repair for neighbors and the ones you resell. Find it under **Log**. Each model has its own camera layout, front cutout and case details.
+The phone album tracks the models you repair for neighbors and the ones you resell. Find it under **Logbook → Phone album**. Browse twelve phones across two pages and compare their camera layouts, screen cutouts and case details.
 
 | Maker | Models |
 | --- | --- |
-| Apple | iPhone 15, iPhone 13 |
-| Samsung | Galaxy S24, Galaxy A55 5G |
-| Xiaomi | Xiaomi 14, Redmi Note 13 Pro |
-| HONOR | HONOR 90, HONOR 200 |
+| Apple | iPhone 15, iPhone 13, [iPhone 17 Pro](https://support.apple.com/en-ie/125090) |
+| Samsung | Galaxy S24, Galaxy A55 5G, [Galaxy S26 Ultra](https://www.samsung.com/us/smartphones/galaxy-s26-ultra/) |
+| Xiaomi | Xiaomi 14, Redmi Note 13 Pro, [Xiaomi 17 Ultra](https://www.mi.com/global/support/faq/details/KA-667490/) |
+| HONOR | HONOR 90, HONOR 200, [HONOR Magic8 Pro](https://www.honor.com/global/phones/honor-magic8-pro/) |
 
 These are original stylized models built from Roblox parts. The manufacturers have no affiliation with this project.
 
@@ -66,11 +75,15 @@ Open **Programs** before posting a listing. Pay once with workshop cash.
 | CheckPrint | Level 2 and $135 | Attach a diagnostic report to customer repairs for $14 extra. Unlock hints in Bug Box. |
 | Trade Desk | Level 3 and $110 | Buy a damaged phone at the ferry, complete its repair and sell it to a buyer on BayNet. |
 
+Choose **View report** in the pickup draft to check [the three results](docs/report.jpg). Your latest report stays in **Programs → CheckPrint** after payment.
+
 The **Ferry market** lists the cost and base profit of three phones. The resale receipt breaks down your bonuses and subtracts what you paid. A sale restocks the ferry. Only customer pickups count toward the storefront, eggs and lab bounties.
 
 ![Three offers at the ferry with purchase price, expected sale price and profit.](docs/market.jpg)
 
 ## From home to the harbor
+
+![The home workshop, storefront, supply counter and ferry market in Pico Bay.](docs/island.jpg)
 
 Four deliveries, level 3 and $350 unlock the storefront. Open **Map → Shop** to buy it. Return home between jobs whenever you like. Tools work at either location. A better heat gun and driver halve the time their tasks take. A digital iron makes the release window wider.
 
@@ -106,9 +119,11 @@ python tools/build.py
 python tools/check.py
 ```
 
-The build runs Rojo, places the home and harbor in `Workspace.BayPreview` and frames the Studio camera. At runtime the server moves those templates to `ReplicatedStorage.BayArt`. A plain `rojo build -o Game.rbxlx` also runs the game, without the Edit preview. Model files under `src/bay` are checked in. Regenerate them with `python art/bay/build.py` after editing the room or harbor. Run `python art/bay/island.py` to rebuild the map.
+The build runs Rojo, places the home and harbor in `Workspace.BayPreview` and frames the Studio camera. At runtime the server moves those templates to `ReplicatedStorage.BayArt`. A plain `rojo build -o Game.rbxlx` also runs the game, without the Edit preview. Model files under `src/bay` are checked in. Regenerate them with `python art/bay/build.py` after editing the room, harbor or island.
 
 The check script compiles and analyzes all Luau files, runs the test suites and compares the scripts inside the standalone place with their sources. It also checks the workshop models and imported module names.
+
+For the geometry test, run [studio_bench.luau](tools/studio_bench.luau) in the Studio command bar in Edit mode. It exercises the first twelve tickets, two mat changes during a repair, and the final diagnostics. All test parts live in a detached folder.
 
 | Path | Responsibility |
 | --- | --- |

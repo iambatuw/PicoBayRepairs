@@ -27,15 +27,13 @@ local function handset(parent, job)
 	Phone.keys(keys, device, 0, shine)
 	keys:PivotTo(CFrame.Angles(0, 0, math.pi))
 	local stack = device.cluster == "stack" or device.cluster == "rings"
-	Phone.optics(
-		m,
-		device,
-		if stack then -1.03 else -0.85,
-		0.275,
-		if stack then -2.55 else -2.82,
-		if stack then 1.65 else 1.38,
-		enamel
-	)
+	local cover = device.cover
+		or {
+			x = if stack then -1.03 else -0.85,
+			z = if stack then -2.55 else -2.82,
+			scale = if stack then 1.65 else 1.38,
+		}
+	Phone.optics(m, device, cover.x, 0.275, cover.z, cover.scale, enamel, cover.extension)
 
 	-- The shop's enamel sun and breaking wave in the lower corner.
 	B.disc(m, "Sun", 0.99, 0.29, 2.91, 0.83, 0.022, "FFE097")

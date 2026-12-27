@@ -190,6 +190,57 @@ def market(h):
         g.box("Tape", (x, y, z), (.34, 1.35, 1.44), CREAM)
 
 
+def cargo(g):
+    # The jib reaches the trawler's open stern but leaves its rolling mast clear.
+    jib = g.sub("Parcel hoist", (4.78, .03, 2.78), (0, -15, 0))
+    jib.disk("Turntable", (0, .19, 0), .68, .38, INK)
+    jib.disk("Pedestal", (0, 1.39, 0), .38, 2.53, SUN)
+    for y in (.68, 1.07):
+        jib.disk("Band", (0, y, 0), .39, .18, INK)
+    jib.rod("Boom", (-.33, 2.17, 0), (3.51, 4.34, 0), (.41, .54), SUN, rect=True)
+    jib.rod("Strut", (.12, 1.09, 0), (2.29, 3.63, 0), .15, TEAL)
+    jib.disk("Winch", (0, 2.43, 0), .51, .86, INK, "z")
+    jib.disk("Drum", (0, 2.43, .46), .32, .1, MELON, "z")
+    jib.disk("Pulley", (3.43, 4.31, 0), .37, .66, TEAL, "z")
+    jib.disk("Hub", (3.43, 4.31, .35), .17, .1, CREAM, "z")
+    jib.disk("Line", (3.43, 3.58, 0), .066, 1.53, INK)
+    jib.box("Parcel", (3.43, 1.59, 0), (1.61, 1.29, 1.22), HONEY)
+    for x in (2.91, 3.95):
+        jib.rod("Sling", (x, 2.25, 0), (3.43, 2.91, 0), .065, INK)
+        jib.box("Packing strap", (x, 1.59, 0), (.15, 1.33, 1.25), TEAL)
+    jib.box("Shipping label", (3.43, 1.69, .63), (.57, .42, .05), MILK)
+
+    cart = g.sub("Trade-ins", (-2.81, .03, 5.09), (0, 11, 0))
+    for x in (-.94, .94):
+        cart.disk("Roller", (x, .26, 0), .26, 1.47, INK, "z")
+        cart.disk("Hub", (x, .26, .74), .12, .05, MILK, "z")
+    cart.box("Dolly", (0, .55, 0), (2.97, .23, 1.66), POPPY)
+    cart.box("Tote", (0, .98, 0), (2.63, .67, 1.38), TEAL)
+    cart.box("Lip", (0, 1.29, 0), (2.73, .14, 1.48), JADE)
+    for x, color in ((-.82, MELON), (0, MINT), (.82, SUN)):
+        cart.box("Case", (x, 1.74, 0), (.73, 1.26, .22), INK, (-21, 0, 0))
+        cart.box("Display", (x, 1.81, .13), (.56, .88, .08), color, (-21, 0, 0))
+    for z in (-.61, .61):
+        cart.rod("Handle", (-1.37, .54, z), (-1.78, 1.87, z), .082, TEAL)
+    cart.disk("Grip", (-1.78, 1.87, 0), .12, 1.35, INK, "z")
+
+
+def under_sail(h, pos, yaw, tint, open_water=False):
+    sailboat(h, pos, yaw, tint)
+    # Foam stays on the surface as the hull rocks above it.
+    g = h.sub("Stern wake", (pos[0], .38, pos[2]), (0, yaw, 0))
+    foam = [(-3.9, 1.12, 3.25)]
+    if open_water:
+        foam.extend([(-6.71, 1.93, 1.81), (-8.56, 2.54, .94)])
+    for side in (-1, 1):
+        for i, (x, z, size) in enumerate(foam):
+            g.ball("Wake", (x, 0, side*z), (size, .062, .25-i*.04), ICE,
+                   (0, 16*side, 0), shadow=False)
+    g.ball("Churn", (-4.45, .01, .12), (3.13, .06, .39), "9DF3E4", shadow=False)
+    if open_water:
+        g.ball("Bubble", (-6.54, 0, .34), (.57, .07, .24), MILK, shadow=False)
+
+
 def pier(h):
     g = h.sub("Old pier", (9.31, 2.17, 12.46))
     g.box("Joists", (0, -.56, 0), (10.81, .56, 12.42), WALNUT)
@@ -229,9 +280,10 @@ def pier(h):
     for x in (-3.8, 3.8):
         g.disk("Fender", (x, -.48, 6.61), .61, .24, INK, "z")
         g.disk("Inset", (x, -.48, 6.74), .32, .05, STEEL, "z")
+    cargo(g)
     trawler(h, (21.19, .27, 15.85), -16)
-    sailboat(h, (-24.26, .24, 16.66), 22, SUN)
-    sailboat(h, (30.13, .24, -7.2), -25, MELON)
+    under_sail(h, (-24.26, .24, 16.66), 22, SUN, open_water=True)
+    under_sail(h, (30.13, .24, -7.2), -25, MELON)
 
 
 def van(h, x, z, yaw, color):

@@ -99,6 +99,12 @@ local function customer(staff)
 	repair(staff)
 	assert(not send("sell"))
 	act("ready")
+	if p.owned.report then
+		assert(p.lastReport ~= job and p.lastReport.id == job.id and p.lastReport.device == job.device)
+		assert(#Catalog.checklist[p.lastReport.fault] == 3)
+	else
+		assert(not p.lastReport)
+	end
 	visit(if staff then 2 else 3)
 	act("pay")
 	local r = p.receipt
@@ -182,6 +188,7 @@ for _, invalid in { false, 2, {}, "0/0", "0/4", "0/1/1", "1/2", string.rep("a", 
 end
 local cash, xp, jobs, serial = p.cash, p.xp, p.jobs, p.serial
 local lot = lots[3]
+local previousReport = p.lastReport.id
 local prior = p.records[lot.device] or 0
 act("source", lot.lot)
 assert(p.phase == "repair" and p.job.resale and p.job.id == serial + 1)
@@ -199,6 +206,7 @@ assert(not send("sell") and not send("pay") and p.phase == "receipt")
 assert(p.flips == 1 and p.jobs == jobs and p.records[lot.device] == prior + 1)
 assert(p.cash == cash - lot.cost + lot.quote + 10 + 22 and p.xp == xp + lot.xp + 10)
 assert(p.receipt.report == 0 and not p.receipt.egg)
+assert(p.lastReport.id == previousReport)
 act("next")
 for slot, old in lots do
 	assert(not send("source", old.lot) and Catalog.lot(p, slot).device ~= old.device)
@@ -251,4 +259,8 @@ assert(p.cash == 105 and p.records.xiaomi14 == 1)
 act("next")
 act("post")
 assert(p.job.id == 6)
-print("PASS  Bug Box contracts, ferry sales, kits, commuting, saved tickets and legacy migration")
+for i, device in Catalog.devices.order do
+	assert(Catalog.job(i - 1).device == device)
+	assert(Catalog.lot({ flips = i - 1 }, 1).device == device)
+end
+print("PASS  Bug Box contracts, ferry sales, reports, kits, commuting, saved tickets and legacy migration")

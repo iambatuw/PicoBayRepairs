@@ -570,13 +570,65 @@ function Art.phone(color, cracked, job)
 		piece(model, "Notch", ink, CF(0, 0.431, 0.083), 0.203, 0.053, 0.027)
 	end
 	piece(model, "Home indicator", paper, CF(0, -0.383, 0.084), 0.161, 0.023, 0.023)
+	local cx, cy, scale, extra = 0.135, 0.331, 0.15, 0
+	local cover = device.cover
+	if cover then
+		cx, cy, scale = -cover.x * 0.114, -cover.z * 0.109, cover.scale * 0.111
+		extra = (cover.extension or 0) * 0.114
+		if device.cluster == "plateau" then
+			piece(model, "Camera shelf", device.rim, CF(0, cy, -0.057), 0.455, 0.303, 0.017)
+		elseif device.cluster == "spine" then
+			oval(
+				model,
+				"Camera spine",
+				device.rim,
+				cx + 0.34 * scale,
+				cy,
+				-0.057,
+				0.72 * scale,
+				1.91 * scale,
+				0.025
+			)
+		else
+			piece(
+				model,
+				"Barrel",
+				device.rim,
+				CF(cx, cy, -0.057) * tilt(0, 90, 0),
+				0.019,
+				1.52 * scale,
+				1.52 * scale,
+				"tube"
+			)
+			piece(
+				model,
+				"Optical plate",
+				"172637",
+				CF(cx, cy, -0.066) * tilt(0, 90, 0),
+				0.011,
+				1.38 * scale,
+				1.38 * scale,
+				"tube"
+			)
+		end
+	end
 	for _, lens in device.lenses do
-		local x, y, d = 0.135 - lens[1] * 0.15, 0.331 - lens[2] * 0.15, lens[3] * 0.15
-		oval(model, "Lens rim", device.rim, x, y, -0.062, d, d, 0.047)
-		oval(model, "Back lens", ink, x, y, -0.075, d * 0.81, d * 0.81, 0.039)
+		local x, y, d = cx - lens[1] * scale, cy - lens[2] * scale, lens[3] * scale
+		oval(model, "Lens rim", device.rim, x, y, -0.072, d, d, 0.047)
+		oval(model, "Back lens", ink, x, y, -0.085, d * 0.81, d * 0.81, 0.039)
 	end
 	local flash = device.flash
-	oval(model, "Flash", cream, 0.135 - flash[1] * 0.15, 0.331 - flash[2] * 0.15, -0.062, 0.041, 0.041, 0.026)
+	oval(
+		model,
+		"Flash",
+		cream,
+		cx - flash[1] * scale - extra,
+		cy - flash[2] * scale,
+		-0.072,
+		flash[3] * scale,
+		flash[3] * scale,
+		0.026
+	)
 	if cracked then
 		local hit = V(-0.104, 0.171, 0.12)
 		for _, edge in ipairs({

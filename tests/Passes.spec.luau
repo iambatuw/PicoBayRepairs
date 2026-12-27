@@ -3,7 +3,11 @@ local Catalog = require("../src/shared/PassCatalog")
 local player = { UserId = 12 }
 local market = { PromptGamePassPurchaseFinished = {} }
 local finished, pause, errorCount, calls, changes = nil, false, 0, 0, 0
-local inventory = {}
+local inventory, delayed = {}, {}
+local function runRetry()
+	assert(#delayed == 1)
+	table.remove(delayed, 1)()
+end
 function market.PromptGamePassPurchaseFinished:Connect(callback)
 	finished = callback
 end
@@ -34,6 +38,10 @@ local function setup(catalog, preview)
 			callback()
 		end,
 		wait = function() end,
+		delay = function(seconds, callback)
+			assert(seconds >= 8)
+			table.insert(delayed, callback)
+		end,
 	})
 end
 
@@ -67,6 +75,9 @@ assert(not live:owns(player, "sunset"), "prompt alone cannot grant access")
 inventory[25] = true
 errorCount = 1
 finished(player, 25, true)
+before = calls
+runRetry()
+assert(calls == before, "new purchase supersedes earlier retry")
 assert(live:owns(player, "sunset"))
 inventory[25] = false
 assert(not live:owns(player, "sunset"), "revoked before application")
@@ -90,4 +101,38 @@ before = changes
 live:remove(player)
 assert(coroutine.resume(stale))
 assert(changes == before and not next(live:flags(player)))
-print("PASS  Studio previews, pass verification, retries, revocation and session races")
+-- Resolve the saved mat first even when join verification initially fails.
+pause, errorCount = false, 3
+live:load(player, "sunset")
+assert(live:flags(player).sunset == nil and live:flags(player).deepsea)
+runRetry()
+assert(live:flags(player).sunset)
+
+-- A stale negative after checkout should not present another Buy button.
+inventory[25] = false
+live:load(player)
+finished(player, 25, true)
+assert(live:flags(player).sunset == nil)
+runRetry()
+inventory[25] = true
+runRetry()
+assert(live:flags(player).sunset and #delayed == 0)
+
+-- A sustained outage must not cause an unbounded polling loop.
+errorCount = 20
+before = calls
+assert(not live:owns(player, "sunset"))
+for _ = 1, 3 do
+	runRetry()
+end
+assert(calls == before + 6 and #delayed == 0 and live:flags(player).sunset == nil)
+
+-- A delayed callback for an old session must not touch a rejoining player.
+errorCount = 3
+live:load(player, "sunset")
+live:remove(player)
+live:load(player)
+before = calls
+runRetry()
+assert(calls == before and live:flags(player).sunset)
+print("PASS  Studio previews, verified passes, deferred recovery, revocation and session races")

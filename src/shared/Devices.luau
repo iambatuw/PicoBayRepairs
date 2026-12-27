@@ -10,7 +10,9 @@ local function add(key, legacy, brand, name, profile)
 	profile.title = brand .. " " .. name
 	Devices.models[key] = profile
 	table.insert(Devices.order, key)
-	byName[legacy] = profile
+	if legacy then
+		byName[legacy] = profile
+	end
 	byName[name] = profile
 	byName[profile.title] = profile
 end
@@ -80,6 +82,43 @@ add("honor200", "Cove Plus", "HONOR", "200", {
 	rim = "FFE7AF",
 	lenses = { { -0.25, -0.46, 0.55 }, { 0.31, -0.1, 0.56 }, { -0.22, 0.34, 0.62 } },
 	flash = { 0.26, 0.48, 0.26 },
+})
+
+add("iphone17pro", nil, "Apple", "iPhone 17 Pro", {
+	cutout = "pill",
+	cluster = "plateau",
+	radius = 0.6,
+	rim = "FFC59C",
+	lenses = { { -0.36, -0.435, 0.68 }, { -0.36, 0.435, 0.68 }, { 0.34, 0, 0.68 } },
+	flash = { 0.4, -0.59, 0.25 },
+	cover = { x = -0.85, z = -2.79, scale = 1.44, extension = 1.7 },
+})
+add("galaxyS26ultra", nil, "Samsung", "Galaxy S26 Ultra", {
+	cutout = "dot",
+	cluster = "spine",
+	radius = 0.23,
+	rim = "C9BFF8",
+	lenses = { { -0.34, -0.61, 0.54 }, { -0.34, 0, 0.56 }, { -0.34, 0.61, 0.54 }, { 0.29, -0.29, 0.41 } },
+	flash = { 0.29, -0.72, 0.23 },
+	cover = { x = -0.86, z = -2.38, scale = 1.87 },
+})
+add("xiaomi17ultra", nil, "Xiaomi", "17 Ultra", {
+	cutout = "dot",
+	cluster = "dial",
+	radius = 0.38,
+	rim = "C6DFCF",
+	lenses = { { -0.34, -0.23, 0.51 }, { 0.3, -0.22, 0.58 }, { 0, 0.33, 0.63 } },
+	flash = { 0.55, -0.71, 0.22 },
+	cover = { x = 0, z = -2.2, scale = 2.39 },
+})
+add("magic8pro", nil, "HONOR", "Magic8 Pro", {
+	cutout = "pill",
+	cluster = "halo",
+	radius = 0.57,
+	rim = "FFE5AA",
+	lenses = { { -0.275, -0.275, 0.49 }, { 0.275, -0.275, 0.5 }, { 0.275, 0.275, 0.54 } },
+	flash = { -0.275, 0.275, 0.34 },
+	cover = { x = 0, z = -2.47, scale = 2.13 },
 })
 
 function Devices.identify(job)

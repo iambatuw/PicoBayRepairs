@@ -153,10 +153,70 @@ local function battery(m)
 end
 
 -- Build in the same plane for both the cartridge and the larger rear cover.
-function Phone.optics(m, device, x0, y, z0, k, accent)
+function Phone.optics(m, device, x0, y, z0, k, accent, extension)
 	local cluster = device.cluster
 	local mounting = accent:Lerp(Build.ink("F6F8FF"), 0.35)
-	if cluster == "rings" then
+	local extra = extension or 0
+	if cluster == "plateau" then
+		-- The sensor strip extends across the back, then narrows to the
+		-- camera cartridge once it is removed from the enclosure.
+		round(
+			m,
+			"Camera shelf",
+			x0 + extra / 2,
+			y,
+			z0,
+			1.52 * k + extra,
+			0.1,
+			1.89 * k,
+			0.32 * k,
+			device.rim,
+			metal
+		)
+		round(
+			m,
+			"Enamel shelf",
+			x0 + extra / 2,
+			y + 0.043,
+			z0,
+			1.45 * k + extra,
+			0.034,
+			1.82 * k,
+			0.29 * k,
+			mounting
+		)
+		disc(m, "Depth sensor", x0 + extra + 0.4 * k, y + 0.075, z0 + 0.59 * k, 0.28 * k, 0.04, "2C394C")
+		disc(m, "Microphone", x0 + extra + 0.53 * k, y + 0.076, z0 + 0.35 * k, 0.071 * k, 0.041, "473538")
+	elseif cluster == "spine" then
+		round(m, "Camera spine", x0 - 0.34 * k, y, z0, 0.69 * k, 0.094, 1.91 * k, 0.345 * k, device.rim, metal)
+		round(m, "Rear track", x0 - 0.34 * k, y + 0.04, z0, 0.63 * k, 0.038, 1.85 * k, 0.315 * k, mounting)
+		disc(m, "Rangefinder", x0 + 0.29 * k, y + 0.018, z0 + 0.18 * k, 0.26 * k, 0.114, graphite)
+		disc(m, "Emitter", x0 + 0.29 * k, y + 0.079, z0 + 0.18 * k, 0.105 * k, 0.023, "6D5280")
+	elseif cluster == "dial" or cluster == "halo" then
+		local dial = cluster == "dial"
+		disc(m, "Lens barrel", x0, y, z0, 1.52 * k, 0.1, if dial then graphite else device.rim, metal)
+		disc(m, "Inner bevel", x0, y + 0.041, z0, 1.415 * k, 0.04, if dial then "649C91" else "A67F54", metal)
+		disc(m, "Optical plate", x0, y + 0.054, z0, 1.35 * k, 0.037, if dial then "0B1820" else "302C44")
+		if dial then
+			for i = 0, 15 do
+				local angle = i * math.pi / 8
+				local mark = box(
+					m,
+					"Dial index",
+					x0 + 0.717 * k * math.cos(angle),
+					y + 0.067,
+					z0 + 0.717 * k * math.sin(angle),
+					0.078 * k,
+					0.021,
+					0.025 * k,
+					if i % 4 == 0 then "FB9B64" else device.rim
+				)
+				mark.CFrame *= rot(0, -angle, 0)
+			end
+		else
+			disc(m, "Crystal", x0, y + 0.077, z0, 0.123 * k, 0.035, device.rim, metal)
+		end
+	elseif cluster == "rings" then
 		for _, offset in { -0.47, 0.47 } do
 			disc(m, "Orbit", x0 - 0.1 * k, y, z0 + offset * k, 0.93 * k, 0.102, device.rim, metal)
 			disc(m, "Inlay", x0 - 0.1 * k, y + 0.04, z0 + offset * k, 0.85 * k, 0.04, "172338")
@@ -172,17 +232,21 @@ function Phone.optics(m, device, x0, y, z0, k, accent)
 			disc(m, "Microphone", x0 - 0.43 * k, y + 0.069, z0 + 0.51 * k, 0.113 * k, 0.023, graphite)
 		end
 	end
-	for _, lens in device.lenses do
+	for index, lens in device.lenses do
 		local x, z, d = x0 + lens[1] * k, z0 + lens[2] * k, lens[3] * k
 		disc(m, "Lens rim", x, y + 0.066, z, d, 0.135, device.rim, metal)
 		disc(m, "Lens gasket", x, y + 0.134, z, d * 0.89, 0.039, "091424")
 		disc(m, "Glass", x, y + 0.16, z, d * 0.66, 0.03, "28577B")
-		disc(m, "Iris", x, y + 0.181, z, d * 0.46, 0.021, "09152A")
+		if (cluster == "halo" and index == 3) or (cluster == "spine" and index == 4) then
+			box(m, "Prism", x, y + 0.181, z, d * 0.49, 0.021, d * 0.36, "09152A")
+		else
+			disc(m, "Iris", x, y + 0.181, z, d * 0.46, 0.021, "09152A")
+		end
 		disc(m, "Coating", x + d * 0.1, y + 0.197, z - d * 0.14, d * 0.18, 0.016, "78D8DB")
 		disc(m, "Pin light", x - d * 0.11, y + 0.2, z + d * 0.12, d * 0.089, 0.012, "D5F3FF")
 	end
 	local light = device.flash
-	local x, z = x0 + light[1] * k, z0 + light[2] * k
+	local x, z = x0 + extra + light[1] * k, z0 + light[2] * k
 	disc(m, "Flash bezel", x, y + 0.05, z, light[3] * k, 0.105, "E4A84A", metal)
 	disc(m, "Flash", x, y + 0.106, z, light[3] * k * 0.81, 0.032, "FFF3BB")
 end

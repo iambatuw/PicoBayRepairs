@@ -1,4 +1,5 @@
-local Devices = require(game:GetService("ReplicatedStorage").Shared.Devices)
+local Catalog = require(game:GetService("ReplicatedStorage").Shared.Catalog)
+local Devices = Catalog.devices
 -- An illustrated lock screen, drawn directly on the moving display glass.
 -- Coordinates use the physical panel's 400 x 850 artwork grid.
 local Shape = require(script.Parent.Shape)
@@ -243,17 +244,6 @@ local names = {
 	button = "Side key",
 }
 
-local results = {
-	display = { "Touch detected", "No dead zones", "Colors verified" },
-	battery = { "Battery detected", "Voltage stable", "Capacity verified" },
-	port = { "Port detected", "Current stable", "Fast charge ready" },
-	notch = { "Sensor detected", "Screen dims", "Wake restored" },
-	frame = { "Corners aligned", "Buttons clear", "Seal flush" },
-	speaker = { "Left channel", "Right channel", "Tone sweep clear" },
-	camera = { "Focus locked", "Exposure stable", "Image sharp" },
-	button = { "Switch detected", "Return spring OK", "Signal stable" },
-}
-
 function Display.new(glass, job)
 	local self = setmetatable({}, Display)
 	local ui = Shape.surface(glass, "Lock screen", CFrame.new(0, 0, 0), 4, 8.5, Vector2.new(width, height))
@@ -261,7 +251,7 @@ function Display.new(glass, job)
 	self.sky = coast(ui, job.customer, device)
 	self.clock = 0
 	self.accumulator = 0
-	self.results = results[job.fault]
+	self.results = Catalog.checklist[job.fault]
 	self.checks = {}
 	local lensX, lensY = 200, 29
 	if device.cutout == "pill" then

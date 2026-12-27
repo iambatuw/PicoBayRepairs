@@ -286,6 +286,9 @@ function Workshop:act(now, verb, key, ticket, index, seconds)
 	elseif p.phase == "repair" then
 		return self:work(now, verb, key, index, seconds)
 	elseif p.phase == "fixed" and not p.job.resale and verb == "ready" then
+		if p.owned.report then
+			p.lastReport = table.clone(p.job)
+		end
 		p.phase = "returning"
 		p.due = now + (if self.catalog.atShop(p) and p.owned.clerk then 2 else 3)
 	elseif

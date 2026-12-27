@@ -201,7 +201,11 @@ function Trade.album(ui)
 	local a, data = ui.kit, ui.state
 	local p = page(ui, "Album", "Phone album", 774, 530, "Log", "log")
 	local records = data.records or {}
-	local index = ui.albumIndex or 1
+	local perPage = 6
+	local total = #Catalog.devices.order
+	local index = math.clamp(ui.albumIndex or 1, 1, total)
+	local sheet, pages = math.ceil(index / perPage), math.ceil(total / perPage)
+	local offset = (sheet - 1) * perPage
 	local phone = Catalog.phone(index)
 	local count = records[phone.device] or 0
 	local seen = 0
@@ -214,14 +218,17 @@ function Trade.album(ui)
 		if times > 0 then
 			seen += 1
 		end
+		if i <= offset or i > offset + perPage then
+			continue
+		end
 		local active = i == index
 		local row = a:target(
 			p,
 			key,
 			342,
-			74 + (i - 1) * 55,
+			74 + (i - offset - 1) * 63,
 			412,
-			50,
+			54,
 			if active then c.deep else c.cream,
 			11,
 			function()
@@ -230,14 +237,25 @@ function Trade.album(ui)
 			end
 		)
 		local tint = if active then c.paper else c.ink
-		local swatch = a.frame(row, "Paint", 14, 15, 20, 20, Color3.fromHex(Catalog.phone(i).color), 10)
+		local swatch = a.frame(row, "Paint", 14, 17, 20, 20, Color3.fromHex(Catalog.phone(i).color), 10)
 		a.outline(swatch, 1.5, tint)
-		a.fit(a.label(row, Catalog.devices.models[key].title, 46, 0, 268, 50, f.bold, 19, tint))
+		a.fit(a.label(row, Catalog.devices.models[key].title, 46, 0, 268, 54, f.bold, 19, tint))
 		if times > 0 then
-			a.icon(row, "check", 320, 15, 20, if active then c.aqua else c.teal)
+			a.icon(row, "check", 320, 17, 20, if active then c.aqua else c.teal)
 		end
-		a.fit(a.right(row, "×" .. times, 343, 0, 54, 50, f.mono, 17, tint))
+		a.fit(a.right(row, "×" .. times, 343, 0, 54, 54, f.mono, 17, tint))
 	end
+	local function turn(direction)
+		ui.albumIndex = ((sheet - 1 + direction) % pages) * perPage + 1
+		ui:redraw()
+	end
+	a:button(p, "Previous", "Previous", 342, 464, 132, 45, function()
+		turn(-1)
+	end, { icon = "left", size = 17, fill = c.tan, border = false })
+	a.center(p, "Page " .. sheet .. " / " .. pages, 475, 464, 144, 45, f.bold, 18, c.gray)
+	a:button(p, "Next", "Next", 620, 464, 134, 45, function()
+		turn(1)
+	end, { arrow = true, size = 18, fill = c.mint, border = false })
 	local stamp = a.frame(p, "Collection", 542, 13, 151, 43, c.mint, 10)
 	a.center(stamp, seen .. " / " .. #Catalog.devices.order .. " repaired", 0, 0, 151, 43, f.title, 18, c.teal)
 end

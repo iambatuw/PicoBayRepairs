@@ -64,7 +64,7 @@ function Sequence.new(parent, job, origin)
 	)
 	local assembly = B.model(nil, "Pico  •  " .. Devices.identify(job).title)
 	self.model = assembly
-	Mat.build(assembly, job)
+	self.mat, self.finish = Mat.build(assembly, job), job.finish
 	self.phone = Phone.build(assembly, job)
 	self.rim = Targets.build(assembly)
 	self.corners = Targets.outline(assembly)
@@ -87,7 +87,7 @@ function Sequence.new(parent, job, origin)
 	self.lamp = lamp
 	assembly:PivotTo(cf(origin))
 	for _, obj in assembly:GetDescendants() do
-		if obj:IsA("Model") then
+		if obj:IsA("Model") and obj ~= self.mat and not obj:IsDescendantOf(self.mat) then
 			self.pivots[obj] = obj:GetPivot()
 		end
 	end
@@ -328,6 +328,15 @@ function Sequence:components(kind, part, done, progress)
 end
 
 function Sequence:update(state)
+	-- An ownership reply can arrive after resuming a saved repair. Swap only
+	-- the mat so an iron, a held tool or a moving display stays in place.
+	if self.finish ~= state.job.finish then
+		local nextMat = Mat.build(nil, state.job)
+		nextMat:PivotTo(cf(self.origin))
+		self.mat:Destroy()
+		nextMat.Parent = self.model
+		self.mat, self.finish = nextMat, state.job.finish
+	end
 	local step = state.step
 	local kind = step and step.kind or "fixed"
 	local progress = state.progress or {}
@@ -341,7 +350,7 @@ function Sequence:update(state)
 		end
 		done[key(entry.kind, entry.part)] = true
 	end
-	self.lamp.Brightness = if state.owned and state.owned.lights then 1.13 else 0.54
+	self.lamp.Brightness = if state.owned and state.owned.lights and not state.atHome then 1.13 else 0.54
 	Targets.paint(self.rim, kind, progress)
 	Targets.place(self.corners, step, progress, self.origin)
 	self:glass(kind, done, progress, kind == "fixed")

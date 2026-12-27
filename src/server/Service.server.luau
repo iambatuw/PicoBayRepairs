@@ -167,7 +167,7 @@ local function enter(player)
 			flush(player, session)
 			return
 		end
-		passes:load(player)
+		passes:load(player, session.model.data.settings.finish)
 		session.model:advance(clock())
 		if session.requested then
 			sync(player, session, "load")

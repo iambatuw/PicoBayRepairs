@@ -116,16 +116,24 @@ local function objective(ui)
 	local goal, note, count
 	if p.jobs == 0 then
 		goal, note = "Your first repair", "Post a listing to find a neighbor."
+	elseif p.jobs == 1 and not p.owned.bugbox then
+		goal, note = "Bug Box unlocked", "Open Programs on your computer."
 	elseif p.jobs < 4 then
 		goal, note, count = "Open the shop", "Finish four jobs and save $350.", p.jobs .. "/4"
 	elseif not p.owned.shop then
 		goal, note =
 			"Harbor storefront",
 			if p.cash >= 350
-				then "Ready to buy in Upgrades."
+				then "Open Map and choose Shop."
 				else "Save $" .. (350 - p.cash) .. " more for the lease."
+	elseif not p.owned.precision and p.cash >= 240 and Catalog.level(p.xp) >= 4 then
+		goal, note = "Better parts", "Visit Supplies on the map."
+	elseif not p.owned.exchange and p.cash >= 110 then
+		goal, note = "Ferry market", "Get Trade Desk in Programs."
 	elseif p.jobs < 8 then
 		goal, note, count = "Local specialist", "Unlock custom listings at 8 jobs.", p.jobs .. "/8"
+	elseif p.owned.precision and not p.owned.master and p.cash >= 540 and Catalog.level(p.xp) >= 7 then
+		goal, note = "Master kit available", "Visit Supplies on the map."
 	else
 		goal, note = "Open for business", "Choose a repair on BayNet."
 	end
@@ -394,7 +402,24 @@ function Counter.computer(ui)
 		)
 		a.dash(panel, pad, if short then 136 else 160, w - pad * 2)
 		local y = if short then 147 else 178
-		a.label(panel, "Pickup message", pad, y, w - pad * 2, 27, f.bold, 17, c.teal)
+		a.fit(
+			a.label(
+				panel,
+				"Pickup message",
+				pad,
+				y,
+				w - pad * 2 - (if p.owned.report then 149 else 0),
+				27,
+				f.bold,
+				17,
+				c.teal
+			)
+		)
+		if p.owned.report then
+			a:button(panel, "ViewReport", "View report", w - pad - 143, y - 6, 143, 34, function()
+				ui:go("report")
+			end, { icon = "report", iconSize = 22, size = 16, fill = c.lemon, border = false })
+		end
 		local bubble = a.frame(panel, "Draft", pad, y + 31, w - 2 * pad, h - y - 119, c.mint, 14)
 		local location = if Catalog.atShop(p) then "the shop" else "my place"
 		a.label(

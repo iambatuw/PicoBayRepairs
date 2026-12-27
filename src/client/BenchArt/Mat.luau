@@ -294,6 +294,7 @@ function Mat.build(parent, job)
 			[dark] = contrast:Lerp(body, 0.15),
 			[medium] = B.ink(theme.accent),
 			[mint] = B.ink(theme.light),
+			["10545B"] = contrast:Lerp(body, 0.78),
 			["246766"] = body:Lerp(B.ink(theme.light), 0.21),
 			["125C5D"] = body:Lerp(B.ink(theme.light), 0.07),
 		}

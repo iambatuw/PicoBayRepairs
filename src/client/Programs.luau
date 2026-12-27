@@ -1,6 +1,7 @@
 -- BayNet's program shelf and the fictional lights puzzle inside Bug Box.
 local Catalog = require(game:GetService("ReplicatedStorage").Shared.Catalog)
 local Paper = require(script.Parent.Paper)
+local PhoneStand = require(script.Parent.PhoneStand)
 local c, f, U = Paper.c, Paper.f, UDim2.fromOffset
 local bugs = Catalog.bugs
 local Programs = {}
@@ -119,10 +120,11 @@ function Programs.shop(ui)
 		)
 		local reason = Catalog.lock(data, key)
 		if data.owned[key] then
-			local active = key == "bugbox" or key == "exchange"
+			local active = key == "bugbox" or key == "exchange" or (key == "report" and data.lastReport ~= nil)
 			local label = if key == "bugbox"
 				then (if data.lab then "Resume" else "Open")
 				elseif key == "exchange" then "Market"
+				elseif key == "report" and active then "View report"
 				elseif key == "precision" and data.owned.master then "Owned"
 				else "Active"
 			a:button(
@@ -135,7 +137,7 @@ function Programs.shop(ui)
 				51,
 				if active
 					then function()
-						ui:go(if key == "bugbox" then "lab" else "market")
+						ui:go(if key == "bugbox" then "lab" elseif key == "report" then "report" else "market")
 					end
 					else nil,
 				{
@@ -175,6 +177,64 @@ function Programs.shop(ui)
 			a.dash(list, 17, y + row - 1, w - 44)
 		end
 	end
+end
+
+function Programs.report(ui)
+	local a, data = ui.kit, ui.state
+	local draft = data.phase == "fixed"
+	local job = if draft then data.job else data.lastReport
+	local w, h = math.min(570, ui.w - 24), math.min(450, ui.h - 20)
+	local p = panel(ui, "Report", "CheckPrint", if draft then "computer" else "apps", w, h, false)
+	local top = if h < 405 then 146 else 173
+	local side = top - 75
+	local phone = a.view(p, "Phone", 10, 68, side, side)
+	phone:SetAttribute("Still", a.still == true)
+	PhoneStand.mount(phone, job)
+	local x = side + 18
+	local room = w - x - 16
+	local y = (top + 60) / 2 - 34
+	local owner = Catalog.customers[job.customer].name
+	local part = if job.material == "master"
+		then "Master"
+		elseif job.material == "precision" then "Precision"
+		else "Standard"
+	a.fit(a.label(p, string.format("#%03d  /  %s", job.id, owner), x, y, room, 19, f.mono, 16, c.teal))
+	a.fit(a.label(p, Catalog.devices.identify(job).title, x, y + 18, room, 32, f.title, 24, c.ink))
+	a.fit(
+		a.label(
+			p,
+			Catalog.faults[job.fault].title .. "  /  " .. part .. " parts",
+			x,
+			y + 50,
+			room,
+			20,
+			f.body,
+			17,
+			c.gray
+		)
+	)
+	a.dash(p, 19, top, w - 38)
+	local row = (h - top - 79) / 3
+	for i, check in Catalog.checklist[job.fault] do
+		local dy = top + (i - 1) * row + 6
+		local line = a.frame(p, "Check" .. i, 19, dy, w - 38, row - 4, c.mint, 10)
+		a.icon(line, "check", 12, (row - 26) / 2, 22, c.teal)
+		a.fit(a.label(line, check, 44, 0, w - 153, row - 4, f.bold, 19, c.deep))
+		a.right(line, "PASS", w - 116, 0, 61, row - 4, f.mono, 16, c.teal)
+	end
+	a:button(
+		p,
+		"Done",
+		if draft then "Back to message" else "Back to Programs",
+		19,
+		h - 63,
+		w - 38,
+		46,
+		function()
+			ui:go(if draft then "computer" else "apps")
+		end,
+		{ primary = true, icon = if draft then "mail" else "apps" }
+	)
 end
 
 local function samples(ui, p, w, h)
@@ -227,9 +287,7 @@ local function samples(ui, p, w, h)
 		a.center(
 			p,
 			if available > 0
-				then available
-					.. (if available == 1 then " bounty" else " bounties")
-					.. " left  /  No real files involved"
+				then available .. (if available == 1 then " bounty" else " bounties") .. " left  /  One per pickup"
 				else "Practice pays no cash or XP.",
 			10,
 			h - 45,
@@ -272,7 +330,7 @@ local function grid(ui, p, w, h)
 	local tone = Color3.fromHex(strain.color)
 	local compact = w < 485
 	local span = math.floor(math.min(w * (if compact then 0.56 else 0.49), h - 113))
-	local x = math.floor((w * 0.52 - span) / 2)
+	local x = math.max(20, math.floor((w * 0.52 - span) / 2))
 	local y = math.floor((h + 57 - span) / 2)
 	local screen = a.frame(p, "LabPhone", x - 7, y - 20, span + 14, span + 40, c.ink, 24)
 	a.outline(screen, 2.5, c.aqua)
