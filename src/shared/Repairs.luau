@@ -35,7 +35,7 @@ local tests = {
 function Repairs.plan(fault, device)
 	assert(parts[fault] and tests[fault], "Unknown fault")
 	local rear = device and device.rear
-	local screws = ids("s", if device then device.fasteners else 4)
+	local screws = ids("s", if device then device.fasteners else 3)
 	local disconnectDisplay = not rear or fault == "display" or fault == "frame"
 	local steps = {}
 	local function add(kind, part, targets, tool, title, hint, seconds)
@@ -99,7 +99,7 @@ function Repairs.plan(fault, device)
 		"Driver",
 		if rear then "Free the board cover" else "Remove the shield",
 		if rear
-			then "Back out all nine screws around the cameras and coil."
+			then "Back out the five screws around the cameras and coil."
 			else "Hold each screw until it comes out.",
 		0.5
 	)

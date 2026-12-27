@@ -49,10 +49,14 @@ local assemblies = {
 	},
 }
 
+-- Back-opening chassis share an upper board cover bonded to the receiver coil.
+local rearClusters = { square = true, stack = true, rings = true, spine = true, dial = true, halo = true }
 local makers = { "Merroway", "Solnari", "Veylark", "Kestora", "Orynth", "Briselle" }
 local function add(key, layout, name, color, rim, radius, cutout, camera, sizes, raisedKeys)
 	local brand = makers[layout]
 	local assembly = assemblies[camera]
+	local cluster = assembly.cluster or camera
+	local rear = rearClusters[cluster] == true
 	local lenses = {}
 	for i, point in assembly.points do
 		lenses[i] = { point[1], point[2], sizes[i] }
@@ -63,8 +67,8 @@ local function add(key, layout, name, color, rim, radius, cutout, camera, sizes,
 	end
 	local device = {
 		key = key,
-		rear = layout == 2 and camera == "square",
-		fasteners = if layout == 2 and camera == "square" then 9 else 4,
+		rear = rear,
+		fasteners = if rear then 5 else 3,
 		layout = layout,
 		brand = brand,
 		name = name,
@@ -74,7 +78,7 @@ local function add(key, layout, name, color, rim, radius, cutout, camera, sizes,
 		radius = radius,
 		cutout = cutout,
 		raisedKeys = raisedKeys,
-		cluster = assembly.cluster or camera,
+		cluster = cluster,
 		lenses = lenses,
 		flash = assembly.flash,
 		cover = assembly.cover,

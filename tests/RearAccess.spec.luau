@@ -81,14 +81,14 @@ local function run(device, fault, tech, home)
 	p.owned = { shop = true, tech = tech }
 	p.atHome = home
 	sim:issue({ device = device.key, fault = fault })
-	assert(p.job.rearAccess)
+	assert(p.job.rearAccess == device.rear)
 	p.phase = "dropoff"
 	local function act(verb, key, index)
 		now += if verb == "up" then 0.75 else 0.1
 		return sim:act(now, verb, key, p.job.id, index or p.index, 0.1)
 	end
 	assert(act("take"))
-	local expected = order(fault, true)
+	local expected = order(fault, device.rear)
 	assert(#sim.steps == #expected)
 	for index, action in ipairs(expected) do
 		local step = sim.steps[index]
@@ -96,13 +96,15 @@ local function run(device, fault, tech, home)
 		local screws = step.kind == "unscrew" or step.kind == "screw"
 		if screws then
 			local assisted = tech and not home
-			assert(#step.ids == 9 and Repairs.count(step, p.progress) == (if assisted then 2 else 0))
-			for n = 1, 9 do
+			assert(
+				#step.ids == device.fasteners and Repairs.count(step, p.progress) == (if assisted then 2 else 0)
+			)
+			for n = 1, device.fasteners do
 				local key = "s" .. n
 				assert(table.find(step.ids, key))
 				assert((p.progress[key] == 1) == (assisted and (n == 1 or n == 3)))
 			end
-			assert(not act("work", "s10") and not act("tap", "s9"))
+			assert(not act("work", "s" .. (device.fasteners + 1)) and not act("tap", "s2"))
 		elseif step.part == "shield" then
 			assert(#step.ids == 1 and step.ids[1] == "shield")
 			assert(not act("work", "s9") and not act("tap", "power"))
@@ -114,15 +116,18 @@ local function run(device, fault, tech, home)
 			assert(p.index == index and p.progress.shield == partial)
 		end
 		-- Leave a middle screw until last, even with both technician credits.
-		local targets = if screws then { "s1", "s3", "s9", "s2", "s4", "s6", "s7", "s8", "s5" } else step.ids
+		local targets = if not screws
+			then step.ids
+			elseif device.rear then { "s1", "s3", "s5", "s4", "s2" }
+			else { "s1", "s3", "s2" }
 		for _, key in ipairs(targets) do
 			assert(p.index == index, "Advanced before completing " .. action)
 			if p.progress[key] == 1 then
 				assert(not act("work", key))
 				continue
 			end
-			if screws and key == "s5" then
-				assert(Repairs.count(step, p.progress) == 8)
+			if screws and key == "s2" then
+				assert(Repairs.count(step, p.progress) == device.fasteners - 1)
 				local nextKey = sim.steps[index + 1].ids[1]
 				assert(not act("work", nextKey) and not act("work", nextKey, index + 1))
 				assert(not act("work", "s1") and p.index == index)
@@ -149,15 +154,15 @@ local count = 0
 for _, device in Catalog.devices.models do
 	if device.rear then
 		count += 1
-		for _, fault in Catalog.order do
+	end
+	for fault in middle do
+		if device.rear then
 			migrate(device, fault)
-			run(device, fault, false, false)
-			run(device, fault, true, false)
-			run(device, fault, true, true)
 		end
-	else
-		assert(device.fasteners == 4)
+		run(device, fault, false, false)
+		run(device, fault, true, false)
+		run(device, fault, true, true)
 	end
 end
-assert(count >= 3)
-print("PASS  Rear cover, screw gates and legacy repair progress on " .. count .. " models")
+assert(count == 24)
+print("PASS  36 model screw gates, technician credits and legacy migration on " .. count .. " rear models")

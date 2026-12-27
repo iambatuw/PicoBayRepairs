@@ -60,7 +60,7 @@ function Layout.forDevice(device)
 			speaker = { sound * 1.42, 3.66, 0.54 },
 			button = { button, 1.16, 0.5 },
 		},
-		screws = { { -dx, -1.76 }, { dx, -1.76 }, { dx, -0.78 }, { -dx, -0.78 } },
+		screws = { { -dx, -1.76 }, { 1.58, -1.265 }, { -dx, -0.78 } },
 		contacts = { power = { power, -1.26 }, ribbon = { rail * (0.66 - delta), -1.26 } },
 		tabs = { { x - tabs, 2.68 }, { x + tabs, 2.68 } },
 		pads = {
@@ -69,14 +69,19 @@ function Layout.forDevice(device)
 		},
 	}
 	if data.rear then
-		-- Rear service side faces the operator. A short two-tier logic board
-		-- and a narrow key rail leave room for one full-width cell.
-		data.rail, data.cpu, data.optics = 1, 1.23, 1.12
-		data.cell, data.package = "pouch", "sandwich"
-		data.sensorWidth, data.sensorHeight = 1.17, 0.71
-		data.slots.camera = { -1.06, -3.04, 0.87 }
-		data.slots.notch = { 1.01, -3.73, 0.52 }
-		data.slots.board = { data.cpu, -2.51, 0.69 }
+		-- A round camera divides the upper board into two wings. Offset cameras
+		-- leave a single broad board to the right of the removable carriage.
+		local narrow = device.cluster == "stack" or device.cluster == "spine" or device.cluster == "rings"
+		data.rail, data.cpu = 1, if centered then 1.51 else 1.21
+		data.optics = if centered then 1.18 elseif narrow then 1.04 else 1.12
+		data.cageWidth = if narrow then 1.61 else 1.89
+		data.cageHeight = 2.04
+		data.cell = if centered then "twin" else "pouch"
+		data.package = "sandwich"
+		data.sensorWidth, data.sensorHeight = if centered then 0.93 else 1.11, 0.71
+		data.slots.camera = { if centered then 0 else -1.06, -3.05, if narrow then 0.75 else 0.87 }
+		data.slots.notch = { if centered then -1.51 else 1.01, -3.73, 0.52 }
+		data.slots.board = { data.cpu, -2.6, 0.69 }
 		data.slots.battery = { -0.18, 1.21, 1.22 }
 		data.slots.button = { 1.79, 1.16, 0.46 }
 		data.contacts = { power = { -0.72, -1.26 }, ribbon = { 0.72, -1.26 } }
@@ -85,15 +90,11 @@ function Layout.forDevice(device)
 			pad[1] = data.slots.button[1]
 		end
 		data.screws = {
-			{ 0.19, -3.93 },
+			{ if centered then -1.77 else 0.21, if centered then -3.1 else -3.93 },
 			{ 1.79, -3.93 },
-			{ 1.79, -2.85 },
-			{ 0.19, -2.24 },
-			{ 1.79, -1.7 },
-			{ -1.79, -1.7 },
-			{ -1.79, -0.79 },
-			{ 0, -0.79 },
-			{ 1.79, -0.79 },
+			{ 1.79, -0.81 },
+			{ -1.79, -0.81 },
+			{ -1.79, -1.76 },
 		}
 	end
 	cache[device] = data

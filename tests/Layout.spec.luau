@@ -21,16 +21,34 @@ for i, key in Catalog.devices.order do
 	assert(math.abs(l.contacts.power[1] - l.contacts.ribbon[1]) >= 1.15)
 	local camera, sensor = l.slots.camera, l.slots.notch
 	assert(if l.centered then camera[1] == 0 elseif l.rear then camera[1] < 0 else camera[1] > 0, key)
-	assert(#l.screws == (spec.fasteners or 4), key)
-	if l.rear then
-		assert(l.cell == "pouch" and #l.screws == 9 and #spec.lenses == 3, key)
-		for i, p in l.screws do
-			assert(math.abs(p[1] - camera[1]) > 1.18 or math.abs(p[2] - camera[2]) > 1.18, key)
-			for j = 1, i - 1 do
-				local q = l.screws[j]
-				assert((p[1] - q[1]) ^ 2 + (p[2] - q[2]) ^ 2 > 0.72 ^ 2, key)
-			end
+	assert(#l.screws == spec.fasteners, key)
+	for i, p in l.screws do
+		for j = 1, i - 1 do
+			local q = l.screws[j]
+			assert((p[1] - q[1]) ^ 2 + (p[2] - q[2]) ^ 2 > 0.72 ^ 2, key)
 		end
+		if l.rear then
+			assert(
+				math.abs(p[1] - camera[1]) > l.cageWidth / 2 + 0.2
+					or math.abs(p[2] - camera[2]) > l.cageHeight / 2 + 0.2,
+				key
+			)
+			assert(
+				math.abs(p[1] - sensor[1]) > l.sensorWidth / 2 + 0.2
+					or math.abs(p[2] - sensor[2]) > l.sensorHeight / 2 + 0.2,
+				key
+			)
+		end
+	end
+	if l.rear then
+		assert(l.cell == (if l.centered then "twin" else "pouch"), key)
+		local apertures = table.clone(spec.lenses)
+		table.insert(apertures, spec.flash)
+		for _, aperture in apertures do
+			assert((math.abs(aperture[1]) + aperture[3] / 2) * l.optics <= l.cageWidth / 2, key)
+			assert((math.abs(aperture[2]) + aperture[3] / 2) * l.optics <= l.cageHeight / 2, key)
+		end
+		assert(camera[2] + l.cageHeight / 2 < -2 and camera[2] - l.cageHeight / 2 > -4.25, key)
 	end
 	assert(
 		math.abs(camera[1] - sensor[1]) > l.sensorWidth / 2 + 0.8 * l.optics

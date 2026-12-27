@@ -42,6 +42,11 @@ local function readyAtDoor()
 	expect(sim:advance(now))
 	expect(p.phase == "dropoff")
 	expect(act("take"))
+	for _, id in p.job.probes do
+		expect(act("measure", id))
+	end
+	expect(act("diagnose", p.job.fault))
+	expect(act("supply", "original"))
 	expect(p.phase == "repair")
 end
 
@@ -182,6 +187,11 @@ local fake = new()
 fake:act(0, "post")
 fake:advance(5)
 fake:act(5, "take", nil, 1)
+for _, id in fake.data.job.probes do
+	assert(fake:act(5, "measure", id, 1))
+end
+assert(fake:act(5, "diagnose", "display", 1))
+assert(fake:act(5, "supply", "original", 1))
 for _ = 1, 100 do
 	fake:act(5, "work", "h1", 1, 1, 0.1)
 end

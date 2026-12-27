@@ -14,13 +14,11 @@ Mat.display = cf(-5.52, -0.56, 0) * rot(0, 0, math.pi)
 Mat.shield = cf(5.24, -0.647, -2.54)
 Mat.screws = {}
 Mat.rearScrews = {}
-for i = 1, 9 do
-	local first = i <= 5
-	Mat.rearScrews[i] =
-		cf(5.24 + (if first then i - 3 else i - 7.5) * 0.846, -0.626, if first then -4.02 else -3.18)
+for i = 1, 5 do
+	Mat.rearScrews[i] = cf(5.24 + (i - 3) * 0.916, -0.626, -3.947)
 end
-for i = 1, 4 do
-	Mat.screws[i] = cf(3.67 + (i - 1) * 1.044, -0.626, -3.947)
+for i = 1, 3 do
+	Mat.screws[i] = cf(5.24 + (i - 2) * 1.36, -0.626, -3.947)
 end
 Mat.parts = {
 	battery = cf(7.31, -0.426, 2.451),
@@ -157,7 +155,7 @@ local function mat(m, transfer, rear)
 	end
 	if rear then
 		round(m, "Keeper", 5.24, -0.667, -2.272, 4.29, 0.044, 0.797, 0.204, dark)
-		stamp(m, "Index", cf(5.24, -0.633, -2.29), 3.43, 0.35, "BOARD   /   09", "95CFBE", Enum.Font.Code)
+		stamp(m, "Index", cf(5.24, -0.633, -2.29), 3.43, 0.35, "BOARD   /   05", "95CFBE", Enum.Font.Code)
 	else
 		round(m, "Keeper", 5.24, -0.667, -2.54, 4.29, 0.044, 1.551, 0.282, dark)
 	end

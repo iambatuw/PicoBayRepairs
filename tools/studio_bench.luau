@@ -71,7 +71,7 @@ local function exercise(i, device, fault)
 		if spec.rear then
 			local scene = bench.scene
 			local phone = scene.phone
-			assert(phone.back and #phone.screws == 9 and scene.core, "Missing rear assembly")
+			assert(phone.back and #phone.screws == spec.fasteners and scene.core, "Missing rear assembly")
 			bench:step(0.55)
 			if step.kind == "unscrew" then
 				assert(phone.back:GetPivot().X < -4 and math.abs(phone.shield:GetPivot().X) < 0.1, "Cover park")
@@ -79,7 +79,7 @@ local function exercise(i, device, fault)
 				assert(phone.shield:GetPivot().X < -4, "Coil not clear")
 			elseif step.kind == "screw" then
 				assert(
-					math.abs(phone.shield:GetPivot().X) < 0.1 and phone.screws[9]:GetPivot().X > 3,
+					math.abs(phone.shield:GetPivot().X) < 0.1 and phone.screws[spec.fasteners]:GetPivot().X > 3,
 					"Missing tray screws"
 				)
 			elseif step.kind == "test" then
@@ -94,6 +94,21 @@ local function exercise(i, device, fault)
 		for j, id in ipairs(step.ids) do
 			local point = targets[j]
 			assert(point.id == id and point.radius > 0, id)
+			if step.kind == "unscrew" or step.kind == "screw" then
+				local scene = bench.scene
+				local screw = scene.phone.screws[j]
+				assert(#step.ids == #scene.phone.screws and id == "s" .. j, device)
+				local seat = scene.pivots[screw]
+				assert(
+					math.abs(seat.X - point.position.X) < 0.01 and math.abs(seat.Z - point.position.Z) < 0.01,
+					device .. " screw alignment"
+				)
+				if step.kind == "unscrew" then
+					assert((screw:GetPivot().Position - seat.Position).Magnitude < 0.01, "Missing shield screw")
+				else
+					assert(screw:GetPivot().X > 3, "Missing screw in parts tray")
+				end
+			end
 			assert(math.abs(point.position.Z - 1500) < 6 and math.abs(point.position.X) < 5, id)
 			if step.seconds then
 				state.progress[id] = 0.5

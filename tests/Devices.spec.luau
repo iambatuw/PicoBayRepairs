@@ -29,6 +29,7 @@ local previous = {
 	{ "Xiaomi", "17 Ultra" },
 	{ "HONOR", "Magic8 Pro" },
 }
+local rearByMaker = {}
 local names, colors, counts, makers, cutouts = {}, {}, {}, {}, {}
 assert(#Devices.order == 36)
 for i, key in Devices.order do
@@ -46,6 +47,10 @@ for i, key in Devices.order do
 	assert(device.rim:match("^%x%x%x%x%x%x$"), key)
 	names[device.name], colors[device.color] = true, true
 	local layout = device.layout
+	assert(device.fasteners == (if device.rear then 5 else 3), key)
+	if device.rear then
+		rearByMaker[layout] = true
+	end
 	assert(layout % 1 == 0 and layout >= 1 and layout <= 6)
 	if i <= 6 then
 		assert(layout == i)
@@ -103,7 +108,7 @@ for _ in makers do
 end
 assert(brands == 6)
 for layout = 1, 6 do
-	assert(counts[layout] == 6)
+	assert(counts[layout] == 6 and rearByMaker[layout])
 end
 for _, kind in { "pill", "notch", "dot", "corner", "drop", "dual" } do
 	assert(cutouts[kind])

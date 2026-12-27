@@ -1,5 +1,7 @@
 # Art direction
 
+The yellow meter pairs every reading with a target. Keep the numbers visible while the player picks a component. The microscope uses a circular field of view and a fixed chip for orientation. Each contact has a letter, a three-stroke indicator and a completion mark. Show warranty risk beside the price before the player orders.
+
 Pico Bay repairs phones in a sunny harbor neighborhood. The scene carries the story. A neighbor at the door should get more screen space than their service ticket.
 
 ## Visual language

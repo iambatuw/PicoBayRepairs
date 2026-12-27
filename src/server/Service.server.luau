@@ -39,6 +39,14 @@ end
 
 local function sync(player, session, event)
 	local data = table.clone(session.model.data)
+	if
+		data.job
+		and data.job.probes
+		and (data.phase == "arriving" or data.phase == "dropoff" or data.phase == "diagnosis")
+	then
+		data.job = table.clone(data.job)
+		data.job.fault = nil
+	end
 	data.travel = if data.due then math.max(0, data.due - clock()) else 0
 	data.saving = live
 	data.passes = passes:flags(player)
@@ -240,6 +248,10 @@ line.OnServerEvent:Connect(function(player, verb, key, ticket, index, seconds)
 			sync(player, session, result)
 			if
 				result == "pay"
+				or result == "supply"
+				or result == "scope"
+				or result == "cleaned"
+				or string.sub(result, 1, 4) == "side"
 				or result == "buy"
 				or result == "order"
 				or result == "fit"

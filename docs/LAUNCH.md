@@ -25,6 +25,9 @@ The server confirms ownership through Roblox before equipping a paid style. Keep
 3. Complete a customer repair and skip the accessory. On the computer, choose **Send pickup message**. Verify that stock stays unchanged and the customer pays only the repair and applicable bonuses.
 4. On another repair, order the requested item directly if it is missing. Start fitting, press two marked points, then rejoin in a private experience with saves enabled. Check that two points remain and only one item was used. Finish the four presses in order, then send the pickup message from the computer. Check that the receipt includes the accessory price exactly once.
 5. Confirm that home repairs and ferry resales never offer or pay for accessories.
+6. On BayNet, choose Water damage. Try an incorrect diagnosis, compare all three readings and retry. Order a refurbished part. Clean three contacts under the microscope, inspect C and finish the job. Expect $35 cleaning and $10 parts margin.
+7. Choose Salvage. Buy a $35 crate, fit three working parts and boot the phone before selling it for $92.
+8. Hire Sora and assign a job in the lab. Start another repair. Check the timer and collect the two payments separately. Run Intake.spec.luau for a guaranteed return under warranty.
 
 | Accessory | Order cost | Customer price |
 | --- | ---: | ---: |

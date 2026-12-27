@@ -55,7 +55,11 @@ local Trade = require(source:WaitForChild("Trade"))
 local Boutique = require(source:WaitForChild("Boutique"))
 local Accessories = require(source:WaitForChild("Accessories"))
 local Rooms = require(source:WaitForChild("Rooms"))
+local Intake = require(source:WaitForChild("Intake"))
+local SideDesk = require(source:WaitForChild("SideDesk"))
+local Microscope = require(source:WaitForChild("Microscope"))
 local pages = {
+	side = SideDesk.show,
 	showroom = Rooms.show,
 	labRoom = Rooms.show,
 	stock = Accessories.stock,
@@ -176,6 +180,7 @@ function ui:redraw()
 	end
 	local a = self.kit
 	root:ClearAllChildren()
+	self.staffClock = nil
 	self.spot, self.travel, self.pins = nil, nil, nil
 	a.buttons, a.primary, a.main = {}, nil, nil
 	self.selection = 0
@@ -196,6 +201,10 @@ function ui:redraw()
 		Counter.travel(self)
 	elseif phase == "dropoff" or phase == "pickup" then
 		Counter.meet(self)
+	elseif phase == "diagnosis" or phase == "parts" then
+		Intake.show(self)
+	elseif phase == "scope" then
+		Microscope.show(self)
 	elseif phase == "repair" then
 		self.hand:draw()
 	elseif phase == "receipt" then
@@ -220,7 +229,7 @@ function ui:cameraName()
 	end
 	if self.page == "showroom" or self.page == "stock" then
 		return "showroom"
-	elseif self.page == "labRoom" then
+	elseif self.page == "labRoom" or (self.page == "side" and self.bay.shop) then
 		return "labRoom"
 	end
 	if
@@ -259,6 +268,9 @@ function ui:go(name, tab)
 		return
 	end
 	self.page = name
+	if name == "side" then
+		self.sideTab = tab or "salvage"
+	end
 	self.reveal, self.showResult, self.installClip, self.tilePressed = nil, nil, nil, nil
 	if name == "upgrade" then
 		self.tab = tab or (if self.state.jobs >= 4 and not self.state.owned.shop then "Shop" else "Tools")
@@ -285,7 +297,7 @@ local function fadeTo(value, duration)
 end
 
 function ui:changeStage(data, initial)
-	local target = if data.phase == "repair" then "bench" else "home"
+	local target = if data.phase == "repair" or data.phase == "scope" then "bench" else "home"
 	self.busy = true
 	self.hand:reset()
 	self.spot, self.travel = nil, nil
@@ -359,14 +371,16 @@ function ui:receive(data, event)
 	local initial = before == nil
 	self.state = data
 	applyFinish(data)
-	data.steps = if data.job then Repairs.plan(data.job.fault, Catalog.devices.identify(data.job)) else {}
-	data.step = if data.phase == "repair" then data.steps[data.index] else nil
+	local repair = data.phase == "repair" or data.phase == "scope"
+	data.steps = if data.job and data.job.fault
+		then Repairs.plan(data.job.fault, Catalog.devices.identify(data.job))
+		else {}
+	data.step = if repair then data.steps[data.index] else nil
 	self.kit.still = data.settings.still or GuiService.ReducedMotionEnabled
 	self.bay.reduced = self.kit.still
 	self.bay:update(data)
 	self.anchors = self.bay:anchors()
 	self.cast:update(data, self.anchors)
-	local repair = data.phase == "repair"
 	self.foley:set(data.settings.quiet, repair)
 	if event == "post" or event == "ready" then
 		self.page = nil
@@ -390,7 +404,22 @@ function ui:receive(data, event)
 			local item = Catalog.accessories[data.job.request]
 			self:notice(item.name .. " fitted  +$" .. item.price .. " at pickup")
 		end
-	elseif event == "take" then
+	elseif event == "incorrect" then
+		self:notice("Compare each reading with its target and try again.")
+	elseif event == "measure" or event == "scrub" then
+		self.foley:play("pop")
+	elseif event == "diagnose" or event == "cleaned" or event == "sideBoot" then
+		self.foley:play("check")
+	elseif event == "sideSell" or event == "sideCollect" then
+		self.foley:play("pay")
+		self:notice(
+			(if event == "sideSell" then "Rebuilt phone sold" else "Sora finished a repair")
+				.. "  +$"
+				.. (data.cash - before.cash)
+		)
+	elseif event == "sidePull" or event == "sideFit" or event == "sideCrate" or event == "sideAssign" then
+		self.foley:play("snap")
+	elseif event == "take" or event == "scope" or event == "supply" then
 		self.foley:play("swipe")
 	elseif event == "source" then
 		self.page = nil
@@ -673,6 +702,9 @@ RunService:BindToRenderStep("PicoView", Enum.RenderPriority.Camera.Value + 5, fu
 		ui.bench:step(dt)
 	end
 	followMarker(dt, cam)
+	if ui.staffClock and ui.staffClock.Parent then
+		ui.staffClock.Text = SideDesk.status(ui.state) or ""
+	end
 	Chart.project(ui, cam)
 	if ui.travel then
 		local v = ui.travel

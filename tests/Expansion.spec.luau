@@ -62,6 +62,9 @@ local function repair(staff)
 			assert(Repairs.duration(step, p.owned) == duration)
 		end
 		for _, id in step.ids do
+			if p.index ~= index then
+				break
+			end
 			if p.progress[id] == 1 then
 				continue
 			end
@@ -96,6 +99,11 @@ local function customer(staff)
 	assert(not sim:act(now, "travel", if staff then "home" else "shop", job.id))
 	visit(if staff then 3 else 5)
 	act("take")
+	for _, id in p.job.probes do
+		act("measure", id)
+	end
+	act("diagnose", p.job.fault)
+	act("supply", "original")
 	repair(staff)
 	assert(not send("sell"))
 	act("ready")

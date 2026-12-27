@@ -2,6 +2,9 @@
 local Catalog = {}
 local Devices = if script then require(script.Parent.Devices) else require("./Devices")
 Catalog.devices = Devices
+Catalog.diagnostics = if script then require(script.Parent.Diagnostics) else require("./Diagnostics")
+Catalog.side = if script then require(script.Parent.SideJobs) else require("./SideJobs")
+Catalog.corrosion = if script then require(script.Parent.Corrosion) else require("./Corrosion")
 Catalog.bugs = if script then require(script.Parent.BugBox) else require("./BugBox")
 
 Catalog.customers = {
@@ -166,6 +169,12 @@ function Catalog.job(completed, focus)
 end
 
 function Catalog.message(job, pickup)
+	if not pickup and job.symptom then
+		return job.symptom
+	end
+	if pickup and job.warranty then
+		return "Thanks for putting this right under warranty."
+	end
 	local person = Catalog.customers[job.customer]
 	if job.fault == Catalog.order[job.customer] then
 		return if pickup then person.thanks else person.intro
@@ -244,7 +253,7 @@ Catalog.goods = {
 		price = 310,
 		level = 5,
 		needs = "shop",
-		detail = "Your technician handles two screws on each side of the job.",
+		detail = "Assign a second phone in the lab. When free, Sora handles two screws per pass.",
 	},
 }
 Catalog.shelves =
@@ -379,6 +388,23 @@ end
 
 function Catalog.reward(data)
 	local job = data.job
+	if job.warranty then
+		return {
+			base = 0,
+			bonus = 0,
+			cases = 0,
+			sales = 0,
+			tip = 0,
+			material = 0,
+			report = 0,
+			total = 0,
+			xp = 0,
+		}
+	end
+	local grade = Catalog.diagnostics.stock[job.grade]
+	local allowance = if grade then Catalog.diagnostics.allowance(job) else 0
+	local cost = if grade then allowance - grade.margin else 0
+	local cleaning = if job.cleaned then Catalog.diagnostics.cleanup else 0
 	local bonus = if data.errors == 0 then 10 else 0
 	local shop = Catalog.atShop(data)
 	local accessory = shop
@@ -404,7 +430,10 @@ function Catalog.reward(data)
 		tip = tip,
 		material = material,
 		report = report,
-		total = job.quote + bonus + cases + sales + tip + material + report,
+		allowance = allowance,
+		cost = cost,
+		cleaning = cleaning,
+		total = job.quote + bonus + cases + sales + tip + material + report + allowance - cost + cleaning,
 		xp = xp,
 		up = Catalog.level(data.xp + xp) > Catalog.level(data.xp),
 		egg = not job.resale and data.jobs < 6 and data.jobs % 2 == 1,

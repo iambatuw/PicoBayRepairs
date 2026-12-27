@@ -12,11 +12,17 @@ A neighbor needs a working phone. Bring it home, find what failed, repair it at 
 
 ## Repair paths
 
-The Solnari Ray Mini, Ray Plus and Flare S open from the back. The player lifts the back glass, removes nine screws and lifts the charging coil and board shield together. Only display and frame jobs require disconnecting the display on these models. The Ray Plus has a single 4,880 mAh cell.
+Run three tests, compare readings with reference values and identify the failed part. At pickup the parts allowance offsets the cost of an original replacement. Refurbished and economy replacements earn another $10 and $20 respectively, with a 10% or 30% chance of a warranty return. Warranty service uses a free original part and grants no progress.
 
-During reassembly, the player seats the coil and shield together before tightening the nine screws and resealing the back. The other 33 phones open from the front and use four shield screws.
+On water jobs, disconnecting power opens the microscope. Three brush passes on each corroded contact and a final inspection unlock the next step and earn $35 at pickup.
+
+Twenty-four phones including the Solnari Ray Mini, Ray Plus and Flare S open from the back. The player lifts the back glass, removes five screws and lifts the charging coil and board shield together. Only display and frame jobs require disconnecting the display on these models. The Ray Plus has a single 4,880 mAh cell.
+
+During reassembly, the player seats the coil and shield together before tightening the five screws and resealing the back. The other 12 phones open from the front and use three shield screws.
 
 ## Running the harbor shop
+
+The technician can take a timed contract while the owner repairs a different device. Sora helps with screws only while free. Each paid repair or trade-in also unlocks one salvage crate. Players collect working parts from donors, assemble a phone and test it before sale.
 
 The owner works upstairs in the ocean studio. Customers drop off phones and collect repairs in the showroom, where the owner can also order accessories. Hiring Yui for $235 puts her at the showroom counter. She speeds up visits and earns an extra $18 per sale. Hire Sora for $310 to remove and refit two screws per job in the tech lab. Each hire is a separate, one-time payment from the workshop wallet. Both workers stay at the shop when the owner goes home.
 

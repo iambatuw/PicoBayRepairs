@@ -171,7 +171,14 @@ local function battery(m, _, device, l)
 		box(m, "Bus", l.contacts.power[1] + i * 0.092, -0.141, -0.79, 0.034, 0.016, 0.404, gold)
 	end
 	if l.rear then
-		pouch(m, x, 1.21, 3.276, 3.56, "252A2E")
+		if l.centered then
+			for _, side in { -1, 1 } do
+				pouch(m, x + side * 0.831, 1.21, 1.614, 3.56, skin)
+			end
+			box(m, "Cell bridge", x, -0.143, 2.591, 0.645, 0.037, 0.168, copper, metal)
+		else
+			pouch(m, x, 1.21, 3.276, 3.56, skin)
+		end
 		box(m, "Top seam", x, -0.139, -0.441, 2.998, 0.024, 0.143, "101719")
 		stamp(
 			m,
@@ -179,7 +186,7 @@ local function battery(m, _, device, l)
 			cf(x - 0.146, -0.105, 0.591),
 			2.051,
 			0.177,
-			"4880 mAh   /   18.89 Wh",
+			if l.centered then "2 x 2540 mAh   /   19.66 Wh" else "4880 mAh   /   18.89 Wh",
 			"CBD0CE",
 			Enum.Font.Code
 		)
@@ -215,7 +222,7 @@ local function battery(m, _, device, l)
 		pouch(m, x, 1.21, 2.817, 3.56, skin)
 	end
 	local labelX = x - (if stepped then 0.28 elseif coil then 0 else 0.146) * r
-	local labelZ = if coil then -0.185 elseif twin then 0.34 else 0.116
+	local labelZ = if l.rear then 0.093 elseif coil then -0.185 elseif twin then 0.34 else 0.116
 	local band = if stepped then 1.77 else 2.12
 	box(m, "Pack label", labelX, -0.139, labelZ, band, 0.024, if coil then 0.36 else 0.652, "303944")
 	stamp(
@@ -300,7 +307,7 @@ local function battery(m, _, device, l)
 end
 
 -- Build in the same plane for both the cartridge and the larger rear cover.
-function Phone.optics(m, device, x0, y, z0, k, accent, extension)
+local function mount(m, device, x0, y, z0, k, accent, extension)
 	local cluster = device.cluster
 	local mounting = accent:Lerp(Build.ink("F6F8FF"), 0.35)
 	local extra = extension or 0
@@ -379,6 +386,11 @@ function Phone.optics(m, device, x0, y, z0, k, accent, extension)
 			disc(m, "Microphone", x0 - 0.43 * k, y + 0.069, z0 + 0.51 * k, 0.113 * k, 0.023, graphite)
 		end
 	end
+end
+
+function Phone.optics(m, device, x0, y, z0, k, accent, extension)
+	mount(m, device, x0, y, z0, k, accent, extension)
+	local cluster, extra = device.cluster, extension or 0
 	for index, lens in device.lenses do
 		local x, z, d = x0 + lens[1] * k, z0 + lens[2] * k, lens[3] * k
 		disc(m, "Lens rim", x, y + 0.066, z, d, 0.135, device.rim, metal)
@@ -401,10 +413,10 @@ end
 local function camera(m, accent, device, l)
 	local x, z, k = l.slots.camera[1], l.slots.camera[2], l.optics
 	if l.rear then
-		round(m, "OIS cage", x, -0.324, z, 1.89, 0.211, 1.91, 0.185, "41494C", metal)
+		round(m, "OIS cage", x, -0.324, z, l.cageWidth, 0.211, l.cageHeight, 0.185, "41494C", metal)
 		for _, lens in device.lenses do
 			local a, b, d = x + lens[1] * k, z + lens[2] * k, lens[3] * k
-			box(m, "Actuator", a, -0.194, b, 0.792, 0.111, 0.829, "14191F")
+			disc(m, "Actuator", a, -0.194, b, d, 0.111, "14191F")
 			disc(m, "Barrel", a, -0.134, b, d, 0.097, "4C555D", metal)
 			disc(m, "Baffle", a, -0.077, b, d * 0.91, 0.042, "080E15")
 			disc(m, "Optical stack", a, -0.042, b, d * 0.68, 0.037, "21415D")
@@ -412,10 +424,19 @@ local function camera(m, accent, device, l)
 			disc(m, "Bloom", a - d * 0.099, -0.001, b - d * 0.137, d * 0.128, 0.014, "81E0DD")
 			disc(m, "Glint", a + d * 0.18, -0.001, b + d * 0.147, d * 0.071, 0.014, "B9B4FD")
 		end
+		if device.cluster == "stack" or device.cluster == "spine" then
+			local bx = x + 0.42 * k
+			box(m, "Image link", bx, -0.204, z + 0.47 * k, 0.332, 0.052, 0.62, copper)
+			box(m, "OIS driver", bx, -0.16, z + 0.47 * k, 0.253, 0.059, 0.369, "131E26")
+			for i = -1, 1 do
+				box(m, "Bond finger", bx + i * 0.089, -0.172, z + 0.71 * k, 0.041, 0.021, 0.083, gold)
+			end
+		end
 		local fx, fz = x + device.flash[1] * k, z + device.flash[2] * k
-		box(m, "Flash flex", fx, -0.175, fz, 0.82, 0.106, 0.36, copper)
-		disc(m, "Reflector", fx, -0.124, fz, 0.39, 0.107, alloy, metal)
-		disc(m, "Emitter", fx, -0.068, fz, 0.298, 0.035, "FFF1C4")
+		local flash = device.flash[3] * k
+		box(m, "Flash flex", fx, -0.175, fz, flash, 0.106, flash, copper)
+		disc(m, "Reflector", fx, -0.124, fz, flash, 0.107, alloy, metal)
+		disc(m, "Emitter", fx, -0.068, fz, flash * 0.8, 0.035, "FFF1C4")
 		return
 	end
 	round(m, "Optics mount", x, -0.33, z, 1.6 * k, 0.21, 2.01 * k, 0.17, "48545E", metal)
@@ -431,14 +452,6 @@ local function camera(m, accent, device, l)
 		part.CFrame =
 			CFrame.fromMatrix(v(2 * x - pose.X, pose.Y, pose.Z), mirror(pose.XVector), mirror(pose.YVector))
 	end
-	if device.cluster == "stack" or device.cluster == "spine" then
-		local bx = x - 0.49 * k
-		box(m, "Image link", bx, -0.204, z + 0.47 * k, 0.332, 0.052, 0.62, copper)
-		box(m, "OIS driver", bx, -0.16, z + 0.47 * k, 0.253, 0.059, 0.369, "131E26")
-		for i = -1, 1 do
-			box(m, "Bond finger", bx + i * 0.089, -0.172, z + 0.71 * k, 0.041, 0.021, 0.083, gold)
-		end
-	end
 end
 
 local function notch(m, _, device, l)
@@ -452,6 +465,12 @@ local function notch(m, _, device, l)
 		disc(m, "Glint", pos + 0.036, -0.068, z - 0.034, d * 0.19, 0.011, "80C2E1")
 	end
 	if l.rear then
+		if l.centered then
+			lens(x - 0.197, 0.419)
+			box(m, "Receiver", x + 0.229, -0.135, z, 0.317, 0.089, 0.476, alloy, metal)
+			box(m, "Mesh", x + 0.229, -0.083, z, 0.226, 0.027, 0.392, "1B2229")
+			return
+		end
 		lens(x - 0.253, 0.472)
 		box(m, "Receiver", x + 0.242, -0.135, z, 0.412, 0.089, 0.476, alloy, metal)
 		for i = -1, 1 do
@@ -556,7 +575,7 @@ local function board(m, _, _, l)
 				end
 			end
 		end
-		-- The frame posts occupy the four outer corners of the connector bridge.
+		-- The frame posts occupy the ends of the connector bridge.
 		box(m, "Connector bridge", 0, -0.337, -1.336, 3.64, 0.198, 1.245, l.mask)
 		local lane = if short then 0.613 elseif pair then 0.828 else 1.117
 		box(m, "Spine", r * (2.03 - lane / 2), -0.337, -0.463, lane, 0.2, 0.91, l.mask)
@@ -855,9 +874,9 @@ function Phone.build(parent, job)
 
 	local shield
 	if l.rear then
-		shield = Rear.shield(parent, device)
+		shield = Rear.shield(parent, device, l)
 		if job.fault ~= "preview" then
-			phone.back = Rear.back(parent, device, l, accent)
+			phone.back = Rear.back(parent, device, l, accent, mount)
 		end
 	else
 		shield = Build.model(parent, "Shield", cf(0, -0.056, -1.265))

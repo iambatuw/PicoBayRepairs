@@ -252,6 +252,10 @@ function Hand:draw()
 		height = if iron then 241 else 210
 	end
 	local sheet = a:sheet(a.root, "JobTicket", x, y, width, height, c.paper, 16, false)
+	if state.assistant and not portrait then
+		local strip = a.frame(sheet, "SecondBench", 0, height + 10, width, 34, c.deep, 11)
+		ui.staffClock = a.center(strip, "", 0, 0, width, 34, f.bold, 17, c.mint)
+	end
 	local pad = if compact then 12 else 17
 	local right = width - pad
 	local inner = width - 2 * pad

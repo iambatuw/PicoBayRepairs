@@ -60,6 +60,11 @@ local function job(focus)
 	assert(p.job.fault == fault and p.job.id == count + 1)
 	visit(if p.owned.clerk then 3 else 5)
 	act("take")
+	for _, id in p.job.probes do
+		act("measure", id)
+	end
+	act("diagnose", p.job.fault)
+	act("supply", "original")
 	for _, step in sim.steps do
 		repair(step)
 	end

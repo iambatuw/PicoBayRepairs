@@ -32,6 +32,7 @@ function Workshop.new(catalog, repairs, saved, draw)
 	assert(p.version == 1, "Unreadable profile version")
 	-- Add new collections lazily. Existing workshop profiles retain their current ticket.
 	p.records = p.records or {}
+	catalog.side.init(p)
 	-- Only profiles predating the display have no stock table. Zero counts are final.
 	p.stock = p.stock or initialStock(catalog, p.owned.shelves)
 	p.flips = p.flips or 0
@@ -84,6 +85,17 @@ function Workshop.new(catalog, repairs, saved, draw)
 		budget = 0,
 		last = 0,
 	}, Workshop)
+	local active = steps[p.index]
+	if p.phase == "repair" and active and (active.kind == "screw" or active.kind == "unscrew") then
+		for id in p.progress do
+			if not table.find(active.ids, id) then
+				p.progress[id] = nil
+			end
+		end
+		if repairs.count(active, p.progress) == #active.ids then
+			self:enter(p.index + 1, 0)
+		end
+	end
 	return self
 end
 
@@ -107,7 +119,8 @@ function Workshop:enter(index, now)
 	local p = self.data
 	local step = self.steps[index]
 	p.index = index
-	p.progress = if step and self.catalog.atShop(p) then self.repairs.start(step, p.owned) else {}
+	local free = not p.assistant or now >= p.assistant.due
+	p.progress = if free and step and self.catalog.atShop(p) then self.repairs.start(step, p.owned) else {}
 	p.phase = if step then "repair" else "fixed"
 	self.contact = nil
 	self.last = now
@@ -174,6 +187,11 @@ function Workshop:work(now, verb, key, index, seconds)
 	p.progress[key] = value
 	if value == 1 and self.repairs.count(step, p.progress) == #step.ids then
 		self:enter(index + 1, now)
+		if step.kind == "unplug" and step.part == "battery" and p.job.wet and not p.job.cleaned then
+			self.catalog.corrosion.init(p.job)
+			p.phase = "scope"
+			return true, "scope"
+		end
 		return true, "step"
 	end
 	return true, "mark"
@@ -184,7 +202,7 @@ function Workshop:issue(job)
 	p.serial += 1
 	job.id = p.serial
 	job.material = self.catalog.material(p)
-	if not job.resale and p.owned.shelves and self.catalog.atShop(p) then
+	if not job.resale and not job.warranty and p.owned.shelves and self.catalog.atShop(p) then
 		local order = self.catalog.stockOrder
 		-- The first repeat customer after eight deliveries asks for a case.
 		job.request = order[(p.jobs - 8) % #order + 1]
@@ -253,6 +271,9 @@ end
 
 function Workshop:idle(now, verb, key)
 	local p, catalog = self.data, self.catalog
+	if string.sub(verb, 1, 4) == "side" then
+		return catalog.side.act(p, catalog, now, verb, key)
+	end
 	if verb == "sample" or verb == "tile" or verb == "eject" then
 		return self:lab(verb, key)
 	elseif verb == "travel" then
@@ -275,10 +296,17 @@ function Workshop:idle(now, verb, key)
 		end
 		return false
 	elseif verb == "post" then
-		if key and (p.jobs < #catalog.order or not catalog.faults[key]) then
+		if key and key ~= "water" and (p.jobs < #catalog.order or not catalog.faults[key]) then
 			return false
 		end
-		self:issue(catalog.job(p.jobs, key))
+		local job = p.warranty or catalog.job(p.jobs, if key == "water" then nil else key)
+		if p.warranty then
+			p.warranty = nil
+		elseif key == "water" then
+			job.wet = true
+		end
+		self:issue(job)
+		catalog.diagnostics.init(job)
 		p.phase = "arriving"
 		p.due = now + (if catalog.atShop(p) and p.owned.clerk then 3 else 5)
 	elseif verb == "buy" then
@@ -360,10 +388,10 @@ function Workshop:act(now, verb, key, ticket, index, seconds)
 		return true, verb
 	end
 	if p.phase == "idle" then
+		if ticket ~= nil and ticket ~= 0 then
+			return false
+		end
 		if verb == "order" then
-			if ticket ~= nil and ticket ~= 0 then
-				return false
-			end
 			return self:accessory(verb, key)
 		end
 		return self:idle(now, verb, key)
@@ -372,7 +400,34 @@ function Workshop:act(now, verb, key, ticket, index, seconds)
 		return false
 	end
 	if p.phase == "dropoff" and verb == "take" then
+		if p.job.probes then
+			p.phase = "diagnosis"
+			return true, verb
+		end
 		self:enter(1, now)
+	elseif p.phase == "diagnosis" then
+		local ok, event = self.catalog.diagnostics.act(p.job, verb, key)
+		if event == "diagnose" then
+			p.phase = "parts"
+		end
+		return ok, event
+	elseif p.phase == "parts" and verb == "supply" then
+		if not self.catalog.diagnostics.stock[key] or (p.job.warranty and key ~= "original") then
+			return false
+		end
+		p.job.grade = key
+		self:enter(1, now)
+	elseif p.phase == "scope" and verb == "scrub" then
+		local ok, done = self.catalog.corrosion.act(p.job, key)
+		if not ok then
+			return false
+		end
+		if done then
+			p.job.cleaned = true
+			p.phase = "repair"
+			return true, "cleaned"
+		end
+		return true, verb
 	elseif p.phase == "repair" then
 		return self:work(now, verb, key, index, seconds)
 	elseif p.phase == "fixed" and not p.job.resale then
@@ -396,6 +451,23 @@ function Workshop:act(now, verb, key, ticket, index, seconds)
 		p.receipt = reward
 		p.cash += reward.total
 		p.xp += reward.xp
+		if p.job.warranty then
+			return true, verb
+		end
+		local grade = self.catalog.diagnostics.stock[p.job.grade]
+		if grade and grade.risk > 0 and self.draw(100) <= grade.risk then
+			local j = p.job
+			p.warranty = {
+				warranty = true,
+				customer = j.customer,
+				device = j.device,
+				model = j.model,
+				color = j.color,
+				fault = j.fault,
+				quote = 0,
+				xp = 0,
+			}
+		end
 		if p.job.resale then
 			p.flips += 1
 		else

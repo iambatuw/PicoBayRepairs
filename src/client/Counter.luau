@@ -97,6 +97,23 @@ local function dock(ui)
 	local styleW = if label then 139 else 48
 	local styleX = ui.w - (if ui.w < 640 then 201 else 264) - styleW - 27
 	local wide = styleX > mapX + mapW + 5
+	local fits = styleX - mapX - mapW > 158
+	local sideButton = a:button(
+		a.root,
+		"SideDesk",
+		if p.assistant then "" else "Salvage",
+		if fits then mapX + mapW + 12 else 16,
+		if fits then 14 else 78,
+		138,
+		if fits then 54 else 42,
+		function()
+			ui:go("side", if p.assistant then "staff" else "salvage")
+		end,
+		{ fill = c.mint, size = 19, r = 16 }
+	)
+	if p.assistant then
+		ui.staffClock = a.center(sideButton, "", 0, 0, 138, if fits then 54 else 42, f.title, 17)
+	end
 	a:button(
 		a.root,
 		"Themes",
@@ -202,7 +219,11 @@ function Counter.home(ui, fixed)
 	local btn = a:button(
 		marker,
 		if resale then "SellPhone" elseif fixed then "Inbox" else "OpenComputer",
-		if resale then "Sell phone" elseif fixed then "Open inbox" else "Open computer",
+		if resale
+			then "Sell phone"
+			elseif fixed then "Open inbox"
+			elseif data.warranty then "Warranty call"
+			else "Open computer",
 		0,
 		0,
 		w,
@@ -298,6 +319,9 @@ function Counter.meet(ui)
 			if pick and data.job.fitted
 				then Catalog.accessories[data.job.request].name .. " fitted"
 				elseif pick then "Ready to collect"
+				elseif data.job.warranty then "Warranty return"
+				elseif data.job.wet then "Water damage"
+				elseif data.job.probes then "Run diagnostics"
 				else item.title,
 			left + 46,
 			line + 9,
@@ -327,7 +351,10 @@ function Counter.meet(ui)
 	a:button(
 		sheet,
 		if pick then "Collect" else "TakePhone",
-		if pick then "Return phone  +$" .. cash else "Take phone",
+		if pick and data.job.warranty
+			then "Return under warranty"
+			elseif pick then "Return phone  +$" .. cash
+			else "Take phone",
 		left,
 		height - 72,
 		width - 42,
@@ -456,8 +483,11 @@ function Counter.computer(ui)
 		end, { icon = "mail", primary = true })
 	else
 		local x = pad
-		local unlocked = p.jobs >= #Catalog.order
-		local title = if Catalog.atShop(p) then "Pico Bay Repairs" else "Phone repairs at home"
+		local unlocked = not p.warranty and p.jobs >= #Catalog.order
+		local title = if p.warranty
+			then "Warranty return"
+			elseif Catalog.atShop(p) then "Pico Bay Repairs"
+			else "Phone repairs at home"
 		a.fit(
 			a.label(
 				panel,
@@ -471,7 +501,13 @@ function Counter.computer(ui)
 			)
 		)
 		local y = if short then 110 else 137
-		local copy = if Catalog.atShop(p)
+		local copy = if p.warranty
+			then Catalog.customers[p.warranty.customer].name
+				.. "'s "
+				.. p.warranty.model
+				.. " failed again. Fit a free original replacement. There is no second payment."
+			elseif
+				Catalog.atShop(p)
 			then "Bring your phone to our shop on the pier. We'll message you when it's ready."
 			else "Cracked screen or a dead battery? Drop your phone at my place. I'll message you when it's ready."
 		a.label(
@@ -531,7 +567,7 @@ function Counter.computer(ui)
 			a.fit(
 				a.label(
 					pick,
-					"Pico Bay  /  Free listing",
+					if p.warranty then "Covered by warranty" else "Pico Bay  /  Free listing",
 					titleX,
 					height / 2 + 3,
 					inner - titleX - 14,
@@ -542,9 +578,25 @@ function Counter.computer(ui)
 				)
 			)
 		end
-		a:button(panel, "Post", "Post listing", x, h - 72, w - 2 * pad, 52, function()
-			ui:send("post", Catalog.order[ui.focus])
-		end, { arrow = true, primary = true })
+		local half = math.floor((inner - 12) / 2)
+		if not p.warranty then
+			a:button(panel, "Water", "Water damage", x + half + 12, h - 72, inner - half - 12, 52, function()
+				ui:send("post", "water")
+			end, { fill = c.sky, size = 19 })
+		end
+		a:button(
+			panel,
+			"Post",
+			if p.warranty then "Invite back" else "Post listing",
+			x,
+			h - 72,
+			if p.warranty then inner else half,
+			52,
+			function()
+				ui:send("post", Catalog.order[ui.focus])
+			end,
+			{ arrow = true, primary = true }
+		)
 	end
 end
 
@@ -560,7 +612,7 @@ function Counter.receipt(ui)
 	a.icon(sheet, "bay", 18, z, if short then 44 else 54)
 	a.label(
 		sheet,
-		if p.job.resale then "Phone sold" else "Paid in full",
+		if p.job.warranty then "Covered" elseif p.job.resale then "Phone sold" else "Paid in full",
 		if short then 73 else 81,
 		z,
 		w - 149,
@@ -587,6 +639,13 @@ function Counter.receipt(ui)
 		{ if p.job.resale then "Buyer offer" else Catalog.faults[p.job.fault].title, r.base },
 		{ "Care bonus", r.bonus },
 	}
+	if (r.allowance or 0) > 0 then
+		table.insert(rows, { "Parts allowance", r.allowance })
+		table.insert(rows, { Catalog.diagnostics.stock[p.job.grade].name .. " part", -r.cost })
+	end
+	if (r.cleaning or 0) > 0 then
+		table.insert(rows, { "Board cleaning", r.cleaning })
+	end
 	if (r.report or 0) + (r.material or 0) > 0 then
 		table.insert(rows, {
 			if r.report > 0 and r.material > 0
@@ -610,7 +669,16 @@ function Counter.receipt(ui)
 		a.fit(
 			a.label(sheet, item[1], 22, y + 5 + line * (i - 1), w - 146, line, f.body, if short then 17 else 19)
 		)
-		a.right(sheet, "$" .. item[2], w - 110, y + 5 + line * (i - 1), 86, line, f.mono, 18)
+		a.right(
+			sheet,
+			(if item[2] < 0 then "-$" else "$") .. math.abs(item[2]),
+			w - 110,
+			y + 5 + line * (i - 1),
+			86,
+			line,
+			f.mono,
+			18
+		)
 	end
 	y += 12 + line * #rows
 	a.dash(sheet, 21, y, w - 42)
@@ -618,10 +686,13 @@ function Counter.receipt(ui)
 	a.label(sheet, "+$" .. r.total, 23, y + 4, w - 140, size, f.display, if short then 30 else 39, c.teal)
 	a.right(sheet, "+" .. r.xp .. " XP", w - 148, y + 4, 124, size, f.title, 23, c.teal)
 	local bottom = h - 74
-	local note = if p.job.resale
-		then "Net profit  $" .. (r.total - p.job.cost) .. "   /   " .. p.flips .. (if p.flips == 1
-			then " resale"
-			else " resales")
+	local note = if p.job.warranty
+		then "Warranty fulfilled. No charge."
+		elseif p.job.resale then "Net profit  $"
+			.. (r.total - p.job.cost)
+			.. "   /   "
+			.. p.flips
+			.. (if p.flips == 1 then " resale" else " resales")
 		elseif r.egg then "An egg is ready in Buddies!"
 		elseif r.up then "Level " .. Catalog.level(p.xp) .. " reached!"
 		elseif p.jobs == 1 then "One more job earns your first egg."

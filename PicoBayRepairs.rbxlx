@@ -113220,6 +113220,9 @@ return BugBox
 local Catalog = {}
 local Devices = if script then require(script.Parent.Devices) else require("./Devices")
 Catalog.devices = Devices
+Catalog.diagnostics = if script then require(script.Parent.Diagnostics) else require("./Diagnostics")
+Catalog.side = if script then require(script.Parent.SideJobs) else require("./SideJobs")
+Catalog.corrosion = if script then require(script.Parent.Corrosion) else require("./Corrosion")
 Catalog.bugs = if script then require(script.Parent.BugBox) else require("./BugBox")
 
 Catalog.customers = {
@@ -113384,6 +113387,12 @@ function Catalog.job(completed, focus)
 end
 
 function Catalog.message(job, pickup)
+	if not pickup and job.symptom then
+		return job.symptom
+	end
+	if pickup and job.warranty then
+		return "Thanks for putting this right under warranty."
+	end
 	local person = Catalog.customers[job.customer]
 	if job.fault == Catalog.order[job.customer] then
 		return if pickup then person.thanks else person.intro
@@ -113462,7 +113471,7 @@ Catalog.goods = {
 		price = 310,
 		level = 5,
 		needs = "shop",
-		detail = "Your technician handles two screws on each side of the job.",
+		detail = "Assign a second phone in the lab. When free, Sora handles two screws per pass.",
 	},
 }
 Catalog.shelves =
@@ -113597,6 +113606,23 @@ end
 
 function Catalog.reward(data)
 	local job = data.job
+	if job.warranty then
+		return {
+			base = 0,
+			bonus = 0,
+			cases = 0,
+			sales = 0,
+			tip = 0,
+			material = 0,
+			report = 0,
+			total = 0,
+			xp = 0,
+		}
+	end
+	local grade = Catalog.diagnostics.stock[job.grade]
+	local allowance = if grade then Catalog.diagnostics.allowance(job) else 0
+	local cost = if grade then allowance - grade.margin else 0
+	local cleaning = if job.cleaned then Catalog.diagnostics.cleanup else 0
 	local bonus = if data.errors == 0 then 10 else 0
 	local shop = Catalog.atShop(data)
 	local accessory = shop
@@ -113622,7 +113648,10 @@ function Catalog.reward(data)
 		tip = tip,
 		material = material,
 		report = report,
-		total = job.quote + bonus + cases + sales + tip + material + report,
+		allowance = allowance,
+		cost = cost,
+		cleaning = cleaning,
+		total = job.quote + bonus + cases + sales + tip + material + report + allowance - cost + cleaning,
 		xp = xp,
 		up = Catalog.level(data.xp + xp) &gt; Catalog.level(data.xp),
 		egg = not job.resale and data.jobs &lt; 6 and data.jobs % 2 == 1,
@@ -113634,6 +113663,43 @@ return Catalog
         </Properties>
       </Item>
       <Item class="ModuleScript" referent="6708">
+        <Properties>
+          <string name="Name">Corrosion</string>
+          <string name="Source">-- The stroke number makes repeated packets harmless, even if two contacts
+-- are being cleaned on the same drag. Sites may be brushed in any order.
+local Corrosion = {}
+Corrosion.passes = 3
+
+function Corrosion.init(job)
+	job.corrosion = { A = 0, B = 0, C = 0 }
+end
+
+function Corrosion.clean(sites)
+	return sites.A == Corrosion.passes and sites.B == Corrosion.passes and sites.C == Corrosion.passes
+end
+
+function Corrosion.act(job, key)
+	local sites = job.corrosion
+	if not sites or sites.inspected or type(key) ~= "string" then
+		return false
+	end
+	if key == "inspect" and Corrosion.clean(sites) then
+		sites.inspected = true
+		return true, true
+	end
+	local site, stroke = string.match(key, "^([ABC])([1-3])$")
+	if not site or sites[site] ~= tonumber(stroke) - 1 then
+		return false
+	end
+	sites[site] += 1
+	return true, false
+end
+
+return Corrosion
+</string>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="6709">
         <Properties>
           <string name="Name">Devices</string>
           <string name="Source">-- Stable save keys and historical captions are read only for migration.
@@ -113687,10 +113753,14 @@ local assemblies = {
 	},
 }
 
+-- Back-opening chassis share an upper board cover bonded to the receiver coil.
+local rearClusters = { square = true, stack = true, rings = true, spine = true, dial = true, halo = true }
 local makers = { "Merroway", "Solnari", "Veylark", "Kestora", "Orynth", "Briselle" }
 local function add(key, layout, name, color, rim, radius, cutout, camera, sizes, raisedKeys)
 	local brand = makers[layout]
 	local assembly = assemblies[camera]
+	local cluster = assembly.cluster or camera
+	local rear = rearClusters[cluster] == true
 	local lenses = {}
 	for i, point in assembly.points do
 		lenses[i] = { point[1], point[2], sizes[i] }
@@ -113701,8 +113771,8 @@ local function add(key, layout, name, color, rim, radius, cutout, camera, sizes,
 	end
 	local device = {
 		key = key,
-		rear = layout == 2 and camera == "square",
-		fasteners = if layout == 2 and camera == "square" then 9 else 4,
+		rear = rear,
+		fasteners = if rear then 5 else 3,
 		layout = layout,
 		brand = brand,
 		name = name,
@@ -113712,7 +113782,7 @@ local function add(key, layout, name, color, rim, radius, cutout, camera, sizes,
 		radius = radius,
 		cutout = cutout,
 		raisedKeys = raisedKeys,
-		cluster = assembly.cluster or camera,
+		cluster = cluster,
 		lenses = lenses,
 		flash = assembly.flash,
 		cover = assembly.cover,
@@ -113793,7 +113863,120 @@ return Devices
 </string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="6709">
+      <Item class="ModuleScript" referent="6710">
+        <Properties>
+          <string name="Name">Diagnostics</string>
+          <string name="Source">-- Bench readings are simulated values in the world of Pico Bay.
+local Diagnostics = {}
+Diagnostics.tests = {
+	display = {
+		tool = "Touch grid",
+		unit = "zones",
+		normal = 24,
+		bad = 13,
+		symptom = "I dropped it. Half the keys won't type now.",
+		others = { "frame", "notch" },
+	},
+	battery = {
+		tool = "Cell tester",
+		unit = "% health",
+		normal = 96,
+		bad = 54,
+		symptom = "It dies on the ferry even after charging all night.",
+		others = { "port", "button" },
+	},
+	port = {
+		tool = "USB meter",
+		unit = "A",
+		normal = 2.1,
+		bad = 0.1,
+		symptom = "The charging icon keeps blinking on and off.",
+		others = { "battery", "button" },
+	},
+	notch = {
+		tool = "Proximity jig",
+		unit = "hits",
+		normal = 10,
+		bad = 0,
+		symptom = "My cheek keeps hanging up calls.",
+		others = { "display", "speaker" },
+	},
+	frame = {
+		tool = "Gap gauge",
+		unit = "mm",
+		normal = 0.1,
+		bad = 2.4,
+		symptom = "It rocks on the table since I sat on it.",
+		others = { "display", "button" },
+	},
+	speaker = {
+		tool = "Sound meter",
+		unit = "dB",
+		normal = 78,
+		bad = 23,
+		symptom = "I can barely hear my ringtone at full volume.",
+		others = { "port", "notch" },
+	},
+	camera = {
+		tool = "Focus chart",
+		unit = "lines",
+		normal = 80,
+		bad = 12,
+		symptom = "Every picture looks foggy, even in sunlight.",
+		others = { "display", "frame" },
+	},
+	button = {
+		tool = "Key tester",
+		unit = "hits",
+		normal = 10,
+		bad = 2,
+		symptom = "I have to press five times to wake it up.",
+		others = { "battery", "frame" },
+	},
+}
+Diagnostics.grades = { "original", "refurb", "economy" }
+Diagnostics.stock = {
+	original = { name = "Original", risk = 0, margin = 0 },
+	refurb = { name = "Refurbished", risk = 10, margin = 10 },
+	economy = { name = "Economy", risk = 30, margin = 20 },
+}
+Diagnostics.cleanup = 35
+function Diagnostics.allowance(job)
+	return math.floor(job.quote / 4) + 10
+end
+function Diagnostics.init(job)
+	local test = Diagnostics.tests[job.fault]
+	job.symptom = (if job.warranty then "It happened again! " elseif job.wet then "It got wet. " else "")
+		.. test.symptom
+	job.probes = table.clone(test.others)
+	table.insert(job.probes, job.id % 3 + 1, job.fault)
+	job.readings = {}
+end
+function Diagnostics.act(job, verb, key)
+	if not table.find(job.probes, key) then
+		return false
+	end
+	if verb == "measure" and not job.readings[key] then
+		local test = Diagnostics.tests[key]
+		job.readings[key] = if key == job.fault then test.bad else test.normal
+		job.lastProbe = key
+		return true, "measure"
+	end
+	if verb ~= "diagnose" then
+		return false
+	end
+	for _, id in job.probes do
+		if not job.readings[id] then
+			return false
+		end
+	end
+	return true, if key == job.fault then "diagnose" else "incorrect"
+end
+return Diagnostics
+</string>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="6711">
         <Properties>
           <string name="Name">PassCatalog</string>
           <string name="Source">-- Set each id to its own on-sale pass from this experience. Leave trials off.
@@ -113820,7 +114003,7 @@ return {
 </string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="6710">
+      <Item class="ModuleScript" referent="6712">
         <Properties>
           <string name="Name">Repairs</string>
           <string name="Source">local Repairs = {}
@@ -113860,7 +114043,7 @@ local tests = {
 function Repairs.plan(fault, device)
 	assert(parts[fault] and tests[fault], "Unknown fault")
 	local rear = device and device.rear
-	local screws = ids("s", if device then device.fasteners else 4)
+	local screws = ids("s", if device then device.fasteners else 3)
 	local disconnectDisplay = not rear or fault == "display" or fault == "frame"
 	local steps = {}
 	local function add(kind, part, targets, tool, title, hint, seconds)
@@ -113924,7 +114107,7 @@ function Repairs.plan(fault, device)
 		"Driver",
 		if rear then "Free the board cover" else "Remove the shield",
 		if rear
-			then "Back out all nine screws around the cameras and coil."
+			then "Back out the five screws around the cameras and coil."
 			else "Hold each screw until it comes out.",
 		0.5
 	)
@@ -114130,17 +114313,133 @@ return Repairs
 </string>
         </Properties>
       </Item>
+      <Item class="ModuleScript" referent="6713">
+        <Properties>
+          <string name="Name">SideJobs</string>
+          <string name="Source">-- Both benches run independently of the active customer ticket.
+local SideJobs = {}
+SideJobs.cost = 35
+SideJobs.sale = 92
+SideJobs.parts = {
+	{ name = "Logic board", good = "Boots normally", bad = "Short circuit" },
+	{ name = "Battery", good = "96% capacity", bad = "Dead cell" },
+	{ name = "Display", good = "Touch OK", bad = "Dead pixels" },
+}
+
+function SideJobs.init(p)
+	p.assists = p.assists or 0
+	p.rebuilds = p.rebuilds or 0
+end
+
+function SideJobs.offer(p, catalog, slot)
+	local n = p.assists + 1
+	local job = catalog.job(n + 3 * slot)
+	-- A short errand, a regular ticket and an extended service.
+	local seconds = 45 * slot
+	local fee = catalog.faults[job.fault].fee
+	return {
+		id = n .. "/" .. slot,
+		device = job.device,
+		model = job.model,
+		color = job.color,
+		fault = job.fault,
+		pay = 23 * slot + math.floor(fee / 8),
+		duration = seconds,
+	}
+end
+
+function SideJobs.available(p)
+	return p.jobs + p.flips - p.rebuilds - (if p.build then 1 else 0)
+end
+
+-- Exactly one working donor for each socket. Rotate them between crates.
+function SideJobs.donor(build)
+	return (build.number + 2 * build.step) % 3 + 1
+end
+
+function SideJobs.token(build)
+	return build.number .. "/" .. build.step
+end
+
+function SideJobs.act(p, catalog, now, verb, key)
+	if p.phase ~= "idle" then
+		return false
+	end
+	local job, build = p.assistant, p.build
+	if verb == "sideAssign" or verb == "sideCollect" then
+		if not (p.owned.tech and catalog.atShop(p)) then
+			return false
+		end
+		if verb == "sideAssign" then
+			if job then
+				return false
+			end
+			for slot = 1, 3 do
+				local offer = SideJobs.offer(p, catalog, slot)
+				if offer.id == key then
+					offer.started, offer.due = now, now + offer.duration
+					p.assistant = offer
+					return true, verb
+				end
+			end
+			return false
+		end
+		if not job or job.id ~= key or now &lt; job.due then
+			return false
+		end
+		p.cash += job.pay
+		p.assists += 1
+		p.assistant = nil
+	elseif verb == "sideCrate" then
+		local number = p.rebuilds + 1
+		if build or key ~= tostring(number) or SideJobs.available(p) &lt; 1 or p.cash &lt; SideJobs.cost then
+			return false
+		end
+		p.cash -= SideJobs.cost
+		p.build = { number = number, step = 1 }
+	elseif not build then
+		return false
+	elseif verb == "sidePull" then
+		if
+			build.pulled
+			or not SideJobs.parts[build.step]
+			or key ~= SideJobs.token(build) .. "/" .. SideJobs.donor(build)
+		then
+			return false
+		end
+		build.pulled = true
+	elseif key ~= SideJobs.token(build) then
+		return false
+	elseif verb == "sideFit" and build.pulled then
+		build.pulled = nil
+		build.step += 1
+	elseif verb == "sideBoot" and build.step == #SideJobs.parts + 1 and not build.booted then
+		build.booted = true
+	elseif verb == "sideSell" and build.booted then
+		p.cash += SideJobs.sale
+		p.rebuilds += 1
+		p.build = nil
+	else
+		return false
+	end
+	return true, verb
+end
+
+return SideJobs
+</string>
+        </Properties>
+      </Item>
     </Item>
   </Item>
-  <Item class="ServerScriptService" referent="6711">
+  <Item class="ServerScriptService" referent="6714">
     <Properties>
       <string name="Name">ServerScriptService</string>
     </Properties>
-    <Item class="Folder" referent="6712">
+    <Item class="Folder" referent="6715">
       <Properties>
         <string name="Name">Pico</string>
       </Properties>
-      <Item class="ModuleScript" referent="6713">
+      <Item class="ModuleScript" referent="6716">
         <Properties>
           <string name="Name">Passes</string>
           <string name="Source">-- Access lasts only for this session. The profile stores a preference, never ownership.
@@ -114292,7 +114591,7 @@ return Passes
 </string>
         </Properties>
       </Item>
-      <Item class="Script" referent="6714">
+      <Item class="Script" referent="6717">
         <Properties>
           <string name="Name">Service</string>
           <token name="RunContext">0</token>
@@ -114337,6 +114636,14 @@ end
 
 local function sync(player, session, event)
 	local data = table.clone(session.model.data)
+	if
+		data.job
+		and data.job.probes
+		and (data.phase == "arriving" or data.phase == "dropoff" or data.phase == "diagnosis")
+	then
+		data.job = table.clone(data.job)
+		data.job.fault = nil
+	end
 	data.travel = if data.due then math.max(0, data.due - clock()) else 0
 	data.saving = live
 	data.passes = passes:flags(player)
@@ -114538,6 +114845,10 @@ line.OnServerEvent:Connect(function(player, verb, key, ticket, index, seconds)
 			sync(player, session, result)
 			if
 				result == "pay"
+				or result == "supply"
+				or result == "scope"
+				or result == "cleaned"
+				or string.sub(result, 1, 4) == "side"
 				or result == "buy"
 				or result == "order"
 				or result == "fit"
@@ -114591,7 +114902,7 @@ end)
 </string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="6715">
+      <Item class="ModuleScript" referent="6718">
         <Properties>
           <string name="Name">Vault</string>
           <string name="Source">-- One owner per player. An expired owner can never write over a later session.
@@ -114681,7 +114992,7 @@ return Vault
 </string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="6716">
+      <Item class="ModuleScript" referent="6719">
         <Properties>
           <string name="Name">Workshop</string>
           <string name="Source">-- Pure state machine. The client names an action, never its price, reward or outcome.
@@ -114718,6 +115029,7 @@ function Workshop.new(catalog, repairs, saved, draw)
 	assert(p.version == 1, "Unreadable profile version")
 	-- Add new collections lazily. Existing workshop profiles retain their current ticket.
 	p.records = p.records or {}
+	catalog.side.init(p)
 	-- Only profiles predating the display have no stock table. Zero counts are final.
 	p.stock = p.stock or initialStock(catalog, p.owned.shelves)
 	p.flips = p.flips or 0
@@ -114770,6 +115082,17 @@ function Workshop.new(catalog, repairs, saved, draw)
 		budget = 0,
 		last = 0,
 	}, Workshop)
+	local active = steps[p.index]
+	if p.phase == "repair" and active and (active.kind == "screw" or active.kind == "unscrew") then
+		for id in p.progress do
+			if not table.find(active.ids, id) then
+				p.progress[id] = nil
+			end
+		end
+		if repairs.count(active, p.progress) == #active.ids then
+			self:enter(p.index + 1, 0)
+		end
+	end
 	return self
 end
 
@@ -114793,7 +115116,8 @@ function Workshop:enter(index, now)
 	local p = self.data
 	local step = self.steps[index]
 	p.index = index
-	p.progress = if step and self.catalog.atShop(p) then self.repairs.start(step, p.owned) else {}
+	local free = not p.assistant or now &gt;= p.assistant.due
+	p.progress = if free and step and self.catalog.atShop(p) then self.repairs.start(step, p.owned) else {}
 	p.phase = if step then "repair" else "fixed"
 	self.contact = nil
 	self.last = now
@@ -114860,6 +115184,11 @@ function Workshop:work(now, verb, key, index, seconds)
 	p.progress[key] = value
 	if value == 1 and self.repairs.count(step, p.progress) == #step.ids then
 		self:enter(index + 1, now)
+		if step.kind == "unplug" and step.part == "battery" and p.job.wet and not p.job.cleaned then
+			self.catalog.corrosion.init(p.job)
+			p.phase = "scope"
+			return true, "scope"
+		end
 		return true, "step"
 	end
 	return true, "mark"
@@ -114870,7 +115199,7 @@ function Workshop:issue(job)
 	p.serial += 1
 	job.id = p.serial
 	job.material = self.catalog.material(p)
-	if not job.resale and p.owned.shelves and self.catalog.atShop(p) then
+	if not job.resale and not job.warranty and p.owned.shelves and self.catalog.atShop(p) then
 		local order = self.catalog.stockOrder
 		-- The first repeat customer after eight deliveries asks for a case.
 		job.request = order[(p.jobs - 8) % #order + 1]
@@ -114939,6 +115268,9 @@ end
 
 function Workshop:idle(now, verb, key)
 	local p, catalog = self.data, self.catalog
+	if string.sub(verb, 1, 4) == "side" then
+		return catalog.side.act(p, catalog, now, verb, key)
+	end
 	if verb == "sample" or verb == "tile" or verb == "eject" then
 		return self:lab(verb, key)
 	elseif verb == "travel" then
@@ -114961,10 +115293,17 @@ function Workshop:idle(now, verb, key)
 		end
 		return false
 	elseif verb == "post" then
-		if key and (p.jobs &lt; #catalog.order or not catalog.faults[key]) then
+		if key and key ~= "water" and (p.jobs &lt; #catalog.order or not catalog.faults[key]) then
 			return false
 		end
-		self:issue(catalog.job(p.jobs, key))
+		local job = p.warranty or catalog.job(p.jobs, if key == "water" then nil else key)
+		if p.warranty then
+			p.warranty = nil
+		elseif key == "water" then
+			job.wet = true
+		end
+		self:issue(job)
+		catalog.diagnostics.init(job)
 		p.phase = "arriving"
 		p.due = now + (if catalog.atShop(p) and p.owned.clerk then 3 else 5)
 	elseif verb == "buy" then
@@ -115046,10 +115385,10 @@ function Workshop:act(now, verb, key, ticket, index, seconds)
 		return true, verb
 	end
 	if p.phase == "idle" then
+		if ticket ~= nil and ticket ~= 0 then
+			return false
+		end
 		if verb == "order" then
-			if ticket ~= nil and ticket ~= 0 then
-				return false
-			end
 			return self:accessory(verb, key)
 		end
 		return self:idle(now, verb, key)
@@ -115058,7 +115397,34 @@ function Workshop:act(now, verb, key, ticket, index, seconds)
 		return false
 	end
 	if p.phase == "dropoff" and verb == "take" then
+		if p.job.probes then
+			p.phase = "diagnosis"
+			return true, verb
+		end
 		self:enter(1, now)
+	elseif p.phase == "diagnosis" then
+		local ok, event = self.catalog.diagnostics.act(p.job, verb, key)
+		if event == "diagnose" then
+			p.phase = "parts"
+		end
+		return ok, event
+	elseif p.phase == "parts" and verb == "supply" then
+		if not self.catalog.diagnostics.stock[key] or (p.job.warranty and key ~= "original") then
+			return false
+		end
+		p.job.grade = key
+		self:enter(1, now)
+	elseif p.phase == "scope" and verb == "scrub" then
+		local ok, done = self.catalog.corrosion.act(p.job, key)
+		if not ok then
+			return false
+		end
+		if done then
+			p.job.cleaned = true
+			p.phase = "repair"
+			return true, "cleaned"
+		end
+		return true, verb
 	elseif p.phase == "repair" then
 		return self:work(now, verb, key, index, seconds)
 	elseif p.phase == "fixed" and not p.job.resale then
@@ -115082,6 +115448,23 @@ function Workshop:act(now, verb, key, ticket, index, seconds)
 		p.receipt = reward
 		p.cash += reward.total
 		p.xp += reward.xp
+		if p.job.warranty then
+			return true, verb
+		end
+		local grade = self.catalog.diagnostics.stock[p.job.grade]
+		if grade and grade.risk &gt; 0 and self.draw(100) &lt;= grade.risk then
+			local j = p.job
+			p.warranty = {
+				warranty = true,
+				customer = j.customer,
+				device = j.device,
+				model = j.model,
+				color = j.color,
+				fault = j.fault,
+				quote = 0,
+				xp = 0,
+			}
+		end
 		if p.job.resale then
 			p.flips += 1
 		else
@@ -115106,25 +115489,25 @@ return Workshop
       </Item>
     </Item>
   </Item>
-  <Item class="StarterGui" referent="6717">
+  <Item class="StarterGui" referent="6720">
     <Properties>
       <string name="Name">StarterGui</string>
       <token name="ScreenOrientation">4</token>
     </Properties>
   </Item>
-  <Item class="StarterPlayer" referent="6718">
+  <Item class="StarterPlayer" referent="6721">
     <Properties>
       <string name="Name">StarterPlayer</string>
     </Properties>
-    <Item class="StarterPlayerScripts" referent="6719">
+    <Item class="StarterPlayerScripts" referent="6722">
       <Properties>
         <string name="Name">StarterPlayerScripts</string>
       </Properties>
-      <Item class="Folder" referent="6720">
+      <Item class="Folder" referent="6723">
         <Properties>
           <string name="Name">Pico</string>
         </Properties>
-        <Item class="ModuleScript" referent="6721">
+        <Item class="ModuleScript" referent="6724">
           <Properties>
             <string name="Name">Accessories</string>
             <string name="Source">local Catalog = require(game:GetService("ReplicatedStorage").Shared.Catalog)
@@ -115413,7 +115796,7 @@ return Accessories
 </string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="6722">
+        <Item class="ModuleScript" referent="6725">
           <Properties>
             <string name="Name">Bay</string>
             <string name="Source">-- The static sets are ordinary Roblox models, authored in art/bay.
@@ -115585,7 +115968,7 @@ return Bay
 </string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="6723">
+        <Item class="ModuleScript" referent="6726">
           <Properties>
             <string name="Name">Bench</string>
             <string name="Source">-- Public interface to the macro set. A client's scene has no physics or
@@ -115685,11 +116068,11 @@ return Bench
 </string>
           </Properties>
         </Item>
-        <Item class="Folder" referent="6724">
+        <Item class="Folder" referent="6727">
           <Properties>
             <string name="Name">BenchArt</string>
           </Properties>
-          <Item class="ModuleScript" referent="6725">
+          <Item class="ModuleScript" referent="6728">
             <Properties>
               <string name="Name">Display</string>
               <string name="Source">local Catalog = require(game:GetService("ReplicatedStorage").Shared.Catalog)
@@ -116107,7 +116490,7 @@ return Display
 </string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="6726">
+          <Item class="ModuleScript" referent="6729">
             <Properties>
               <string name="Name">Instrument</string>
               <string name="Source">-- One small instrument occupies the 400 x 80 strip above the results.
@@ -116240,7 +116623,7 @@ return instrument
 </string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="6727">
+          <Item class="ModuleScript" referent="6730">
             <Properties>
               <string name="Name">Layout</string>
               <string name="Source">-- XZ coordinates on the service jig. These datums drive meshes, guides and the moving tools.
@@ -116305,7 +116688,7 @@ function Layout.forDevice(device)
 			speaker = { sound * 1.42, 3.66, 0.54 },
 			button = { button, 1.16, 0.5 },
 		},
-		screws = { { -dx, -1.76 }, { dx, -1.76 }, { dx, -0.78 }, { -dx, -0.78 } },
+		screws = { { -dx, -1.76 }, { 1.58, -1.265 }, { -dx, -0.78 } },
 		contacts = { power = { power, -1.26 }, ribbon = { rail * (0.66 - delta), -1.26 } },
 		tabs = { { x - tabs, 2.68 }, { x + tabs, 2.68 } },
 		pads = {
@@ -116314,14 +116697,19 @@ function Layout.forDevice(device)
 		},
 	}
 	if data.rear then
-		-- Rear service side faces the operator. A short two-tier logic board
-		-- and a narrow key rail leave room for one full-width cell.
-		data.rail, data.cpu, data.optics = 1, 1.23, 1.12
-		data.cell, data.package = "pouch", "sandwich"
-		data.sensorWidth, data.sensorHeight = 1.17, 0.71
-		data.slots.camera = { -1.06, -3.04, 0.87 }
-		data.slots.notch = { 1.01, -3.73, 0.52 }
-		data.slots.board = { data.cpu, -2.51, 0.69 }
+		-- A round camera divides the upper board into two wings. Offset cameras
+		-- leave a single broad board to the right of the removable carriage.
+		local narrow = device.cluster == "stack" or device.cluster == "spine" or device.cluster == "rings"
+		data.rail, data.cpu = 1, if centered then 1.51 else 1.21
+		data.optics = if centered then 1.18 elseif narrow then 1.04 else 1.12
+		data.cageWidth = if narrow then 1.61 else 1.89
+		data.cageHeight = 2.04
+		data.cell = if centered then "twin" else "pouch"
+		data.package = "sandwich"
+		data.sensorWidth, data.sensorHeight = if centered then 0.93 else 1.11, 0.71
+		data.slots.camera = { if centered then 0 else -1.06, -3.05, if narrow then 0.75 else 0.87 }
+		data.slots.notch = { if centered then -1.51 else 1.01, -3.73, 0.52 }
+		data.slots.board = { data.cpu, -2.6, 0.69 }
 		data.slots.battery = { -0.18, 1.21, 1.22 }
 		data.slots.button = { 1.79, 1.16, 0.46 }
 		data.contacts = { power = { -0.72, -1.26 }, ribbon = { 0.72, -1.26 } }
@@ -116330,15 +116718,11 @@ function Layout.forDevice(device)
 			pad[1] = data.slots.button[1]
 		end
 		data.screws = {
-			{ 0.19, -3.93 },
+			{ if centered then -1.77 else 0.21, if centered then -3.1 else -3.93 },
 			{ 1.79, -3.93 },
-			{ 1.79, -2.85 },
-			{ 0.19, -2.24 },
-			{ 1.79, -1.7 },
-			{ -1.79, -1.7 },
-			{ -1.79, -0.79 },
-			{ 0, -0.79 },
-			{ 1.79, -0.79 },
+			{ 1.79, -0.81 },
+			{ -1.79, -0.81 },
+			{ -1.79, -1.76 },
 		}
 	end
 	cache[device] = data
@@ -116348,7 +116732,7 @@ return Layout
 </string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="6728">
+          <Item class="ModuleScript" referent="6731">
             <Properties>
               <string name="Name">Mat</string>
               <string name="Source">local Devices = require(game:GetService("ReplicatedStorage").Shared.Devices)
@@ -116367,13 +116751,11 @@ Mat.display = cf(-5.52, -0.56, 0) * rot(0, 0, math.pi)
 Mat.shield = cf(5.24, -0.647, -2.54)
 Mat.screws = {}
 Mat.rearScrews = {}
-for i = 1, 9 do
-	local first = i &lt;= 5
-	Mat.rearScrews[i] =
-		cf(5.24 + (if first then i - 3 else i - 7.5) * 0.846, -0.626, if first then -4.02 else -3.18)
+for i = 1, 5 do
+	Mat.rearScrews[i] = cf(5.24 + (i - 3) * 0.916, -0.626, -3.947)
 end
-for i = 1, 4 do
-	Mat.screws[i] = cf(3.67 + (i - 1) * 1.044, -0.626, -3.947)
+for i = 1, 3 do
+	Mat.screws[i] = cf(5.24 + (i - 2) * 1.36, -0.626, -3.947)
 end
 Mat.parts = {
 	battery = cf(7.31, -0.426, 2.451),
@@ -116510,7 +116892,7 @@ local function mat(m, transfer, rear)
 	end
 	if rear then
 		round(m, "Keeper", 5.24, -0.667, -2.272, 4.29, 0.044, 0.797, 0.204, dark)
-		stamp(m, "Index", cf(5.24, -0.633, -2.29), 3.43, 0.35, "BOARD   /   09", "95CFBE", Enum.Font.Code)
+		stamp(m, "Index", cf(5.24, -0.633, -2.29), 3.43, 0.35, "BOARD   /   05", "95CFBE", Enum.Font.Code)
 	else
 		round(m, "Keeper", 5.24, -0.667, -2.54, 4.29, 0.044, 1.551, 0.282, dark)
 	end
@@ -116705,7 +117087,7 @@ return Mat
 </string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="6729">
+          <Item class="ModuleScript" referent="6732">
             <Properties>
               <string name="Name">Phone</string>
               <string name="Source">local Devices = require(game:GetService("ReplicatedStorage").Shared.Devices)
@@ -116881,7 +117263,14 @@ local function battery(m, _, device, l)
 		box(m, "Bus", l.contacts.power[1] + i * 0.092, -0.141, -0.79, 0.034, 0.016, 0.404, gold)
 	end
 	if l.rear then
-		pouch(m, x, 1.21, 3.276, 3.56, "252A2E")
+		if l.centered then
+			for _, side in { -1, 1 } do
+				pouch(m, x + side * 0.831, 1.21, 1.614, 3.56, skin)
+			end
+			box(m, "Cell bridge", x, -0.143, 2.591, 0.645, 0.037, 0.168, copper, metal)
+		else
+			pouch(m, x, 1.21, 3.276, 3.56, skin)
+		end
 		box(m, "Top seam", x, -0.139, -0.441, 2.998, 0.024, 0.143, "101719")
 		stamp(
 			m,
@@ -116889,7 +117278,7 @@ local function battery(m, _, device, l)
 			cf(x - 0.146, -0.105, 0.591),
 			2.051,
 			0.177,
-			"4880 mAh   /   18.89 Wh",
+			if l.centered then "2 x 2540 mAh   /   19.66 Wh" else "4880 mAh   /   18.89 Wh",
 			"CBD0CE",
 			Enum.Font.Code
 		)
@@ -116925,7 +117314,7 @@ local function battery(m, _, device, l)
 		pouch(m, x, 1.21, 2.817, 3.56, skin)
 	end
 	local labelX = x - (if stepped then 0.28 elseif coil then 0 else 0.146) * r
-	local labelZ = if coil then -0.185 elseif twin then 0.34 else 0.116
+	local labelZ = if l.rear then 0.093 elseif coil then -0.185 elseif twin then 0.34 else 0.116
 	local band = if stepped then 1.77 else 2.12
 	box(m, "Pack label", labelX, -0.139, labelZ, band, 0.024, if coil then 0.36 else 0.652, "303944")
 	stamp(
@@ -117010,7 +117399,7 @@ local function battery(m, _, device, l)
 end
 
 -- Build in the same plane for both the cartridge and the larger rear cover.
-function Phone.optics(m, device, x0, y, z0, k, accent, extension)
+local function mount(m, device, x0, y, z0, k, accent, extension)
 	local cluster = device.cluster
 	local mounting = accent:Lerp(Build.ink("F6F8FF"), 0.35)
 	local extra = extension or 0
@@ -117089,6 +117478,11 @@ function Phone.optics(m, device, x0, y, z0, k, accent, extension)
 			disc(m, "Microphone", x0 - 0.43 * k, y + 0.069, z0 + 0.51 * k, 0.113 * k, 0.023, graphite)
 		end
 	end
+end
+
+function Phone.optics(m, device, x0, y, z0, k, accent, extension)
+	mount(m, device, x0, y, z0, k, accent, extension)
+	local cluster, extra = device.cluster, extension or 0
 	for index, lens in device.lenses do
 		local x, z, d = x0 + lens[1] * k, z0 + lens[2] * k, lens[3] * k
 		disc(m, "Lens rim", x, y + 0.066, z, d, 0.135, device.rim, metal)
@@ -117111,10 +117505,10 @@ end
 local function camera(m, accent, device, l)
 	local x, z, k = l.slots.camera[1], l.slots.camera[2], l.optics
 	if l.rear then
-		round(m, "OIS cage", x, -0.324, z, 1.89, 0.211, 1.91, 0.185, "41494C", metal)
+		round(m, "OIS cage", x, -0.324, z, l.cageWidth, 0.211, l.cageHeight, 0.185, "41494C", metal)
 		for _, lens in device.lenses do
 			local a, b, d = x + lens[1] * k, z + lens[2] * k, lens[3] * k
-			box(m, "Actuator", a, -0.194, b, 0.792, 0.111, 0.829, "14191F")
+			disc(m, "Actuator", a, -0.194, b, d, 0.111, "14191F")
 			disc(m, "Barrel", a, -0.134, b, d, 0.097, "4C555D", metal)
 			disc(m, "Baffle", a, -0.077, b, d * 0.91, 0.042, "080E15")
 			disc(m, "Optical stack", a, -0.042, b, d * 0.68, 0.037, "21415D")
@@ -117122,10 +117516,19 @@ local function camera(m, accent, device, l)
 			disc(m, "Bloom", a - d * 0.099, -0.001, b - d * 0.137, d * 0.128, 0.014, "81E0DD")
 			disc(m, "Glint", a + d * 0.18, -0.001, b + d * 0.147, d * 0.071, 0.014, "B9B4FD")
 		end
+		if device.cluster == "stack" or device.cluster == "spine" then
+			local bx = x + 0.42 * k
+			box(m, "Image link", bx, -0.204, z + 0.47 * k, 0.332, 0.052, 0.62, copper)
+			box(m, "OIS driver", bx, -0.16, z + 0.47 * k, 0.253, 0.059, 0.369, "131E26")
+			for i = -1, 1 do
+				box(m, "Bond finger", bx + i * 0.089, -0.172, z + 0.71 * k, 0.041, 0.021, 0.083, gold)
+			end
+		end
 		local fx, fz = x + device.flash[1] * k, z + device.flash[2] * k
-		box(m, "Flash flex", fx, -0.175, fz, 0.82, 0.106, 0.36, copper)
-		disc(m, "Reflector", fx, -0.124, fz, 0.39, 0.107, alloy, metal)
-		disc(m, "Emitter", fx, -0.068, fz, 0.298, 0.035, "FFF1C4")
+		local flash = device.flash[3] * k
+		box(m, "Flash flex", fx, -0.175, fz, flash, 0.106, flash, copper)
+		disc(m, "Reflector", fx, -0.124, fz, flash, 0.107, alloy, metal)
+		disc(m, "Emitter", fx, -0.068, fz, flash * 0.8, 0.035, "FFF1C4")
 		return
 	end
 	round(m, "Optics mount", x, -0.33, z, 1.6 * k, 0.21, 2.01 * k, 0.17, "48545E", metal)
@@ -117141,14 +117544,6 @@ local function camera(m, accent, device, l)
 		part.CFrame =
 			CFrame.fromMatrix(v(2 * x - pose.X, pose.Y, pose.Z), mirror(pose.XVector), mirror(pose.YVector))
 	end
-	if device.cluster == "stack" or device.cluster == "spine" then
-		local bx = x - 0.49 * k
-		box(m, "Image link", bx, -0.204, z + 0.47 * k, 0.332, 0.052, 0.62, copper)
-		box(m, "OIS driver", bx, -0.16, z + 0.47 * k, 0.253, 0.059, 0.369, "131E26")
-		for i = -1, 1 do
-			box(m, "Bond finger", bx + i * 0.089, -0.172, z + 0.71 * k, 0.041, 0.021, 0.083, gold)
-		end
-	end
 end
 
 local function notch(m, _, device, l)
@@ -117162,6 +117557,12 @@ local function notch(m, _, device, l)
 		disc(m, "Glint", pos + 0.036, -0.068, z - 0.034, d * 0.19, 0.011, "80C2E1")
 	end
 	if l.rear then
+		if l.centered then
+			lens(x - 0.197, 0.419)
+			box(m, "Receiver", x + 0.229, -0.135, z, 0.317, 0.089, 0.476, alloy, metal)
+			box(m, "Mesh", x + 0.229, -0.083, z, 0.226, 0.027, 0.392, "1B2229")
+			return
+		end
 		lens(x - 0.253, 0.472)
 		box(m, "Receiver", x + 0.242, -0.135, z, 0.412, 0.089, 0.476, alloy, metal)
 		for i = -1, 1 do
@@ -117266,7 +117667,7 @@ local function board(m, _, _, l)
 				end
 			end
 		end
-		-- The frame posts occupy the four outer corners of the connector bridge.
+		-- The frame posts occupy the ends of the connector bridge.
 		box(m, "Connector bridge", 0, -0.337, -1.336, 3.64, 0.198, 1.245, l.mask)
 		local lane = if short then 0.613 elseif pair then 0.828 else 1.117
 		box(m, "Spine", r * (2.03 - lane / 2), -0.337, -0.463, lane, 0.2, 0.91, l.mask)
@@ -117565,9 +117966,9 @@ function Phone.build(parent, job)
 
 	local shield
 	if l.rear then
-		shield = Rear.shield(parent, device)
+		shield = Rear.shield(parent, device, l)
 		if job.fault ~= "preview" then
-			phone.back = Rear.back(parent, device, l, accent)
+			phone.back = Rear.back(parent, device, l, accent, mount)
 		end
 	else
 		shield = Build.model(parent, "Shield", cf(0, -0.056, -1.265))
@@ -117658,7 +118059,7 @@ return Phone
 </string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="6730">
+          <Item class="ModuleScript" referent="6733">
             <Properties>
               <string name="Name">Rear</string>
               <string name="Source">-- The receiver coil and upper cover are bonded. They lift as one part.
@@ -117668,17 +118069,33 @@ local cf, v = CFrame.new, Vector3.new
 local metal = Enum.Material.Metal
 local Rear = {}
 
-function Rear.shield(parent, device)
+function Rear.shield(parent, device, l)
 	local m = Build.model(parent, "Graphite and receiver", cf(0, -0.056, -0.68))
 	round(m, "Connector cover", 0, -0.017, -1.265, 4.04, 0.03, 1.42, 0.17, "171B20")
-	round(m, "Logic cover", 1, -0.019, -3.01, 2.04, 0.03, 2.36, 0.18, "171B20")
-	box(m, "Bridge", 1, -0.018, -1.93, 1.96, 0.029, 0.39, "171B20")
-	box(m, "Graphite", 0.99, 0.003, -2.99, 1.11, 0.022, 2.22, "303438")
-	box(m, "RF foam", 0.99, 0.019, -3.74, 0.91, 0.018, 0.29, "101519")
-	box(m, "Lot sticker", 0.99, 0.019, -3.21, 0.74, 0.018, 0.27, "D5DAD6")
-	stamp(m, "Lot", cf(0.99, 0.035, -3.21), 0.68, 0.17, "RX  /  07", "222328", Enum.Font.Code)
+	local x = if l.centered then 1.52 else 1
+	for _, side in (if l.centered then { -1, 1 } else { 1 }) do
+		local cx = side * x
+		local width = if l.centered then 1 else 2.04
+		round(m, "Logic cover", cx, -0.019, -3.01, width, 0.03, 2.36, 0.18, "171B20")
+		box(m, "Bridge", cx, -0.018, -1.93, width - 0.08, 0.029, 0.39, "171B20")
+		box(m, "Graphite", cx, 0.003, -2.99, width * 0.61, 0.022, 2.22, "303438")
+		box(m, "RF foam", cx, 0.019, -3.62, width * 0.51, 0.018, 0.23, "101519")
+		box(m, "Lot sticker", cx, 0.019, -2.62, 0.74, 0.018, 0.27, "D5DAD6")
+		stamp(
+			m,
+			"Lot",
+			cf(cx, 0.035, -2.62),
+			0.68,
+			0.17,
+			(if side == 1 then "RX / " else "RF / ") .. l.chip,
+			"222328",
+			Enum.Font.Code
+		)
+		for _, sign in { -1, 1 } do
+			box(m, "Lock rib", cx + sign * width * 0.4, 0.005, -2.48, 0.06, 0.024, 0.68, "43474B")
+		end
+	end
 	for _, s in { -1, 1 } do
-		box(m, "Lock rib", 1 + s * 0.8, 0.005, -3.12, 0.06, 0.024, 0.97, "43474B")
 		box(m, "Pressure strip", s * 1.34, 0.011, -1.24, 0.2, 0.024, 1.16, "373B3F")
 		box(m, "Flex lead", s * 0.11, 0.018, -0.49, 0.134, 0.024, 0.47, "CA7D42", metal)
 	end
@@ -117706,18 +118123,33 @@ function Rear.shield(parent, device)
 	return m
 end
 
-function Rear.back(parent, device, l, accent)
+function Rear.back(parent, device, l, accent, mount)
 	local m = Build.model(parent, "Rear glass")
 	round(m, "Seal", 0, 0.109, 0, 4.34, 0.018, 8.84, 0.49, "17242C")
 	round(m, "Bevel", 0, 0.135, 0, 4.41, 0.05, 8.91, 0.51, device.rim, metal)
 	round(m, "Satin glass", 0, 0.167, 0, 4.34, 0.046, 8.84, 0.49, accent)
 	stamp(m, "Signature", cf(0, 0.199, 3.34), 1.88, 0.279, string.upper(device.brand), "F8F7ED")
 	local x, z, k = l.slots.camera[1], l.slots.camera[2], l.optics
-	round(m, "Diamond cut", x, 0.219, z, 2.05, 0.085, 2.05, 0.34, device.rim, metal)
-	round(m, "Optical window", x, 0.263, z, 1.98, 0.043, 1.98, 0.31, "12171E")
+	if device.cluster == "square" then
+		round(m, "Diamond cut", x, 0.219, z, 2.05, 0.085, 2.05, 0.34, device.rim, metal)
+		round(m, "Optical window", x, 0.263, z, 1.98, 0.043, 1.98, 0.31, "12171E")
+		disc(m, "Microphone", x + 0.77, 0.299, z + 0.4, 0.083, 0.031, "05080C")
+		stamp(
+			m,
+			"Glass code",
+			cf(x + 0.411, 0.291, z + 0.73),
+			0.647,
+			0.109,
+			"1:1.4 / ASPH",
+			"D3D6D8",
+			Enum.Font.Code
+		)
+	else
+		mount(m, device, x, 0.218, z, k, accent)
+	end
 	for _, lens in device.lenses do
 		local a, b, d = x + lens[1] * k, z + lens[2] * k, lens[3] * k
-		disc(m, "Polished rim", a, 0.302, b, d + 0.023, 0.043, "70777B", metal)
+		disc(m, "Polished rim", a, 0.25, b, d, 0.147, "70777B", metal)
 		disc(m, "Light trap", a, 0.324, b, d - 0.026, 0.023, "050B10")
 		disc(m, "Coating", a, 0.338, b, d * 0.78, 0.019, "1F3448")
 		disc(m, "Window tint", a, 0.35, b, d * 0.67, 0.015, "090E1C")
@@ -117725,34 +118157,43 @@ function Rear.back(parent, device, l, accent)
 		disc(m, "Ghost", a + d * 0.19, 0.361, b + d * 0.19, d * 0.07, 0.011, "8371BF")
 	end
 	local f = device.flash
-	disc(m, "Flash diffuser", x + f[1] * k, 0.303, z + f[2] * k, f[3] * k, 0.042, "FFF2C8")
-	disc(m, "Microphone", x + 0.77, 0.299, z + 0.4, 0.083, 0.031, "05080C")
-	stamp(
-		m,
-		"Glass code",
-		cf(x + 0.411, 0.291, z + 0.73),
-		0.647,
-		0.109,
-		"1:1.4 / ASPH",
-		"D3D6D8",
-		Enum.Font.Code
-	)
+	disc(m, "Flash diffuser", x + f[1] * k, 0.25, z + f[2] * k, f[3] * k, 0.148, "FFF2C8")
 	return m
 end
 
 function Rear.board(m, l, can, passives)
+	local function sandwich(x, width)
+		for _, y in { -0.402, -0.273 } do
+			box(m, "Logic substrate", x, y, -2.636, width, 0.072, 1.39, l.mask)
+		end
+		box(m, "Interposer", x, -0.338, -2.61, width - 0.04, 0.066, 1.34, "AB925E", metal)
+	end
 	for _, y in { -0.402, -0.273 } do
-		box(m, "Logic substrate", 1.009, y, -2.636, 1.976, 0.072, 1.39, l.mask)
 		box(m, "Connector substrate", 0, y, -1.312, 3.92, 0.072, 1.257, l.mask)
 	end
-	box(m, "Interposer", 1.01, -0.338, -2.61, 1.93, 0.066, 1.34, "AB925E", metal)
 	box(m, "Interposer", 0, -0.338, -1.32, 3.88, 0.066, 1.22, "AB925E", metal)
-	can(m, 1.21, -2.6, 0.82, 1.055, "ADB7BD")
-	can(m, 0.411, -2.854, 0.574, 0.66, "C1C3BA")
+	if l.centered then
+		sandwich(-1.51, 0.98)
+		sandwich(1.51, 0.98)
+		can(m, -1.51, -2.454, 0.823, 0.847, l.shield)
+		for i = -2, 2 do
+			box(m, "Vent", -1.51 + i * 0.11, -0.11, -2.46, 0.046, 0.021, 0.412, "242D34")
+		end
+		passives(m, -1.271, -0.202, -3.124, 4, 0.092)
+		box(m, "RF tail", 1.465, -0.307, -3.662, 0.587, 0.069, 0.753, "BD7139")
+		for i = -1, 1 do
+			disc(m, "Gold land", 1.412 + i * 0.128, -0.237, -3.78, 0.099, 0.082, "E6B95D", metal)
+		end
+	else
+		sandwich(1.009, 1.976)
+		can(m, 0.411, -2.854, 0.574, 0.66, l.shield)
+	end
+	local cpu = l.cpu
+	can(m, cpu, -2.6, 0.82, 1.055, l.shield)
 	can(m, -0.655, -1.73, 1.454, 0.34, "B6C3C2")
-	box(m, "Graphite pad", 1.21, -0.097, -2.633, 0.693, 0.038, 0.73, "2A3036")
-	stamp(m, "SoC", cf(1.21, -0.069, -2.633), 0.49, 0.21, l.chip, "D1D3CE", Enum.Font.Code)
-	passives(m, 1.22, -0.202, -3.223, 8, 0.098)
+	box(m, "Graphite pad", cpu, -0.097, -2.633, 0.693, 0.038, 0.73, "2A3036")
+	stamp(m, "SoC", cf(cpu, -0.069, -2.633), 0.49, 0.21, l.chip, "D1D3CE", Enum.Font.Code)
+	passives(m, cpu, -0.202, -3.223, 8, 0.098)
 	passives(m, 0.68, -0.202, -1.752, 9, 0.102)
 	for _, s in { -1, 1 } do
 		local x = if s == 1 then 2.005 else -1.965
@@ -117774,7 +118215,7 @@ return Rear
 </string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="6731">
+          <Item class="ModuleScript" referent="6734">
             <Properties>
               <string name="Name">Sequence</string>
               <string name="Source">local Devices = require(game:GetService("ReplicatedStorage").Shared.Devices)
@@ -118275,7 +118716,7 @@ return Sequence
 </string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="6732">
+          <Item class="ModuleScript" referent="6735">
             <Properties>
               <string name="Name">Shape</string>
               <string name="Source">-- The model authoring plane is XZ. Larger Z moves down the work mat.
@@ -118456,7 +118897,7 @@ return Shape
 </string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="6733">
+          <Item class="ModuleScript" referent="6736">
             <Properties>
               <string name="Name">Targets</string>
               <string name="Source">-- Target geometry and hit positions share the same source. The client can
@@ -118605,6 +119046,10 @@ function Targets.place(corners, step, progress, origin, layout)
 			local target = layout.slots[step.part]
 			local extent = if step.part == "notch"
 				then { layout.sensorWidth + 0.07, layout.sensorHeight + 0.07 }
+				elseif step.part == "camera" and layout.rear then {
+					layout.cageWidth + 0.07,
+					layout.cageHeight + 0.07,
+				}
 				elseif step.part == "camera" then {
 					1.6 * layout.optics + 0.07,
 					2.01 * layout.optics + 0.07,
@@ -118645,7 +119090,7 @@ return Targets
 </string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="6734">
+          <Item class="ModuleScript" referent="6737">
             <Properties>
               <string name="Name">Tools</string>
               <string name="Source">-- All tips share a local contact point at the origin and a handle along +X.
@@ -118991,7 +119436,7 @@ return Tools
 </string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="6735">
+          <Item class="ModuleScript" referent="6738">
             <Properties>
               <string name="Name">Turnover</string>
               <string name="Source">-- Back-entry phones lie display-down on the jig. The rear glass, coil and
@@ -119121,7 +119566,7 @@ return Rear
             </Properties>
           </Item>
         </Item>
-        <Item class="ModuleScript" referent="6736">
+        <Item class="ModuleScript" referent="6739">
           <Properties>
             <string name="Name">Boutique</string>
             <string name="Source">local market = game:GetService("MarketplaceService")
@@ -119273,7 +119718,7 @@ return Boutique
 </string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="6737">
+        <Item class="ModuleScript" referent="6740">
           <Properties>
             <string name="Name">Cast</string>
             <string name="Source">-- Client-only actors for Pico Bay's tabletop set. Nothing here awards a job, changes a timer
@@ -119875,7 +120320,7 @@ return Cast
 </string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="6738">
+        <Item class="ModuleScript" referent="6741">
           <Properties>
             <string name="Name">CastArt</string>
             <string name="Source">local Devices = require(game:GetService("ReplicatedStorage").Shared.Devices)
@@ -120959,7 +121404,7 @@ return Art
 </string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="6739">
+        <Item class="ModuleScript" referent="6742">
           <Properties>
             <string name="Name">Chart</string>
             <string name="Source">-- Pins are attached to rooftops on the miniature harbor. The chart is a
@@ -121093,7 +121538,7 @@ return Chart
 </string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="6740">
+        <Item class="ModuleScript" referent="6743">
           <Properties>
             <string name="Name">Counter</string>
             <string name="Source">local Catalog = require(game:GetService("ReplicatedStorage").Shared.Catalog)
@@ -121195,6 +121640,23 @@ local function dock(ui)
 	local styleW = if label then 139 else 48
 	local styleX = ui.w - (if ui.w &lt; 640 then 201 else 264) - styleW - 27
 	local wide = styleX &gt; mapX + mapW + 5
+	local fits = styleX - mapX - mapW &gt; 158
+	local sideButton = a:button(
+		a.root,
+		"SideDesk",
+		if p.assistant then "" else "Salvage",
+		if fits then mapX + mapW + 12 else 16,
+		if fits then 14 else 78,
+		138,
+		if fits then 54 else 42,
+		function()
+			ui:go("side", if p.assistant then "staff" else "salvage")
+		end,
+		{ fill = c.mint, size = 19, r = 16 }
+	)
+	if p.assistant then
+		ui.staffClock = a.center(sideButton, "", 0, 0, 138, if fits then 54 else 42, f.title, 17)
+	end
 	a:button(
 		a.root,
 		"Themes",
@@ -121300,7 +121762,11 @@ function Counter.home(ui, fixed)
 	local btn = a:button(
 		marker,
 		if resale then "SellPhone" elseif fixed then "Inbox" else "OpenComputer",
-		if resale then "Sell phone" elseif fixed then "Open inbox" else "Open computer",
+		if resale
+			then "Sell phone"
+			elseif fixed then "Open inbox"
+			elseif data.warranty then "Warranty call"
+			else "Open computer",
 		0,
 		0,
 		w,
@@ -121396,6 +121862,9 @@ function Counter.meet(ui)
 			if pick and data.job.fitted
 				then Catalog.accessories[data.job.request].name .. " fitted"
 				elseif pick then "Ready to collect"
+				elseif data.job.warranty then "Warranty return"
+				elseif data.job.wet then "Water damage"
+				elseif data.job.probes then "Run diagnostics"
 				else item.title,
 			left + 46,
 			line + 9,
@@ -121425,7 +121894,10 @@ function Counter.meet(ui)
 	a:button(
 		sheet,
 		if pick then "Collect" else "TakePhone",
-		if pick then "Return phone  +$" .. cash else "Take phone",
+		if pick and data.job.warranty
+			then "Return under warranty"
+			elseif pick then "Return phone  +$" .. cash
+			else "Take phone",
 		left,
 		height - 72,
 		width - 42,
@@ -121554,8 +122026,11 @@ function Counter.computer(ui)
 		end, { icon = "mail", primary = true })
 	else
 		local x = pad
-		local unlocked = p.jobs &gt;= #Catalog.order
-		local title = if Catalog.atShop(p) then "Pico Bay Repairs" else "Phone repairs at home"
+		local unlocked = not p.warranty and p.jobs &gt;= #Catalog.order
+		local title = if p.warranty
+			then "Warranty return"
+			elseif Catalog.atShop(p) then "Pico Bay Repairs"
+			else "Phone repairs at home"
 		a.fit(
 			a.label(
 				panel,
@@ -121569,7 +122044,13 @@ function Counter.computer(ui)
 			)
 		)
 		local y = if short then 110 else 137
-		local copy = if Catalog.atShop(p)
+		local copy = if p.warranty
+			then Catalog.customers[p.warranty.customer].name
+				.. "'s "
+				.. p.warranty.model
+				.. " failed again. Fit a free original replacement. There is no second payment."
+			elseif
+				Catalog.atShop(p)
 			then "Bring your phone to our shop on the pier. We'll message you when it's ready."
 			else "Cracked screen or a dead battery? Drop your phone at my place. I'll message you when it's ready."
 		a.label(
@@ -121629,7 +122110,7 @@ function Counter.computer(ui)
 			a.fit(
 				a.label(
 					pick,
-					"Pico Bay  /  Free listing",
+					if p.warranty then "Covered by warranty" else "Pico Bay  /  Free listing",
 					titleX,
 					height / 2 + 3,
 					inner - titleX - 14,
@@ -121640,9 +122121,25 @@ function Counter.computer(ui)
 				)
 			)
 		end
-		a:button(panel, "Post", "Post listing", x, h - 72, w - 2 * pad, 52, function()
-			ui:send("post", Catalog.order[ui.focus])
-		end, { arrow = true, primary = true })
+		local half = math.floor((inner - 12) / 2)
+		if not p.warranty then
+			a:button(panel, "Water", "Water damage", x + half + 12, h - 72, inner - half - 12, 52, function()
+				ui:send("post", "water")
+			end, { fill = c.sky, size = 19 })
+		end
+		a:button(
+			panel,
+			"Post",
+			if p.warranty then "Invite back" else "Post listing",
+			x,
+			h - 72,
+			if p.warranty then inner else half,
+			52,
+			function()
+				ui:send("post", Catalog.order[ui.focus])
+			end,
+			{ arrow = true, primary = true }
+		)
 	end
 end
 
@@ -121658,7 +122155,7 @@ function Counter.receipt(ui)
 	a.icon(sheet, "bay", 18, z, if short then 44 else 54)
 	a.label(
 		sheet,
-		if p.job.resale then "Phone sold" else "Paid in full",
+		if p.job.warranty then "Covered" elseif p.job.resale then "Phone sold" else "Paid in full",
 		if short then 73 else 81,
 		z,
 		w - 149,
@@ -121685,6 +122182,13 @@ function Counter.receipt(ui)
 		{ if p.job.resale then "Buyer offer" else Catalog.faults[p.job.fault].title, r.base },
 		{ "Care bonus", r.bonus },
 	}
+	if (r.allowance or 0) &gt; 0 then
+		table.insert(rows, { "Parts allowance", r.allowance })
+		table.insert(rows, { Catalog.diagnostics.stock[p.job.grade].name .. " part", -r.cost })
+	end
+	if (r.cleaning or 0) &gt; 0 then
+		table.insert(rows, { "Board cleaning", r.cleaning })
+	end
 	if (r.report or 0) + (r.material or 0) &gt; 0 then
 		table.insert(rows, {
 			if r.report &gt; 0 and r.material &gt; 0
@@ -121708,7 +122212,16 @@ function Counter.receipt(ui)
 		a.fit(
 			a.label(sheet, item[1], 22, y + 5 + line * (i - 1), w - 146, line, f.body, if short then 17 else 19)
 		)
-		a.right(sheet, "$" .. item[2], w - 110, y + 5 + line * (i - 1), 86, line, f.mono, 18)
+		a.right(
+			sheet,
+			(if item[2] &lt; 0 then "-$" else "$") .. math.abs(item[2]),
+			w - 110,
+			y + 5 + line * (i - 1),
+			86,
+			line,
+			f.mono,
+			18
+		)
 	end
 	y += 12 + line * #rows
 	a.dash(sheet, 21, y, w - 42)
@@ -121716,10 +122229,13 @@ function Counter.receipt(ui)
 	a.label(sheet, "+$" .. r.total, 23, y + 4, w - 140, size, f.display, if short then 30 else 39, c.teal)
 	a.right(sheet, "+" .. r.xp .. " XP", w - 148, y + 4, 124, size, f.title, 23, c.teal)
 	local bottom = h - 74
-	local note = if p.job.resale
-		then "Net profit  $" .. (r.total - p.job.cost) .. "   /   " .. p.flips .. (if p.flips == 1
-			then " resale"
-			else " resales")
+	local note = if p.job.warranty
+		then "Warranty fulfilled. No charge."
+		elseif p.job.resale then "Net profit  $"
+			.. (r.total - p.job.cost)
+			.. "   /   "
+			.. p.flips
+			.. (if p.flips == 1 then " resale" else " resales")
 		elseif r.egg then "An egg is ready in Buddies!"
 		elseif r.up then "Level " .. Catalog.level(p.xp) .. " reached!"
 		elseif p.jobs == 1 then "One more job earns your first egg."
@@ -121749,7 +122265,7 @@ return Counter
 </string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="6741">
+        <Item class="ModuleScript" referent="6744">
           <Properties>
             <string name="Name">Desk</string>
             <string name="Source">local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -122153,7 +122669,7 @@ return Desk
 </string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="6742">
+        <Item class="ModuleScript" referent="6745">
           <Properties>
             <string name="Name">Foley</string>
             <string name="Source">-- Free non-musical effects from Roblox and ProSoundEffects on the Creator Store.
@@ -122238,7 +122754,7 @@ return Foley
 </string>
           </Properties>
         </Item>
-        <Item class="LocalScript" referent="6743">
+        <Item class="LocalScript" referent="6746">
           <Properties>
             <string name="Name">Game</string>
             <string name="Source">local Players = game:GetService("Players")
@@ -122298,7 +122814,11 @@ local Trade = require(source:WaitForChild("Trade"))
 local Boutique = require(source:WaitForChild("Boutique"))
 local Accessories = require(source:WaitForChild("Accessories"))
 local Rooms = require(source:WaitForChild("Rooms"))
+local Intake = require(source:WaitForChild("Intake"))
+local SideDesk = require(source:WaitForChild("SideDesk"))
+local Microscope = require(source:WaitForChild("Microscope"))
 local pages = {
+	side = SideDesk.show,
 	showroom = Rooms.show,
 	labRoom = Rooms.show,
 	stock = Accessories.stock,
@@ -122419,6 +122939,7 @@ function ui:redraw()
 	end
 	local a = self.kit
 	root:ClearAllChildren()
+	self.staffClock = nil
 	self.spot, self.travel, self.pins = nil, nil, nil
 	a.buttons, a.primary, a.main = {}, nil, nil
 	self.selection = 0
@@ -122439,6 +122960,10 @@ function ui:redraw()
 		Counter.travel(self)
 	elseif phase == "dropoff" or phase == "pickup" then
 		Counter.meet(self)
+	elseif phase == "diagnosis" or phase == "parts" then
+		Intake.show(self)
+	elseif phase == "scope" then
+		Microscope.show(self)
 	elseif phase == "repair" then
 		self.hand:draw()
 	elseif phase == "receipt" then
@@ -122463,7 +122988,7 @@ function ui:cameraName()
 	end
 	if self.page == "showroom" or self.page == "stock" then
 		return "showroom"
-	elseif self.page == "labRoom" then
+	elseif self.page == "labRoom" or (self.page == "side" and self.bay.shop) then
 		return "labRoom"
 	end
 	if
@@ -122502,6 +123027,9 @@ function ui:go(name, tab)
 		return
 	end
 	self.page = name
+	if name == "side" then
+		self.sideTab = tab or "salvage"
+	end
 	self.reveal, self.showResult, self.installClip, self.tilePressed = nil, nil, nil, nil
 	if name == "upgrade" then
 		self.tab = tab or (if self.state.jobs &gt;= 4 and not self.state.owned.shop then "Shop" else "Tools")
@@ -122528,7 +123056,7 @@ local function fadeTo(value, duration)
 end
 
 function ui:changeStage(data, initial)
-	local target = if data.phase == "repair" then "bench" else "home"
+	local target = if data.phase == "repair" or data.phase == "scope" then "bench" else "home"
 	self.busy = true
 	self.hand:reset()
 	self.spot, self.travel = nil, nil
@@ -122602,14 +123130,16 @@ function ui:receive(data, event)
 	local initial = before == nil
 	self.state = data
 	applyFinish(data)
-	data.steps = if data.job then Repairs.plan(data.job.fault, Catalog.devices.identify(data.job)) else {}
-	data.step = if data.phase == "repair" then data.steps[data.index] else nil
+	local repair = data.phase == "repair" or data.phase == "scope"
+	data.steps = if data.job and data.job.fault
+		then Repairs.plan(data.job.fault, Catalog.devices.identify(data.job))
+		else {}
+	data.step = if repair then data.steps[data.index] else nil
 	self.kit.still = data.settings.still or GuiService.ReducedMotionEnabled
 	self.bay.reduced = self.kit.still
 	self.bay:update(data)
 	self.anchors = self.bay:anchors()
 	self.cast:update(data, self.anchors)
-	local repair = data.phase == "repair"
 	self.foley:set(data.settings.quiet, repair)
 	if event == "post" or event == "ready" then
 		self.page = nil
@@ -122633,7 +123163,22 @@ function ui:receive(data, event)
 			local item = Catalog.accessories[data.job.request]
 			self:notice(item.name .. " fitted  +$" .. item.price .. " at pickup")
 		end
-	elseif event == "take" then
+	elseif event == "incorrect" then
+		self:notice("Compare each reading with its target and try again.")
+	elseif event == "measure" or event == "scrub" then
+		self.foley:play("pop")
+	elseif event == "diagnose" or event == "cleaned" or event == "sideBoot" then
+		self.foley:play("check")
+	elseif event == "sideSell" or event == "sideCollect" then
+		self.foley:play("pay")
+		self:notice(
+			(if event == "sideSell" then "Rebuilt phone sold" else "Sora finished a repair")
+				.. "  +$"
+				.. (data.cash - before.cash)
+		)
+	elseif event == "sidePull" or event == "sideFit" or event == "sideCrate" or event == "sideAssign" then
+		self.foley:play("snap")
+	elseif event == "take" or event == "scope" or event == "supply" then
 		self.foley:play("swipe")
 	elseif event == "source" then
 		self.page = nil
@@ -122916,6 +123461,9 @@ RunService:BindToRenderStep("PicoView", Enum.RenderPriority.Camera.Value + 5, fu
 		ui.bench:step(dt)
 	end
 	followMarker(dt, cam)
+	if ui.staffClock and ui.staffClock.Parent then
+		ui.staffClock.Text = SideDesk.status(ui.state) or ""
+	end
 	Chart.project(ui, cam)
 	if ui.travel then
 		local v = ui.travel
@@ -122937,7 +123485,7 @@ until ui.state
 </string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="6744">
+        <Item class="ModuleScript" referent="6747">
           <Properties>
             <string name="Name">Hand</string>
             <string name="Source">local UIS = game:GetService("UserInputService")
@@ -123194,6 +123742,10 @@ function Hand:draw()
 		height = if iron then 241 else 210
 	end
 	local sheet = a:sheet(a.root, "JobTicket", x, y, width, height, c.paper, 16, false)
+	if state.assistant and not portrait then
+		local strip = a.frame(sheet, "SecondBench", 0, height + 10, width, 34, c.deep, 11)
+		ui.staffClock = a.center(strip, "", 0, 0, width, 34, f.bold, 17, c.mint)
+	end
 	local pad = if compact then 12 else 17
 	local right = width - pad
 	local inner = width - 2 * pad
@@ -123416,7 +123968,7 @@ return Hand
 </string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="6745">
+        <Item class="ModuleScript" referent="6748">
           <Properties>
             <string name="Name">Ink</string>
             <string name="Source">-- Hand-drawn 24-unit pictograms. Every mark is native UI, including the harbor stamp.
@@ -123715,7 +124267,233 @@ return Ink
 </string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="6746">
+        <Item class="ModuleScript" referent="6749">
+          <Properties>
+            <string name="Name">Intake</string>
+            <string name="Source">local Catalog = require(game:GetService("ReplicatedStorage").Shared.Catalog)
+local D = Catalog.diagnostics
+local Paper = require(script.Parent.Paper)
+local PhoneStand = require(script.Parent.PhoneStand)
+local c, f = Paper.c, Paper.f
+local Intake = {}
+
+local function meter(a, p, job)
+	local body = a.frame(p, "Analyzer", 24, 139, 223, 290, c.honey, 24)
+	a.outline(body, 3)
+	a.frame(body, "Grip", 0, 0, 223, 276, c.gold, 24)
+	for _, x in { 13, 202 } do
+		for j = 1, 6 do
+			a.frame(body, "Ridge", x, 119 + j * 13, 9, 5, c.rust, 2)
+		end
+	end
+	local id = job.lastProbe
+	local test = D.tests[id]
+	local glass = a.frame(body, "LCD", 17, 19, 189, 89, c.mint, 10)
+	a.outline(glass, 5)
+	a.fit(a.center(glass, if test then test.tool else "PICO   /   D3", 6, 5, 177, 24, f.bold, 16, c.pine))
+	a.fit(
+		a.center(
+			glass,
+			if test then job.readings[id] .. " " .. test.unit else "– – –",
+			6,
+			25,
+			177,
+			50,
+			f.mono,
+			31,
+			c.dark
+		)
+	)
+	local ratio = if test then math.clamp(job.readings[id] / test.normal * 0.74, 0.06, 1) else 0
+	local bar = a.frame(glass, "Signal", 10, 76, 0, 5, c.teal, 2)
+	a:tween(bar, 0.36, { Size = UDim2.fromOffset(169 * ratio, 5) })
+	for i = -4, 4 do
+		local angle = math.rad(i * 28)
+		a.frame(body, "Mark", 109 + math.sin(angle) * 57, 176 - math.cos(angle) * 57, 5, 10, c.ink, 2).Rotation = i
+			* 28
+	end
+	local dial = a.frame(body, "Selector", 63, 133, 96, 96, c.ink, 48)
+	a.frame(dial, "Knob", 9, 7, 78, 78, c.deep, 40)
+	a.frame(dial, "Notch", 44, 3, 8, 29, c.paper, 4)
+	dial.Rotation = -112
+	a:tween(dial, 0.3, { Rotation = if id then ((table.find(job.probes, id) or 2) - 2) * 84 else -112 })
+	for i, tint in { c.ink, c.red } do
+		local x = if i == 1 then 46 else 145
+		local socket = a.frame(body, "Socket", x, 233, 34, 34, tint, 17)
+		a.outline(socket, 2)
+		a.frame(socket, "Tip", 9, 7, 16, 16, c.paper, 8)
+		a.frame(socket, "Lead", 12, 12, 10, 40, tint, 5)
+	end
+end
+
+local function diagnose(ui, p, j)
+	local a = ui.kit
+	a.label(p, "Find the fault", 24, 13, 410, 46, f.display, 33)
+	a.fit(a.right(p, Catalog.devices.identify(j).title, 373, 17, 302, 42, f.title, 19, c.teal))
+	local note = a.frame(p, "Symptom", 24, 70, 652, 53, c.mint, 13)
+	a.fit(
+		a.label(
+			note,
+			Catalog.customers[j.customer].name .. "   “" .. j.symptom .. "”",
+			13,
+			0,
+			626,
+			53,
+			f.bold,
+			19,
+			c.deep
+		)
+	)
+	meter(a, p, j)
+	local ready = true
+	for _, id in j.probes do
+		if not j.readings[id] then
+			ready = false
+		end
+	end
+	for i, id in j.probes do
+		local y = 139 + (i - 1) * 101
+		local test = D.tests[id]
+		local value = j.readings[id]
+		local row = a.frame(p, "Probe" .. i, 267, y, 409, 88, if value then c.mint else c.cream, 13)
+		a.outline(row, 1.5, if value then c.aqua else c.rule)
+		a.label(row, test.tool, 14, 8, 212, 28, f.title, 21)
+		a.label(row, "Target  " .. test.normal .. " " .. test.unit, 14, 38, 220, 20, f.body, 16, c.gray)
+		a.label(
+			row,
+			if value then "Read    " .. value .. " " .. test.unit else "No reading",
+			14,
+			59,
+			225,
+			22,
+			f.mono,
+			16,
+			c.deep
+		)
+		if ready then
+			a:button(row, "Choose" .. i, Catalog.faults[id].part, 231, 18, 164, 52, function()
+				ui:send("diagnose", id)
+			end, { size = 19 })
+		elseif not value then
+			a:button(row, "Probe" .. i, "Measure", 231, 18, 164, 52, function()
+				ui:send("measure", id)
+			end, { fill = c.lemon, size = 19 })
+		else
+			a.center(row, "Recorded", 231, 18, 164, 52, f.title, 19, c.teal)
+		end
+	end
+	a.center(
+		p,
+		if ready
+			then "Select the part whose reading differs from its target."
+			else "Run all three tests, then choose the faulty part.",
+		20,
+		444,
+		660,
+		36,
+		f.bold,
+		19,
+		c.deep
+	)
+end
+
+local function supply(ui, p, j)
+	local a = ui.kit
+	local allowance = if j.warranty then 0 else D.allowance(j)
+	local v = a.view(p, "Handset", 16, 13, 88, 105, c.mint)
+	v:SetAttribute("Still", a.still == true)
+	PhoneStand.mount(v, j)
+	a.fit(a.label(p, "Order a part", 121, 15, 535, 47, f.display, 33))
+	a.fit(
+		a.label(
+			p,
+			Catalog.devices.identify(j).title .. "   /   " .. Catalog.faults[j.fault].part,
+			121,
+			66,
+			535,
+			30,
+			f.title,
+			21,
+			c.teal
+		)
+	)
+	a.dash(p, 24, 126, 652)
+	a.label(
+		p,
+		if j.warranty
+			then "Warranty covers one original replacement."
+			else "Parts allowance  $" .. allowance .. "     /     Supplier cost comes out at pickup.",
+		25,
+		136,
+		650,
+		38,
+		f.bold,
+		19,
+		c.deep
+	)
+	for i, key in D.grades do
+		local grade = D.stock[key]
+		local y = 182 + (i - 1) * 86
+		local locked = j.warranty and i ~= 1
+		local row = a.frame(p, "Bin" .. i, 24, y, 652, 76, if i == 1 then c.mint else c.cream, 13)
+		a.frame(row, "Stripe", 12, 13, 7, 50, ({ c.teal, c.honey, c.coral })[i], 4)
+		a.label(row, grade.name, 33, 7, 202, 34, f.title, 23)
+		a.label(row, grade.risk .. "% return risk", 33, 39, 219, 28, f.body, 17, c.gray)
+		if not j.warranty then
+			a.label(row, "+$" .. grade.margin .. " profit", 269, 0, 175, 76, f.bold, 19, c.teal)
+		end
+		if not locked then
+			a:button(
+				row,
+				"Order" .. i,
+				if j.warranty then "Order free" else "Order  $" .. (allowance - grade.margin),
+				453,
+				12,
+				185,
+				52,
+				function()
+					ui:send("supply", key)
+				end,
+				{ primary = i == 1, arrow = true }
+			)
+		else
+			a.center(row, "Not covered", 453, 12, 185, 52, f.bold, 18, c.gray)
+		end
+	end
+	a.center(
+		p,
+		if j.wet
+			then "Includes microscope cleaning   +$" .. D.cleanup
+			else "Warranty returns require a free repair.",
+		20,
+		444,
+		660,
+		36,
+		f.bold,
+		18,
+		c.deep
+	)
+end
+
+function Intake.show(ui)
+	local a = ui.kit
+	a.frame(a.root, "Shade", -220, -220, ui.w + 440, ui.h + 440, c.dark).BackgroundTransparency = 0.38
+	local k = math.min(1.12, (ui.w - 32) / 700, (ui.h - 28) / 496)
+	local host = a.frame(a.root, "Intake", (ui.w - 700 * k) / 2, (ui.h - 496 * k) / 2, 700, 496)
+	local s = Instance.new("UIScale")
+	s.Scale, s.Parent = k, host
+	local sheet = a:sheet(host, "Service", 0, 0, 700, 496, c.paper, 21, false)
+	if ui.state.phase == "parts" then
+		supply(ui, sheet, ui.state.job)
+	else
+		diagnose(ui, sheet, ui.state.job)
+	end
+end
+return Intake
+</string>
+          </Properties>
+        </Item>
+        <Item class="ModuleScript" referent="6750">
           <Properties>
             <string name="Name">Island</string>
             <string name="Source">-- Local chart of the four destinations. All offsets and pins are authored in island.py.
@@ -123813,7 +124591,430 @@ return Island
 </string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="6747">
+        <Item class="ModuleScript" referent="6751">
+          <Properties>
+            <string name="Name">Microscope</string>
+            <string name="Source">local UIS = game:GetService("UserInputService")
+local GuiService = game:GetService("GuiService")
+local RunService = game:GetService("RunService")
+local Corrosion = require(game:GetService("ReplicatedStorage").Shared.Corrosion)
+local Paper = require(script.Parent.Paper)
+local c, f = Paper.c, Paper.f
+local frame, hex, U, V = Paper.frame, Color3.fromHex, UDim2.fromOffset, Vector2.new
+local Microscope = {}
+
+-- Optical coordinates, independent of the size of the eyepiece.
+local center = V(280, 280)
+local sites = {
+	{ id = "A", pos = V(153, 205), label = "Power" },
+	{ id = "B", pos = V(408, 231), label = "Display" },
+	{ id = "C", pos = V(280, 409), label = "Charge" },
+}
+local gold, copper, trace = hex("F5B855"), hex("8B521F"), hex("459A76")
+local solder, steel = hex("B7DBD1"), hex("567880")
+
+local function gradient(obj, a, b, angle)
+	local shade = Instance.new("UIGradient")
+	shade.Color = ColorSequence.new(a, b)
+	shade.Rotation = angle
+	shade.Parent = obj
+	return obj
+end
+
+local function disc(parent, name, x, y, r, color)
+	return frame(parent, name, x - r, y - r, r * 2, r * 2, color, r)
+end
+
+local function line(parent, a, b, width, color)
+	local d = b - a
+	local mid = (a + b) / 2
+	local bar = frame(parent, "Line", mid.X - d.Magnitude / 2, mid.Y - width / 2, d.Magnitude, width, color, 1)
+	bar.Rotation = math.deg(math.atan2(d.Y, d.X))
+	return bar
+end
+
+local function via(parent, p)
+	disc(parent, "Annulus", p.X, p.Y, 5, gold)
+	disc(parent, "Bore", p.X, p.Y, 3, c.dark)
+end
+
+local function chip(board)
+	for _, sign in { -1, 1 } do
+		for n = -3, 3 do
+			local offset = n * 12
+			for _, across in { true, false } do
+				local function xy(distance)
+					return if across
+						then V(280 + sign * distance, 270 + offset)
+						else V(280 + offset, 270 + sign * distance)
+				end
+				local endPoint = xy(84 + (3 - math.abs(n)) * 5)
+				line(board, xy(46), endPoint, 4, trace)
+				if n % 2 == 0 then
+					via(board, endPoint)
+				end
+				line(board, xy(46), xy(68), 9, steel)
+				line(board, xy(47), xy(66), 6, solder)
+				line(board, xy(59), xy(62), 6, c.white)
+			end
+		end
+	end
+	frame(board, "Shadow", 224, 218, 116, 115, c.dark, 7)
+	gradient(frame(board, "IC", 224, 214, 112, 112, c.white, 6), hex("405157"), hex("101C25"), 65)
+	frame(board, "Bevel", 230, 215, 99, 2, steel, 1)
+	disc(board, "Pin1", 238, 229, 5, c.dark)
+	Paper.center(board, "PICO", 228, 243, 104, 30, f.title, 24, solder)
+	Paper.center(board, "B7  041", 228, 274, 104, 21, f.mono, 15, solder)
+end
+
+local function optics(lens)
+	gradient(disc(lens, "Barrel", 280, 280, 279, c.white), steel, c.dark, 72)
+	disc(lens, "Rubber", 280, 280, 273, c.dark)
+	for i = 1, 72 do
+		local angle = math.rad(i * 5)
+		local dir = V(math.cos(angle), math.sin(angle))
+		local major = i % 6 == 0
+		line(
+			lens,
+			center + dir * 253,
+			center + dir * (if major then 267 else 259),
+			2,
+			if major then gold else steel
+		)
+	end
+	disc(lens, "Brass", 280, 280, 248, gold)
+	local board = gradient(disc(lens, "Board", 280, 280, 245, c.white), hex("26775A"), hex("053439"), 53)
+	-- Draw on the lens itself so every component shares the same coordinate space.
+	board.Name = "SolderMask"
+	for sign = -1, 1, 2 do
+		for i = 0, 4 do
+			local x = 280 + sign * (55 + i * 12)
+			local start = V(x, 195)
+			local bend = V(x, 141 + i * 7)
+			local stop = bend + V(-sign * 42, -42)
+			line(lens, start, bend, 5, trace)
+			line(lens, bend, stop, 5, trace)
+			via(lens, stop)
+			local foot = V(x, 354)
+			local elbow = foot + V(sign * 51, 51)
+			line(lens, foot, elbow, 5, trace)
+			line(lens, elbow, elbow + V(0, 37 - i * 9), 5, trace)
+			via(lens, elbow + V(0, 37 - i * 9))
+		end
+		for i = 0, 6 do
+			local x, y = 280 + sign * 164, 274 + i * 16
+			line(lens, V(x - sign * 23, y), V(x + sign * 34, y), 5, trace)
+			gradient(frame(lens, "Terminal", x - 20, y - 6, 40, 12, c.white, 3), c.cream, steel, 88)
+			frame(lens, "Ceramic", x - 11, y - 7, 22, 14, if i % 3 == 0 then c.dark else hex("A26C40"), 2)
+			frame(lens, "Glaze", x - 9, y - 5, 18, 2, c.tan, 1).BackgroundTransparency = 0.42
+		end
+	end
+	frame(lens, "Connector", 222, 82, 116, 55, c.dark, 6)
+	for i = 0, 8 do
+		gradient(frame(lens, "Finger", 230 + i * 11.5, 91, 8, 47, c.white, 2), c.lemon, gold, 80)
+	end
+	Paper.center(lens, "J04", 230, 139, 100, 20, f.mono, 16, solder)
+	Paper.center(lens, "PB • 02", 220, 465, 120, 19, f.mono, 15, solder)
+	chip(lens)
+	for _, site in sites do
+		local x, y = site.pos.X, site.pos.Y
+		disc(lens, "MaskOpening", x, y, 34, c.dark)
+		disc(lens, "Contact", x, y, 30, copper)
+		gradient(disc(lens, "Plating", x, y - 2, 28, c.white), hex("FFFABA"), hex("E49623"), 59)
+		for i = 0, 3 do
+			line(lens, V(x - 18, y + 4 * i), V(x + 16, y - 13 + 4 * i), 1, c.cream).BackgroundTransparency = 0.5
+		end
+		via(lens, site.pos)
+	end
+	for i = 1, 5 do
+		Paper.outline(disc(lens, "Falloff", 280, 280, 245 - i * 6, nil), 6, c.dark).Transparency = 0.57
+			+ i * 0.08
+	end
+end
+
+local function deposits(lens, site, count, inspect)
+	local x, y = site.pos.X, site.pos.Y
+	local clean = count == Corrosion.passes
+	local selected = inspect and site.id == "C"
+	local color = if selected then c.gold elseif clean then c.aqua else c.cream
+	if not clean then
+		-- A stable spiral of oxide nodules recedes toward the contact with each pass.
+		for i = (Corrosion.passes - count) * 10, 1, -1 do
+			local a = i * 2.4 + x
+			local r = math.sqrt(i) * 6.5
+			local px, py = x + math.cos(a) * r, y + math.sin(a) * r
+			local size = 6 + (i * 7 % 9)
+			disc(lens, "Oxide", px, py + 2, size, hex("075A50"))
+			disc(lens, "Bloom", px, py, size - 1, if i % 3 == 0 then hex("71F7C0") else hex("21CEAC"))
+			disc(lens, "Salt", px - 2, py - 3, i % 4 + 1, c.mint)
+		end
+	end
+	local badge = disc(lens, site.id, x - 39, y - 37, 14, color)
+	Paper.outline(badge, 2, c.dark)
+	if clean and not selected then
+		Paper.icon(badge, "check", 5, 5, 18, c.teal)
+	else
+		Paper.center(badge, site.id, 0, 0, 28, 28, f.title, 17)
+	end
+	if selected then
+		Paper.outline(disc(lens, "TestPoint", x, y, 43, nil), 3, color)
+		for n = 0, 3 do
+			local dir = V(math.cos(n * math.pi / 2), math.sin(n * math.pi / 2))
+			line(lens, site.pos + dir * 35, site.pos + dir * 51, 3, color)
+		end
+	end
+end
+
+local function brush(lens)
+	local tool = frame(lens, "Brush", 0, 0, 0, 0, nil, nil, 5)
+	frame(tool, "Shade", -11, -162, 31, 170, c.dark, 15).BackgroundTransparency = 0.7
+	for i = -6, 6 do
+		line(tool, V(i * 1.6, -37), V(i * 3, 3 - (i % 3)), 4, if i % 2 == 0 then c.cream else c.tan)
+	end
+	gradient(frame(tool, "Handle", -12, -184, 24, 123, c.white, 10), c.gold, c.rust, 0)
+	frame(tool, "Gloss", -8, -177, 4, 99, c.lemon, 3)
+	gradient(frame(tool, "Ferrule", -14, -73, 28, 44, c.white, 4), c.white, steel, 10)
+	for _, y in { -67, -62, -37 } do
+		frame(tool, "Ridge", -14, y, 28, 2, steel)
+	end
+	tool.Rotation = 36
+	tool.Visible = false
+	return tool
+end
+
+local function notes(ui, page, x, y, counts, inspect, gamepad)
+	local kit = ui.kit
+	local card = kit:sheet(page, "Inspection", x, y, 302, 340, c.paper, 15)
+	frame(card, "Tape", 100, -9, 102, 21, c.lemon, 2).Rotation = -3
+	Paper.label(card, "MICROSCOPE   /   40×", 23, 25, 260, 23, f.mono, 16, c.teal)
+	Paper.label(card, if inspect then "Final check" else "Water damage", 22, 52, 260, 41, f.display, 33)
+	local hint = if inspect
+		then "Click the gold contact at C to finish the inspection."
+		else "Hold and drag the brush back and forth over each green patch."
+	if gamepad then
+		hint = if inspect
+			then "Press A to inspect the gold contact at C."
+			else "Move the left stick back and forth. The brush moves to each patch."
+	end
+	Paper.label(card, hint, 23, 96, 258, 60, f.body, 18, c.ink, nil, true)
+	Paper.dash(card, 22, 166, 258)
+	local bars = {}
+	for i, site in sites do
+		local top = 184 + (i - 1) * 46
+		local count = counts[site.id]
+		local badge =
+			disc(card, site.id, 37, top + 16, 15, if count == Corrosion.passes then c.mint else c.lemon)
+		Paper.center(badge, site.id, 0, 0, 30, 30, f.title, 17)
+		Paper.label(card, site.label, 62, top, 108, 32, f.bold, 19)
+		bars[site.id] = {}
+		for pass = 1, Corrosion.passes do
+			local bar = frame(
+				card,
+				"Progress",
+				165 + (pass - 1) * 31,
+				top + 11,
+				27,
+				10,
+				if pass &lt;= count then c.teal else c.tan,
+				4
+			)
+			bars[site.id][pass] = bar
+		end
+		if count == Corrosion.passes then
+			Paper.icon(card, "check", 259, top + 6, 20, c.teal)
+		end
+	end
+	return bars
+end
+
+local function flick(kit, lens, pos, direction)
+	if kit.still then
+		return
+	end
+	for i = -2, 2 do
+		local particle = disc(lens, "Flake", pos.X, pos.Y, 2 + (i % 3), if i % 2 == 0 then c.mint else c.aqua)
+		local dest = pos + direction * (22 + i * i * 3) + V(-direction.Y, direction.X) * i * 12
+		kit:tween(particle, 0.29, { Position = U(dest.X, dest.Y), BackgroundTransparency = 1 })
+		task.delay(0.33, function()
+			particle:Destroy()
+		end)
+	end
+end
+
+local function operate(ui, lens, bars, counts, inspect, gamepad)
+	-- Only physical motion survives a redraw. Server state determines which
+	-- deposits remain, and disconnecting a view stops its sampling loop.
+	local job = ui.state.job
+	local motion = ui.scopeMotion
+	if not motion or motion.ticket ~= job.id then
+		motion = { ticket = job.id, distance = {}, lastSent = 0, lastFlick = 0 }
+		ui.scopeMotion = motion
+	end
+	local function finish()
+		ui.foley:play("check")
+		ui:send("scrub", "inspect")
+	end
+	local function localPoint(point)
+		return (point - lens.AbsolutePosition) * (560 / math.max(1, lens.AbsoluteSize.X))
+	end
+	local function cursor()
+		if motion.touch then
+			local p = motion.touch.Position
+			return localPoint(V(p.X, p.Y))
+		end
+		return localPoint(UIS:GetMouseLocation() - GuiService:GetGuiInset())
+	end
+
+	lens.Active = true
+	lens.InputBegan:Connect(function(input)
+		local touch = input.UserInputType == Enum.UserInputType.Touch
+		if not touch and input.UserInputType ~= Enum.UserInputType.MouseButton1 then
+			return
+		end
+		local p = localPoint(V(input.Position.X, input.Position.Y))
+		if inspect then
+			if (p - sites[3].pos).Magnitude &lt; 52 then
+				finish()
+			end
+			return
+		end
+		motion.touch = if touch then input else nil
+		motion.previous = p
+	end)
+	if inspect then
+		ui.kit.primary = finish
+		return
+	end
+	local tool = brush(lens)
+
+	local function scrub(pos, delta)
+		local now = os.clock()
+		for _, site in sites do
+			local id = site.id
+			local count = counts[id]
+			if count == Corrosion.passes or (pos - site.pos).Magnitude &gt; 52 then
+				continue
+			end
+			local distance = math.min(71, (motion.distance[id] or 0) + math.min(28, delta.Magnitude))
+			local bar = bars[id][count + 1]
+			bar.BackgroundColor3 = c.honey
+			bar.Size = U(math.max(3, distance / 71 * 27), 10)
+			if now - motion.lastFlick &gt; 0.09 then
+				flick(ui.kit, lens, pos, delta.Unit)
+				motion.lastFlick = now
+			end
+			if distance &gt;= 71 and now - motion.lastSent &gt;= 0.14 then
+				ui.foley:play(if count == Corrosion.passes - 1 then "pop" else "swipe", 1 + count * 0.13)
+				ui:send("scrub", id .. (count + 1))
+				motion.lastSent = now
+				distance = 0
+			end
+			motion.distance[id] = distance
+		end
+	end
+
+	-- Center the stick on each dirty contact in turn. Ignore stick drift
+	-- and reset the reference point when advancing to a fresh contact.
+	if gamepad then
+		local origin
+		for _, site in sites do
+			if counts[site.id] &lt; Corrosion.passes then
+				origin = site.pos
+				break
+			end
+		end
+		tool.Visible = true
+		task.spawn(function()
+			local previous
+			while lens.Parent and UIS:GetGamepadConnected(gamepad) do
+				local offset = V(0, 0)
+				for _, input in UIS:GetGamepadState(gamepad) do
+					if input.KeyCode == Enum.KeyCode.Thumbstick1 then
+						local raw = V(input.Position.X, -input.Position.Y)
+						if raw.Magnitude &gt; 0.2 then
+							offset = raw.Unit * (math.min(1, raw.Magnitude) - 0.2) * 52
+						end
+						break
+					end
+				end
+				local p = origin + offset
+				tool.Position = U(p.X, p.Y)
+				if previous and (p - previous).Magnitude &gt;= 2 then
+					scrub(p, p - previous)
+					previous = p
+				elseif not previous then
+					previous = p
+				end
+				RunService.RenderStepped:Wait()
+			end
+		end)
+		return
+	end
+
+	task.spawn(function()
+		while lens.Parent do
+			local touch = motion.touch
+			if
+				touch
+				and (
+					touch.UserInputState == Enum.UserInputState.End
+					or touch.UserInputState == Enum.UserInputState.Cancel
+				)
+			then
+				motion.touch = nil
+				motion.previous = nil
+			elseif not touch and not UIS:IsMouseButtonPressed(Enum.UserInputType.MouseButton1) then
+				motion.previous = nil
+			end
+			local p = cursor()
+			tool.Visible = (p - center).Magnitude &lt; 246
+			tool.Position = U(p.X, p.Y)
+			local delta = if motion.previous then p - motion.previous else V(0, 0)
+			if motion.previous then
+				motion.previous = p
+				if tool.Visible and delta.Magnitude &gt; 0.01 then
+					scrub(p, delta)
+				end
+			end
+			if not ui.kit.still then
+				tool.Rotation = 36 - math.clamp(delta.X, -10, 10)
+			end
+			RunService.RenderStepped:Wait()
+		end
+	end)
+end
+
+function Microscope.show(ui)
+	local counts = ui.state.job.corrosion
+	local inspect = Corrosion.clean(counts)
+	local backdrop = frame(ui.kit.root, "Microscope", 0, 0, ui.w, ui.h, c.dark)
+	backdrop.BackgroundTransparency = 0.14
+	local stacked = ui.portrait
+	local width, height = if stacked then 560 else 898, if stacked then 937 else 560
+	local factor = math.min((ui.w - 24) / width, (ui.h - 24) / height, 1.3)
+	local page =
+		frame(backdrop, "Optics", (ui.w - width * factor) / 2, (ui.h - height * factor) / 2, width, height)
+	local scale = Instance.new("UIScale")
+	scale.Scale = factor
+	scale.Parent = page
+	local lens = frame(page, "Eyepiece", 0, 0, 560, 560)
+	optics(lens)
+	for _, site in sites do
+		deposits(lens, site, counts[site.id], inspect)
+	end
+	local gamepad = if UIS.PreferredInput == Enum.PreferredInput.Gamepad
+		then UIS:GetConnectedGamepads()[1]
+		else nil
+	local bars =
+		notes(ui, page, if stacked then 129 else 596, if stacked then 593 else 110, counts, inspect, gamepad)
+	operate(ui, lens, bars, counts, inspect, gamepad)
+end
+
+return Microscope
+</string>
+          </Properties>
+        </Item>
+        <Item class="ModuleScript" referent="6752">
           <Properties>
             <string name="Name">Paper</string>
             <string name="Source">local TweenService = game:GetService("TweenService")
@@ -124112,7 +125313,7 @@ return Paper
 </string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="6748">
+        <Item class="ModuleScript" referent="6753">
           <Properties>
             <string name="Name">PhoneStand</string>
             <string name="Source">local RunService = game:GetService("RunService")
@@ -124295,7 +125496,7 @@ return PhoneStand
 </string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="6749">
+        <Item class="ModuleScript" referent="6754">
           <Properties>
             <string name="Name">Programs</string>
             <string name="Source">-- BayNet's program shelf and the fictional lights puzzle inside Bug Box.
@@ -124733,7 +125934,7 @@ return Programs
 </string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="6750">
+        <Item class="ModuleScript" referent="6755">
           <Properties>
             <string name="Name">Rooms</string>
             <string name="Source">local Paper = require(script.Parent.Paper)
@@ -124774,22 +125975,13 @@ function Rooms.show(ui)
 		if not owned.tech then
 			a:button(a.root, "HireTech", "Hire Sora", 16, y, 164, 54, team, { arrow = true, primary = true })
 		else
-			local duty = a.frame(a.root, "OnDuty", 16, y, math.min(345, ui.w - 32), 54, c.paper, 15)
-			a.outline(duty, 2)
-			a.fit(
-				a.center(
-					duty,
-					"Sora handles two screws per pass.",
-					10,
-					0,
-					math.min(345, ui.w - 32) - 20,
-					54,
-					f.bold,
-					17,
-					c.teal
-				)
-			)
+			a:button(a.root, "Sora", "Sora’s bench", 16, y, 164, 54, function()
+				ui:go("side", "staff")
+			end, { arrow = true, primary = true, size = 18 })
 		end
+		a:button(a.root, "Scrap", "Salvage", 193, y, 144, 54, function()
+			ui:go("side", "salvage")
+		end, { fill = c.paper, size = 18 })
 	else
 		a:button(
 			a.root,
@@ -124828,7 +126020,362 @@ return Rooms
 </string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="6751">
+        <Item class="ModuleScript" referent="6756">
+          <Properties>
+            <string name="Name">SideDesk</string>
+            <string name="Source">local shared = game:GetService("ReplicatedStorage").Shared
+local Catalog = require(shared.Catalog)
+local SideJobs = require(shared.SideJobs)
+local Paper = require(script.Parent.Paper)
+local PhoneStand = require(script.Parent.PhoneStand)
+local c, f = Paper.c, Paper.f
+local SideDesk = {}
+
+function SideDesk.status(p)
+	local job = p.assistant
+	if not job then
+		return nil
+	end
+	local seconds = math.ceil(job.due - workspace:GetServerTimeNow())
+	return "Sora · " .. (if seconds &lt;= 0 then "Ready" else seconds .. "s")
+end
+
+local function preview(a, panel, job, x, y, w, h)
+	local view = a.view(panel, "Device", x, y, w, h, c.mint)
+	view:SetAttribute("Still", a.still == true)
+	PhoneStand.mount(view, job)
+end
+
+local function ongoing(ui, panel, job)
+	local a = ui.kit
+	preview(a, panel, job, 24, 98, 202, 315)
+	a.fit(a.label(panel, job.model, 252, 107, 342, 42, f.display, 30))
+	a.label(panel, Catalog.faults[job.fault].title, 252, 149, 342, 31, f.bold, 21)
+	a.label(panel, "Shop share   $" .. job.pay, 252, 190, 342, 29, f.title, 19, c.teal)
+	local track = a.frame(panel, "Track", 252, 248, 342, 12, c.tan, 6)
+	local bar = a.frame(track, "Progress", 0, 0, 0, 12, c.teal, 6)
+	local phase = a.label(panel, "", 252, 265, 260, 32, f.title, 18)
+	local clock = a.right(panel, "", 514, 265, 80, 32, f.mono, 17, c.teal)
+	local stages = { "Opening case", "Replacing part", "Testing repair" }
+	local function tickJob()
+		local left = math.max(0, job.due - workspace:GetServerTimeNow())
+		local ratio = math.clamp(1 - left / job.duration, 0, 1)
+		bar.Size = UDim2.fromScale(ratio, 1)
+		phase.Text = stages[1 + math.floor(3 * ratio)] or "Repair complete"
+		clock.Text = if left &gt; 0 then math.ceil(left) .. "s" else "Ready"
+		return left &lt;= 0
+	end
+	if tickJob() then
+		a:button(panel, "Collect", "Collect  $" .. job.pay, 252, 349, 342, 57, function()
+			ui:send("sideCollect", job.id)
+		end, { primary = true })
+	else
+		a.label(panel, "Sora keeps working while you repair.", 252, 305, 350, 30, f.body, 17, c.gray)
+		a:button(panel, "Return", "Back to work", 252, 349, 342, 57, function()
+			ui:go(nil)
+		end, { primary = true })
+		task.spawn(function()
+			while panel:IsDescendantOf(game) do
+				task.wait(0.25)
+				if panel:IsDescendantOf(game) and tickJob() then
+					ui:redraw()
+					return
+				end
+			end
+		end)
+	end
+end
+
+local function staff(ui, panel)
+	local a, p = ui.kit, ui.state
+	if not p.owned.tech or not Catalog.atShop(p) then
+		local hire = not p.owned.tech
+		a.center(panel, "A second pair of hands", 24, 124, 572, 50, f.display, 31)
+		a.center(
+			panel,
+			if hire
+				then "Hire Sora to take a second repair while you work."
+				else "Visit your shop to manage Sora’s repairs.",
+			24,
+			184,
+			572,
+			40,
+			f.body,
+			20
+		)
+		a:button(panel, "StaffAccess", if hire then "View team" else "Go to shop", 158, 269, 304, 58, function()
+			if hire then
+				ui:go("upgrade", "Team")
+			else
+				ui:send("travel", "shop")
+			end
+		end, { primary = true })
+	elseif p.assistant then
+		ongoing(ui, panel, p.assistant)
+	else
+		a.label(panel, "Pick a repair for Sora. Your bench stays free.", 24, 83, 572, 36, f.body, 19, c.gray)
+		for slot = 1, 3 do
+			local job = SideJobs.offer(p, Catalog, slot)
+			local y = 125 + (slot - 1) * 99
+			a.dash(panel, 24, y, 572)
+			preview(a, panel, job, 24, y + 11, 70, 78)
+			a.fit(a.label(panel, job.model, 111, y + 10, 284, 31, f.title, 22))
+			a.label(panel, Catalog.faults[job.fault].title, 111, y + 40, 284, 24, f.body, 17)
+			a.label(
+				panel,
+				job.duration .. "s   ·   Your share $" .. job.pay,
+				111,
+				y + 64,
+				284,
+				24,
+				f.bold,
+				17,
+				c.teal
+			)
+			a:button(panel, "Assign" .. slot, "Assign", 426, y + 23, 170, 53, function()
+				ui:send("sideAssign", job.id)
+			end, { primary = slot == 1, arrow = true })
+		end
+	end
+end
+
+-- Cutaway of the receiving phone. The fitted glass covers the board and cell.
+local function chassis(ui, mat, build, phone)
+	local a = ui.kit
+	if build.booted then
+		PhoneStand.front(mat, phone, 212, 320)
+		return
+	end
+	local rim = a.frame(mat, "Housing", 34, 16, 144, 288, Color3.fromHex(phone.color), 21)
+	a.outline(rim, 3, c.ink)
+	local inside = a.frame(rim, "Chassis", 6, 6, 132, 276, c.ink, 16)
+	local board = a.frame(inside, "Board", 8, 9, 116, 75, if build.step &gt; 1 then c.teal else c.dark, 10)
+	if build.step &gt; 1 then
+		for i = 1, 4 do
+			a.frame(board, "Contact", 68 + i * 8, 55, 5, 15, c.gold, 2)
+		end
+		for i = 1, 2 do
+			local lens = a.frame(board, "Lens", 9, i * 32 - 25, 26, 26, c.dark, 13)
+			a.outline(lens, 2, c.sky)
+			a.frame(lens, "Reflection", 5, 4, 7, 7, c.white, 4)
+		end
+		a.frame(board, "Chip", 47, 9, 55, 38, c.ink, 5)
+		a.center(board, "PB", 47, 9, 55, 38, f.mono, 17, c.aqua)
+	end
+	local cell = a.frame(inside, "Cell", 8, 90, 116, 166, if build.step &gt; 2 then c.gray else c.dark, 9)
+	if build.step &gt; 2 then
+		a.frame(cell, "Tab", 45, -4, 26, 8, c.gold, 2)
+		a.center(cell, "PICO", 0, 51, 116, 32, f.title, 22, c.white)
+		a.center(cell, "Li-ion", 0, 84, 116, 24, f.mono, 15, c.sky)
+	end
+	if build.step &gt; 3 then
+		a.frame(rim, "Glass", 5, 5, 134, 278, c.dark, 17)
+		a.frame(rim, "Receiver", 56, 14, 32, 4, c.gray, 2)
+	elseif build.pulled then
+		local y = ({ 23, 151, 119 })[build.step]
+		a:button(rim, "Socket", "Fit here", 16, y, 112, 54, function()
+			ui:send("sideFit", SideJobs.token(build))
+		end, { primary = true, size = 19 })
+	end
+end
+
+local function salvage(ui, panel)
+	local a, p = ui.kit, ui.state
+	local build = p.build
+	local number = p.rebuilds + 1
+	local phone = Catalog.phone(number)
+	local mat = a.frame(panel, "Rebuild", 24, 97, 212, 320, c.deep, 16)
+	a.fit(a.label(panel, phone.model, 256, 99, 340, 40, f.display, 29))
+	if not build then
+		preview(a, mat, phone, 0, 0, 212, 320)
+		local available = SideJobs.available(p)
+		a.label(panel, "Scrap crates available   " .. available, 256, 144, 340, 30, f.title, 20, c.teal)
+		a.label(
+			panel,
+			"Each customer repair or trade-in sale unlocks a crate of three broken phones. Combine working parts to make one.",
+			256,
+			179,
+			340,
+			93,
+			f.body,
+			18,
+			c.ink,
+			nil,
+			true
+		)
+		a.dash(panel, 256, 284, 340)
+		a.label(
+			panel,
+			"BayNet offer   $" .. SideJobs.sale .. "   ·   Profit $" .. (SideJobs.sale - SideJobs.cost),
+			256,
+			297,
+			340,
+			35,
+			f.bold,
+			19,
+			c.teal
+		)
+		local unlock = available &gt; 0 and p.cash &gt;= SideJobs.cost
+		a:button(
+			panel,
+			"Crate",
+			if available &lt; 1
+				then "Finish a repair first"
+				elseif not unlock then "Need $" .. SideJobs.cost .. " for a crate"
+				else "Buy crate   $" .. SideJobs.cost,
+			256,
+			353,
+			340,
+			57,
+			if unlock
+				then function()
+					ui:send("sideCrate", tostring(number))
+				end
+				else nil,
+			{ primary = unlock }
+		)
+		return
+	end
+
+	chassis(ui, mat, build, phone)
+	local token = SideJobs.token(build)
+	local part = SideJobs.parts[build.step]
+	if not part then
+		local ready = build.booted
+		a.label(
+			panel,
+			if ready then "Boot test passed" else "Ready for a boot test",
+			256,
+			147,
+			340,
+			33,
+			f.title,
+			21,
+			c.teal
+		)
+		for i, item in ipairs(SideJobs.parts) do
+			local y = 198 + (i - 1) * 44
+			a.label(panel, item.name, 256, y, 150, 35, f.bold, 18)
+			a.right(panel, if ready then item.good else "Fitted", 410, y, 185, 35, f.bold, 17, c.teal)
+		end
+		a:button(
+			panel,
+			"Finish",
+			if ready then "Sell on BayNet   $" .. SideJobs.sale else "Power on",
+			256,
+			353,
+			340,
+			57,
+			function()
+				ui:send(if ready then "sideSell" else "sideBoot", token)
+			end,
+			{ primary = true }
+		)
+		return
+	end
+	a.label(panel, build.step .. " / 3   ·   " .. part.name, 256, 141, 340, 32, f.title, 20, c.teal)
+	a.label(
+		panel,
+		if build.pulled then "Fit the part in the highlighted slot." else "Pick a working part from the donors.",
+		256,
+		176,
+		340,
+		32,
+		f.body,
+		18
+	)
+	for donor = 1, 3 do
+		local y = 222 + (donor - 1) * 67
+		local good = donor == SideJobs.donor(build)
+		local letter = string.char(64 + donor)
+		local callback
+		if not build.pulled then
+			callback = function()
+				if good then
+					ui:send("sidePull", token .. "/" .. donor)
+				else
+					ui:notice(part.bad .. ". Try another donor.")
+				end
+			end
+		end
+		local row = a:target(
+			panel,
+			"Donor" .. letter,
+			256,
+			y,
+			340,
+			54,
+			if build.pulled and good then c.mint else c.cream,
+			12,
+			callback
+		)
+		a.outline(row, 1.5, c.rule)
+		a.center(row, letter, 6, 0, 41, 54, f.display, 22, c.teal)
+		a.label(row, if good then part.good else part.bad, 52, 0, 187, 54, f.bold, 18)
+		a.right(
+			row,
+			if not build.pulled then "Pull" elseif good then "Taken" else "",
+			242,
+			0,
+			79,
+			54,
+			f.title,
+			17,
+			c.teal
+		)
+	end
+end
+
+function SideDesk.show(ui)
+	local a = ui.kit
+	local w, h = 620, 440
+	a.frame(a.root, "Shade", -220, -220, ui.w + 440, ui.h + 440, c.dark).BackgroundTransparency = 0.48
+	local k = math.min(1, (ui.w - 32) / w, (ui.h - 32) / h)
+	local holder = a.frame(a.root, "SideDesk", (ui.w - w * k) / 2, (ui.h - h * k) / 2, w, h)
+	local scale = Instance.new("UIScale")
+	scale.Scale, scale.Parent = k, holder
+	local panel = a:sheet(holder, "Bench", 0, 0, w, h, c.paper, 21, false)
+	local isStaff = ui.sideTab == "staff"
+	for i, tab in ipairs({ "salvage", "staff" }) do
+		local active = (tab == "staff") == isStaff
+		a:button(
+			panel,
+			tab,
+			if i == 1 then "Salvage" else "Sora’s bench",
+			22 + 165 * (i - 1),
+			16,
+			155,
+			46,
+			if active
+				then nil
+				else function()
+					ui:go("side", tab)
+				end,
+			{
+				fill = if active then c.deep else c.cream,
+				color = if active then c.paper else c.ink,
+				border = false,
+				size = 19,
+			}
+		)
+	end
+	a.fit(a.right(panel, "$" .. ui.state.cash, 359, 16, 185, 46, f.title, 24, c.teal))
+	a:cross(panel, w, function()
+		ui:go(nil)
+	end)
+	a.dash(panel, 24, 77, w - 48)
+	if isStaff then
+		staff(ui, panel)
+	else
+		salvage(ui, panel)
+	end
+end
+
+return SideDesk
+</string>
+          </Properties>
+        </Item>
+        <Item class="ModuleScript" referent="6757">
           <Properties>
             <string name="Name">Trade</string>
             <string name="Source">local Catalog = require(game:GetService("ReplicatedStorage").Shared.Catalog)
@@ -125125,7 +126672,7 @@ return Trade
       </Item>
     </Item>
   </Item>
-  <Item class="Workspace" referent="6752">
+  <Item class="Workspace" referent="6758">
     <Properties>
       <string name="Name">Workspace</string>
       <float name="FallenPartsDestroyHeight">-200</float>

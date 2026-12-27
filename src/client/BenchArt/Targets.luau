@@ -144,6 +144,10 @@ function Targets.place(corners, step, progress, origin, layout)
 			local target = layout.slots[step.part]
 			local extent = if step.part == "notch"
 				then { layout.sensorWidth + 0.07, layout.sensorHeight + 0.07 }
+				elseif step.part == "camera" and layout.rear then {
+					layout.cageWidth + 0.07,
+					layout.cageHeight + 0.07,
+				}
 				elseif step.part == "camera" then {
 					1.6 * layout.optics + 0.07,
 					2.01 * layout.optics + 0.07,

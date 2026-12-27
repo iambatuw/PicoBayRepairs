@@ -16,13 +16,29 @@ Download the raw **PicoBayRepairs.rbxlx** file, open it in Roblox Studio and pre
 
 For a quick tour of later levels, run `python tools/showcase.py` in a checkout and open **build/PicoBayShowcase.rbxlx**. This separate local Studio copy starts with eight deliveries, level 9 and $5,400. Try **Map → Shop**, **Map → Supplies** or **Open computer → Programs**. The next customer brings a Veylark Kite 9 Pro.
 
-1. Choose **Open computer → Post listing**. Meet the neighbor at your door and take the phone.
+1. Choose **Open computer → Post listing**. Meet the neighbor at your door and take the phone. Run the three tests, compare readings with targets, then choose the faulty part. Order an **Original** part for the example below.
 2. Hold the left mouse button or a finger on the orange rim. Move slowly. Every strip has its own heat progress. A mint strip is ready.
 3. Lift the glass, remove the shield, disconnect the battery and release the ribbon. The ticket shows the active tool and work area. For soldering, keep the tip on one pad and release in the green band.
 4. Fit the replacement, reconnect the phone, roll a new seal and tap all three test points.
 5. Choose **Open inbox → Send pickup message**. Wait for the customer, hand back the phone and collect the payment. A clean first job pays **$105 and 50 XP** including the $10 care bonus.
 
 The bench is a simplified game. Use a suitable professional repair guide for real hardware.
+
+## From symptom to invoice
+
+| Find the fault | Choose a part |
+| --- | --- |
+| ![A touch grid detects 13 zones out of 24.](docs/diagnosis.jpg) | ![Three display offers with costs and return risks.](docs/supplier.jpg) |
+
+The customer covers a fixed parts allowance. The supplier deducts its price at pickup, so you can order with $0 in the register. An original part uses the full allowance. A refurbished part leaves $10 with a 10% chance of a return. Economy leaves $20 with a 30% chance. If a part fails, the same neighbor calls back with the same phone. Fit a free original replacement under warranty. The return pays no cash or XP.
+
+Choose **Water damage** on BayNet to add a $35 cleaning job. Disconnect the battery, scrub the three green deposits at 40×, then inspect the gold contact at C. Continue the repair and check the [pickup receipt](docs/service-receipt.jpg).
+
+| Brush the contacts | Inspect the board |
+| --- | --- |
+| ![Three patches of corrosion around the chip.](docs/microscope.jpg) | ![Clean contacts ready for inspection.](docs/inspection.jpg) |
+
+## At the bench
 
 ![One orange strip still holds the glass at 15 out of 16.](docs/heat.jpg)
 
@@ -71,11 +87,11 @@ Kai brings a Ray Mini on your second job. To start there in Studio, run `python 
 
 | Under the back glass | Under the receiver coil |
 | --- | --- |
-| ![Ray Mini with nine fasteners and the wireless charging coil.](docs/receiver.jpg) | ![The large cell, pull tabs, camera array and stacked board.](docs/ray-mini.jpg) |
+| ![Ray Mini with five fasteners and the wireless charging coil.](docs/receiver.jpg) | ![The large cell, pull tabs, camera array and stacked board.](docs/ray-mini.jpg) |
 
-Warm the rear seal, lift the glass and collect all nine screws. The graphite cover and charging coil lift together. Disconnect power, pull the two strips and fit the new cell. Leave the display cable connected for this repair. Seat the cover before tightening the screws. The phone turns over for diagnostics after you seal the back.
+Warm the rear seal, lift the glass and collect all five screws. The graphite cover and charging coil lift together. Disconnect power, pull the two strips and fit the new cell. Leave the display cable connected for this repair. Seat the cover before tightening the screws. The phone turns over for diagnostics after you seal the back.
 
-The **Ray Plus** and **Flare S** use the same rear access. In the album, compare [Coil](docs/album-coil.jpg) with **Inside** on any of these three phones. Once the battery passes all three tests, message [Kai for pickup](docs/pickup.jpg).
+Across all six makers, 24 phones open from the back and 12 open from the front with three shield screws. Compare **Coil** and **Inside** on a rear-opening handset in the album. Once the battery passes all three tests, message [Kai for pickup](docs/pickup.jpg).
 
 The design draws on [WekiHome's Xiaomi 14 Pro teardown as reported by Notebookcheck](https://www.notebookcheck.net/Xiaomi-14-Pro-First-teardown-video-showcases-new-continuously-variable-aperture-camera-and-other-hardware-treats.763980.0.html), [EDN's board analysis](https://www.ednchina.com/news/a12390.html) and a [filmed screen replacement](https://www.youtube.com/watch?v=c14VBayMJkA). Fastener count, placement and timing are game design choices. This is a stylized simulation.
 
@@ -107,7 +123,15 @@ The upstairs **Studio** is yours. Post listings at the computer and repair phone
 
 ![The upstairs studio with a clear workbench and a view of the sailboat.](docs/shop.jpg)
 
-In **Upgrades → Team**, hire Yui for $235 at level 4 to shorten customer trips and add $18 to sales. Hire Sora for $310 at level 5 to handle two screws during disassembly and two during reassembly. Each hire has a separate confirmation.
+In **Upgrades → Team**, hire Yui for $235 at level 4 to shorten customer trips and add $18 to sales. Hire Sora for $310 at level 5 to handle two screws per pass when free. Each hire has a separate confirmation.
+
+**Tech lab → Sora’s bench** offers independent 45, 90 and 135 second repairs. Assign one before you take another phone. [Sora’s timer](docs/concurrent.jpg) stays on your work ticket. Collect the earnings at the shop between jobs.
+
+**Salvage** unlocks one $35 donor crate per paid customer repair or ferry sale. Find a working board, battery and screen, fit each part, then power on the rebuilt phone. Sell it on BayNet for $92.
+
+| Sora’s bench | Salvage |
+| --- | --- |
+| ![Three timed jobs for the technician.](docs/second-bench.jpg) | ![Choosing a working board for a Cove S.](docs/salvage.jpg) |
 
 | Showroom · Yui | Tech lab · Sora |
 | --- | --- |

@@ -36,22 +36,13 @@ function Rooms.show(ui)
 		if not owned.tech then
 			a:button(a.root, "HireTech", "Hire Sora", 16, y, 164, 54, team, { arrow = true, primary = true })
 		else
-			local duty = a.frame(a.root, "OnDuty", 16, y, math.min(345, ui.w - 32), 54, c.paper, 15)
-			a.outline(duty, 2)
-			a.fit(
-				a.center(
-					duty,
-					"Sora handles two screws per pass.",
-					10,
-					0,
-					math.min(345, ui.w - 32) - 20,
-					54,
-					f.bold,
-					17,
-					c.teal
-				)
-			)
+			a:button(a.root, "Sora", "Sora’s bench", 16, y, 164, 54, function()
+				ui:go("side", "staff")
+			end, { arrow = true, primary = true, size = 18 })
 		end
+		a:button(a.root, "Scrap", "Salvage", 193, y, 144, 54, function()
+			ui:go("side", "salvage")
+		end, { fill = c.paper, size = 18 })
 	else
 		a:button(
 			a.root,
