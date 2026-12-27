@@ -2,6 +2,20 @@
 
 **A Roblox repair sim by [iambatuw](https://github.com/iambatuw)**
 
+## To do
+
+The next art update will build on the [current characters and trees](#neighbors-and-harbor). Use Blender MCP, real-world photo references and the character, hair and vegetation modeling skills for this work.
+
+- [ ] **Customers and staff.** Rebuild the full figures in Blender with more natural proportions, expressive faces and clothing that folds at the joints. Shape the fingers around the phone and check the grip as each customer hands it over.
+- [ ] **Hair.** Give each style a hairline, a part and a direction of growth. Vary the size and shape of curls, taper the ends and fit the hair under hats without clipping.
+- [ ] **Harbor trees.** Taper trunks into branching limbs and vary the density of leaf clusters. Check the view through the shop windows for sharp edges, dark patches and repeated shapes.
+- [ ] **Phone screws.** Model beveled heads and recessed drive patterns. Match each recess to its driver bit and keep it legible at the repair camera’s zoom level.
+- [ ] **Screwdrivers and bench tools.** Add textured grips, metal shafts and distinct bit profiles. Keep the tip centered in the screw throughout each turn.
+- [ ] **Wall clock and shop props.** Start with a recessed dial, raised rim and separate hands. Review the lamps, shelves, displays and remaining props for believable scale, materials and edge detail.
+- [ ] **Studio review.** Compare the new models with the current ones from the doorway, counter and repair bench. Check walking and handoff animations, shadows, frame time and the fallback models.
+
+## The game
+
 Hana dropped her phone on the flower cart. There’s a crack through the lighthouse on her lock screen and one corner of the glass still won’t lift. Get the heat gun back over that last strip, save her phone and put the money toward a shop on the pier.
 
 [Download the Studio place](https://github.com/iambatuw/PicoBayRepairs/raw/refs/heads/main/PicoBayRepairs.rbxlx) · [Art direction](DESIGN.md) · [Game design](PRODUCT.md) · [Launch notes](docs/LAUNCH.md)
