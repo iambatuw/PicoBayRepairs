@@ -1,5 +1,6 @@
 -- Local chart of the four destinations. All offsets and pins are authored in island.py.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Sculpt = require(script.Parent.Sculpt)
 
 local Island = {}
 Island.__index = Island
@@ -31,6 +32,7 @@ function Island.new(parent)
 			})
 		end
 	end
+	Sculpt.trees(model)
 	model.Parent = parent
 	return self
 end

@@ -2,6 +2,7 @@
 local Catalog = {}
 local Devices = if script then require(script.Parent.Devices) else require("./Devices")
 Catalog.devices = Devices
+Catalog.night = if script then require(script.Parent.NightStock) else require("./NightStock")
 Catalog.diagnostics = if script then require(script.Parent.Diagnostics) else require("./Diagnostics")
 Catalog.side = if script then require(script.Parent.SideJobs) else require("./SideJobs")
 Catalog.corrosion = if script then require(script.Parent.Corrosion) else require("./Corrosion")
@@ -138,6 +139,18 @@ Catalog.checklist = {
 	button = { "Switch detected", "Return spring OK", "Signal stable" },
 }
 
+function Catalog.checks(job)
+	local checks = Catalog.checklist[job.fault]
+	if job.shattered then
+		return { "Touch grid passed", checks[3], "Contacts clean" }
+	end
+	return checks
+end
+
+function Catalog.faultTitle(job)
+	return (if job.shattered then "Display + " else "") .. Catalog.faults[job.fault].title
+end
+
 function Catalog.phone(index)
 	local key = Devices.order[(index - 1) % #Devices.order + 1]
 	local spec = Devices.models[key]
@@ -168,7 +181,20 @@ function Catalog.job(completed, focus)
 	}
 end
 
+Catalog.overhauls = { "battery", "camera", "speaker", "port" }
+function Catalog.overhaul(completed)
+	local fault = Catalog.overhauls[completed % #Catalog.overhauls + 1]
+	local job = Catalog.job(completed, fault)
+	job.shattered, job.wet = true, true
+	job.quote += Catalog.faults.display.fee
+	job.xp += Catalog.faults.display.xp
+	return job
+end
+
 function Catalog.message(job, pickup)
+	if pickup and job.bug then
+		return Catalog.night.items[job.bug].reaction
+	end
 	if not pickup and job.symptom then
 		return job.symptom
 	end

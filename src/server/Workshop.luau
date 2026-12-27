@@ -33,6 +33,7 @@ function Workshop.new(catalog, repairs, saved, draw)
 	-- Add new collections lazily. Existing workshop profiles retain their current ticket.
 	p.records = p.records or {}
 	catalog.side.init(p)
+	catalog.night.init(p)
 	-- Only profiles predating the display have no stock table. Zero counts are final.
 	p.stock = p.stock or initialStock(catalog, p.owned.shelves)
 	p.flips = p.flips or 0
@@ -48,7 +49,7 @@ function Workshop.new(catalog, repairs, saved, draw)
 	local steps = {}
 	if p.job then
 		local device = catalog.devices.identify(p.job)
-		steps = repairs.plan(p.job.fault, device)
+		steps = repairs.plan(p.job.fault, device, p.job.shattered)
 		if device.rear and not p.job.rearAccess then
 			-- Match legacy tickets by action, not by a now-shifted step number.
 			if p.phase == "repair" then
@@ -211,7 +212,7 @@ function Workshop:issue(job)
 	p.errors = 0
 	local device = self.catalog.devices.identify(job)
 	job.rearAccess = device.rear
-	self.steps = self.repairs.plan(job.fault, device)
+	self.steps = self.repairs.plan(job.fault, device, job.shattered)
 end
 
 function Workshop:lab(verb, key)
@@ -271,6 +272,9 @@ end
 
 function Workshop:idle(now, verb, key)
 	local p, catalog = self.data, self.catalog
+	if verb == "nightBuy" then
+		return catalog.night.act(p, verb, key)
+	end
 	if string.sub(verb, 1, 4) == "side" then
 		return catalog.side.act(p, catalog, now, verb, key)
 	end
@@ -296,10 +300,20 @@ function Workshop:idle(now, verb, key)
 		end
 		return false
 	elseif verb == "post" then
-		if key and key ~= "water" and (p.jobs < #catalog.order or not catalog.faults[key]) then
+		if
+			key
+			and key ~= "water"
+			and key ~= "overhaul"
+			and (p.jobs < #catalog.order or not catalog.faults[key])
+		then
 			return false
 		end
-		local job = p.warranty or catalog.job(p.jobs, if key == "water" then nil else key)
+		local job = p.warranty
+			or (
+				if key == "overhaul"
+					then catalog.overhaul(p.jobs)
+					else catalog.job(p.jobs, if key == "water" then nil else key)
+			)
 		if p.warranty then
 			p.warranty = nil
 		elseif key == "water" then
@@ -431,6 +445,9 @@ function Workshop:act(now, verb, key, ticket, index, seconds)
 	elseif p.phase == "repair" then
 		return self:work(now, verb, key, index, seconds)
 	elseif p.phase == "fixed" and not p.job.resale then
+		if verb == "nightStamp" then
+			return self.catalog.night.act(p, verb, key)
+		end
 		if verb ~= "ready" then
 			return self:accessory(verb, key)
 		end
@@ -476,6 +493,9 @@ function Workshop:act(now, verb, key, ticket, index, seconds)
 		local device = p.job.device
 		p.records[device] = (p.records[device] or 0) + 1
 		p.stamps[p.job.fault] = (p.stamps[p.job.fault] or 0) + 1
+		if p.job.shattered then
+			p.stamps.display = (p.stamps.display or 0) + 1
+		end
 	elseif p.phase == "receipt" and verb == "next" then
 		p.phase = "idle"
 		p.job, p.receipt = nil, nil

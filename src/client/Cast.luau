@@ -2,6 +2,8 @@
 -- on the server, or writes to the profile. Rejoining can start on any page of a ticket.
 local RunService = game:GetService("RunService")
 local Art = require(script.Parent.CastArt)
+local NightMarket = require(script.Parent.NightMarket)
+local Paper = require(script.Parent.Paper)
 
 local Cast = {}
 Cast.__index = Cast
@@ -30,6 +32,11 @@ local function blink(rig, closed)
 	for _, eye in rig.eyes do
 		eye.mesh.Scale = if closed then V(1.15, 0.134, 0.84) else Vector3.one
 		eye.glint.Transparency = if closed then 1 else 0
+		if eye.hidden then
+			for _, part in eye.hidden do
+				part.Transparency = if closed then 1 else 0
+			end
+		end
 	end
 end
 
@@ -56,7 +63,8 @@ local function arm(rig, root, s, shoulder, target, waving)
 	local elbow = bend(shoulder, target, V(s * (0.68 + waving), -0.69, -0.42), 0.663)
 	limb.upper:PivotTo(orient(root, shoulder, elbow))
 	limb.fore:PivotTo(orient(root, elbow, target))
-	limb.hand:PivotTo(root * CF(target) * rotate(-0.26, s * -0.2, -s * 0.13))
+	local roll = if s == 1 then waving * (2.82 + 0.17 * sin((rig.elapsed or 0) * 12)) else 0
+	limb.hand:PivotTo(root * CF(target) * rotate(-0.26, s * -0.2, roll - s * 0.13))
 end
 
 local function leg(rig, root, s, hip, phase, walking, stride)
@@ -71,7 +79,7 @@ local function leg(rig, root, s, hip, phase, walking, stride)
 		pitch = sin(t * tau) * 0.372
 	end
 	local ankle = V(s * 0.356, floorHeight + walking * rise, walking * z + (1 - walking) * s * 0.049)
-	local knee = bend(hip, ankle, V(s * 0.184, 0, 1), 0.725)
+	local knee = bend(hip, ankle, V(s * 0.184, 0, 1), if rig.id <= 8 then 0.894 else 0.725)
 	local limb = rig.limbs[s]
 	limb.thigh:PivotTo(orient(root, hip, knee))
 	limb.calf:PivotTo(orient(root, knee, ankle))
@@ -123,7 +131,11 @@ end
 
 local function visitor(job, returning, travel)
 	local rig = Art.person(job.customer, false, not returning)
-	rig.phone = Art.phone(job.color, not returning and job.fault == "display", job)
+	rig.phone = Art.phone(
+		job.color,
+		not returning and (job.brokenGlass or job.shattered or job.fault == "display"),
+		job
+	)
 	rig.grip = Art.grip(rig)
 	if returning then
 		rig.payment = Art.payment()
@@ -148,6 +160,19 @@ local function animateVisitor(rig, path, dt, still)
 	local root, phase, walking, stride = CF(path[#path]), 0, 0, 2.7
 	local t = if still then 0 else rig.elapsed + rig.id
 	if exit then
+		if returning and rig.bug and rig.phone.Parent and not rig.animated then
+			local panel = rig.phone.Wallpaper
+			rig.phone.Sun.Transparency = 1
+			rig.phone.Wave.Transparency = 1
+			local ui = Instance.new("SurfaceGui")
+			ui.Face = Enum.NormalId.Back
+			ui.SizingMode = Enum.SurfaceGuiSizingMode.FixedSize
+			ui.CanvasSize = Vector2.new(180, 320)
+			ui.LightInfluence = 0
+			ui.Parent = panel
+			NightMarket.screen(Paper, ui, rig.bug, still)
+			rig.animated = true
+		end
 		exit += dt
 		rig.exit = exit
 		if exit >= handoff + 0.427 then
@@ -191,7 +216,7 @@ local function animateVisitor(rig, path, dt, still)
 	end
 	local bounce = if returning then nod * 0.112 else 0
 	local breath = 0.029 * sin(t * 2.755) * (1 - walking)
-	local pelvis = CF(0.068 * planting + 0.025 * sin(t * 1.8), 1.531 + rise + bounce, 0)
+	local pelvis = CF(0.068 * planting + 0.025 * sin(t * 1.8), 1.88 + rise + bounce, 0)
 	local torso = pelvis
 		* CF(0, 0.72 + breath, 0.095 * reach)
 		* rotate(
@@ -202,10 +227,10 @@ local function animateVisitor(rig, path, dt, still)
 	rig.body:PivotTo(root * torso)
 	local glance = 0.112 * sin(t * 1.317) * (1 - walking)
 	local head = torso
-		* CF(0, 1.614, 0.011)
+		* CF(0, 1.535, 0.011)
 		* rotate(
-			-0.065 + 0.199 * nod + 0.363 * admire + 0.302 * check + 0.023 * sin(t * 2.47),
-			glance - 0.089 * sway + 0.117 * offer + 0.308 * admire - 0.372 * check,
+			-0.065 + 0.153 * nod + 0.259 * admire + 0.249 * check + 0.023 * sin(t * 2.47),
+			glance - 0.089 * sway + 0.117 * offer + 0.26 * admire - 0.314 * check,
 			0.049 * sin(t * 2.163) + 0.051 * wave - 0.083 * check
 		)
 	rig.head:PivotTo(root * head)
@@ -220,17 +245,17 @@ local function animateVisitor(rig, path, dt, still)
 		local hand = shoulder + V(s * 0.163, -1.11 + 0.13 * math.abs(sway), 0.157 - s * sway * 0.557)
 		if s == 1 then
 			local greeting = (if lively then 13.37 else 10.1) * atDoor
-			local lift = V(1.384 + 0.191 * sin(greeting), 3.24 + 0.071 * cos(greeting), 0.713)
+			local lift = V(1.384 + 0.191 * sin(greeting), 3.59 + 0.071 * cos(greeting), 0.713)
 			hand = hand:Lerp(lift, wave)
 			if returning and exit then
-				local takeHand = V(0.672, 2.379 + 0.183 * admire, 1.165 - 0.117 * admire)
-				local carry = V(0.812, 1.947 + rise, 0.629)
+				local takeHand = V(0.672, 2.728 + 0.183 * admire, 1.165 - 0.117 * admire)
+				local carry = V(0.812, 2.296 + rise, 0.629)
 				hand = hand:Lerp(takeHand:Lerp(carry, ease((exit - 0.886) / 0.411)), accept)
 			end
 			otherHand = root * CF(hand)
 		else
-			local carry = V(-0.779, 1.937 + breath + rise, 0.639)
-			local front = V(-0.781 + 0.084 * check, 2.39 + breath + 0.109 * check, 1.033 + reach * 0.243)
+			local carry = V(-0.779, 2.286 + breath + rise, 0.639)
+			local front = V(-0.781 + 0.084 * check, 2.739 + breath + 0.109 * check, 1.033 + reach * 0.243)
 			hand = carry:Lerp(front, offer)
 			if exit then
 				hand =
@@ -405,6 +430,7 @@ function Cast:update(state, anchors)
 		if not rig or rig.ticket ~= job.id or rig.returning ~= returning or rig.exit then
 			release(rig)
 			rig = visitor(job, returning, if traveling then state.travel else 0)
+			rig.bug = job.bug
 			rig.model.Parent = self.folder
 			self.guest = rig
 		end

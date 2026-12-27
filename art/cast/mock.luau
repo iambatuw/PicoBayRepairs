@@ -57,7 +57,17 @@ function Instance.new(class)
 end
 function inst.__index(a,key)
  if key=='Parent' then return rawget(a,'_parent') end
+ for child in a.children do if child.Name==key then return child end end
  return inst[key]
+end
+function inst:ScaleTo(scale)
+ for child in self.children do
+  if child.class=="Part" then
+   child.Size=child.Size*scale
+   local f=child.CFrame
+   child.CFrame=CFrame.fromMatrix(f.Position*scale,f.x,f.y,f.z)
+  end
+ end
 end
 function inst.__newindex(a,key,b)
  if key=='Parent' then
@@ -88,11 +98,18 @@ function pre:Connect(callback)
  return sig
 end
 function game:GetService(service)
+ if service=="ReplicatedStorage" then return {Shared={Devices="../../src/shared/Devices"}} end
  assert(service=="RunService")
  return {PreRender=pre}
 end
 local task={defer=function(r,...) return r(...) end}
-local script={Parent={}}
+local script={Parent={Sculpt="Sculpt",NightMarket="NightMarket",Paper="Paper"}}
+local loadModule=require
+local function require(module)
+ if module=="Sculpt" then return nil end
+ if module=="NightMarket" or module=="Paper" then return {} end
+ return loadModule(module)
+end
 local function export(o,cf)
  cf=cf*o.CFrame
  if o.class=='Part' and o.Transparency<.99 then

@@ -24,6 +24,18 @@ For a quick tour of later levels, run `python tools/showcase.py` in a checkout a
 
 The bench is a simplified game. Use a suitable professional repair guide for real hardware.
 
+## Overhaul and the Black Market
+
+**[Open computer → Overhaul](docs/arrival.jpg)** brings in a soaked phone with shattered glass and a second fault. Run the three tests and mark both failed parts. Order them together, clean the contacts under the microscope and replace both parts before sealing the phone. The extra fault rotates between the battery, camera, speaker and port.
+
+| Two bad readings | A shattered panel |
+| --- | --- |
+| ![Two faults on the diagnostic meter](docs/dual-diagnosis.jpg) | ![Two impact points and damaged pixels](docs/overhaul.jpg) |
+
+[BayNet](docs/baynet.jpg) also has a **Black Market**. Spend earned workshop cash to buy Pinch Bit ($950), Lamp Moth ($1,650) or Ink Blink ($2,800). Choose **Open inbox → Install virus** after a customer repair. Each fictional virus adds an animated screen glitch and a different pickup line. You keep the purchase and can use one per eligible phone. Warranty jobs and ferry phones are excluded. The effects are drawn entirely inside the game.
+
+![Three pixel creatures on the Black Market](docs/black-market.jpg)
+
 ## From symptom to invoice
 
 | Find the fault | Choose a part |
@@ -159,7 +171,13 @@ Choose **Repair only** to skip the sale. Starting a fitting uses one item. Finis
 
 **Themes** lets you try two cosmetic mats for free in Studio. Robux checkout is disabled in this build. [Launch notes](docs/LAUNCH.md) cover the two optional passes.
 
-![The eight neighbors, Yui and Sora, and three bench buddies. Blender render of the in-game models with enlarged companions.](docs/neighbors.png)
+## Neighbors and harbor
+
+![Eight visitors in the Studio character review](docs/customers.jpg)
+
+The [harbor tree](docs/coastal-tree.jpg) uses bent branches and layered leaf sprays. Blender supplies the face, cloth, leaves and bark. [The generator](art/sculpt.py) writes the mesh data already included in the game. Blender is optional for playing. Studio uses a shared mesh for each shape. If editable meshes are unavailable, the game keeps the built-in models.
+
+[Earlier character lineup with both employees and the three buddies](docs/neighbors.png)
 
 ## Controls
 
@@ -185,7 +203,7 @@ The build runs Rojo, places the home and harbor in `Workspace.BayPreview` and fr
 
 The check script compiles and analyzes all Luau files, runs the test suites and compares the scripts inside the standalone place with their sources. It also checks the workshop models and imported module names.
 
-For the geometry test, run [studio_bench.luau](tools/studio_bench.luau) in the Studio command bar in Edit mode. It exercises all 288 combinations of phone and repair, album previews, mid-repair mat changes and the final diagnostics. All test parts live in a detached folder.
+For the geometry test, run [studio_bench.luau](tools/studio_bench.luau) in the Studio command bar in Edit mode. It exercises all 288 standard phone and repair combinations plus a full overhaul on each model, album previews, mid-repair mat changes and the final diagnostics. All test parts live in a detached folder.
 
 | Path | Responsibility |
 | --- | --- |

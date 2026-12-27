@@ -32,11 +32,11 @@ local tests = {
 	button = "Check the side button",
 }
 
-function Repairs.plan(fault, device)
+function Repairs.plan(fault, device, shattered)
 	assert(parts[fault] and tests[fault], "Unknown fault")
 	local rear = device and device.rear
 	local screws = ids("s", if device then device.fasteners else 3)
-	local disconnectDisplay = not rear or fault == "display" or fault == "frame"
+	local disconnectDisplay = shattered or not rear or fault == "display" or fault == "frame"
 	local steps = {}
 	local function add(kind, part, targets, tool, title, hint, seconds)
 		table.insert(steps, {
@@ -132,7 +132,7 @@ function Repairs.plan(fault, device)
 			"Tap the display connector to free the screen."
 		)
 	end
-	if fault == "display" then
+	local function replacePanel()
 		if rear then
 			add(
 				"remove",
@@ -145,6 +145,9 @@ function Repairs.plan(fault, device)
 			)
 		end
 		install("display")
+	end
+	if fault == "display" then
+		replacePanel()
 	elseif fault == "frame" then
 		remove("camera")
 		remove("board")
@@ -197,6 +200,9 @@ function Repairs.plan(fault, device)
 				"Hold a pad. Release inside the green band."
 			)
 		end
+	end
+	if shattered then
+		replacePanel()
 	end
 	if disconnectDisplay then
 		add(
@@ -256,7 +262,16 @@ function Repairs.plan(fault, device)
 			else "Hold the press point to seat the screen.",
 		if rear then 0.95 else 0.6
 	)
-	add("test", fault, ids("t", 3), "Diagnostics", tests[fault], "Tap all three test points on the screen.")
+	add(
+		"test",
+		fault,
+		ids("t", 3),
+		"Diagnostics",
+		if shattered then "Test both repairs" else tests[fault],
+		if shattered
+			then "Check the screen, replacement part and cleaned contacts."
+			else "Tap all three test points on the screen."
+	)
 	return steps
 end
 

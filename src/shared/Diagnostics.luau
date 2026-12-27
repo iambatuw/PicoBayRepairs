@@ -81,6 +81,17 @@ function Diagnostics.init(job)
 	job.symptom = (if job.warranty then "It happened again! " elseif job.wet then "It got wet. " else "")
 		.. test.symptom
 	job.probes = table.clone(test.others)
+	if job.shattered then
+		local symptoms = {
+			battery = "It dies in minutes.",
+			camera = "Photos look foggy.",
+			speaker = "I can't hear calls.",
+			port = "It won't charge.",
+		}
+		job.symptom = "It fell in the bay. The glass is in pieces. " .. symptoms[job.fault]
+		job.probes = if job.id % 2 == 0 then { "display", "frame" } else { "frame", "display" }
+		job.found = {}
+	end
 	table.insert(job.probes, job.id % 3 + 1, job.fault)
 	job.readings = {}
 end
@@ -90,7 +101,9 @@ function Diagnostics.act(job, verb, key)
 	end
 	if verb == "measure" and not job.readings[key] then
 		local test = Diagnostics.tests[key]
-		job.readings[key] = if key == job.fault then test.bad else test.normal
+		job.readings[key] = if key == job.fault or (job.shattered and key == "display")
+			then test.bad
+			else test.normal
 		job.lastProbe = key
 		return true, "measure"
 	end
@@ -101,6 +114,16 @@ function Diagnostics.act(job, verb, key)
 		if not job.readings[id] then
 			return false
 		end
+	end
+	if job.shattered then
+		if key ~= job.fault and key ~= "display" then
+			return true, "incorrect"
+		end
+		if job.found[key] then
+			return false
+		end
+		job.found[key] = true
+		return true, if job.found.display and job.found[job.fault] then "diagnose" else "found"
 	end
 	return true, if key == job.fault then "diagnose" else "incorrect"
 end

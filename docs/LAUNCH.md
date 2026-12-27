@@ -2,6 +2,10 @@
 
 Open [PicoBayRepairs.rbxlx](../PicoBayRepairs.rbxlx) in Roblox Studio and press **Play**. Each new session starts at home with an empty wallet. The public GitHub repository contains a local place file. This build has no live checkout.
 
+## Blender models
+
+Play in Studio to inspect the sculpted faces, fabric, bark and foliage. Edit mode uses the original Roblox primitives for the set preview. The procedural geometry is bundled with the place. For a published experience, review Roblox's [EditableMesh requirements](https://create.roblox.com/docs/reference/engine/classes/EditableMesh) before opting into mesh access. With access disabled or a full mesh budget, the simpler models remain visible. No experience settings were changed for this build.
+
 ## Optional cosmetic passes
 
 | Pass | Icon for Creator Dashboard | Player gets |
@@ -27,7 +31,9 @@ The server confirms ownership through Roblox before equipping a paid style. Keep
 5. Confirm that home repairs and ferry resales never offer or pay for accessories.
 6. On BayNet, choose Water damage. Try an incorrect diagnosis, compare all three readings and retry. Order a refurbished part. Clean three contacts under the microscope, inspect C and finish the job. Expect $35 cleaning and $10 parts margin.
 7. Choose Salvage. Buy a $35 crate, fit three working parts and boot the phone before selling it for $92.
-8. Hire Sora and assign a job in the lab. Start another repair. Check the timer and collect the two payments separately. Run Intake.spec.luau for a guaranteed return under warranty.
+8. Choose Overhaul. Identify both faults, order two parts and perform only one opening and reseal. Both stamps should advance and the delivery counter should advance once.
+9. In the Studio showcase, buy one Black Market item. Complete a customer job, choose Install virus in the pickup draft and check the handset at payment. Duplicate purchases and repeated installation on the same phone should be blocked.
+10. Hire Sora and assign a job in the lab. Start another repair. Check the timer and collect the two payments separately. Run Intake.spec.luau for a guaranteed return under warranty.
 
 | Accessory | Order cost | Customer price |
 | --- | ---: | ---: |

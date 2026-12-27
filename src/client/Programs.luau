@@ -203,7 +203,7 @@ function Programs.report(ui)
 	a.fit(
 		a.label(
 			p,
-			Catalog.faults[job.fault].title .. "  /  " .. part .. " parts",
+			Catalog.faultTitle(job) .. "  /  " .. part .. " parts",
 			x,
 			y + 50,
 			room,
@@ -215,7 +215,7 @@ function Programs.report(ui)
 	)
 	a.dash(p, 19, top, w - 38)
 	local row = (h - top - 79) / 3
-	for i, check in Catalog.checklist[job.fault] do
+	for i, check in Catalog.checks(job) do
 		local dy = top + (i - 1) * row + 6
 		local line = a.frame(p, "Check" .. i, 19, dy, w - 38, row - 4, c.mint, 10)
 		a.icon(line, "check", 12, (row - 26) / 2, 22, c.teal)

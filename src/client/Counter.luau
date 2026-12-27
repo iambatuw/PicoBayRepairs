@@ -3,6 +3,7 @@ local Paper = require(script.Parent.Paper)
 local Cast = require(script.Parent.Cast)
 local PhoneStand = require(script.Parent.PhoneStand)
 local Rooms = require(script.Parent.Rooms)
+local NightMarket = require(script.Parent.NightMarket)
 local c, f = Paper.c, Paper.f
 local Counter = {}
 
@@ -310,16 +311,26 @@ function Counter.meet(ui)
 	)
 	local line = if low then 120 else 152
 	a.dash(sheet, left, line, width - left * 2)
-	local tag = a.view(sheet, "Device", left - 5, line + 7, 44, 56)
-	tag:SetAttribute("Still", a.still == true)
-	PhoneStand.mount(tag, data.job)
+	if data.job.bug then
+		local screen = a.frame(sheet, "Glitch", left, line + 6, 180, 320, c.dark, 8)
+		local scale = Instance.new("UIScale")
+		scale.Scale = 0.18
+		scale.Parent = screen
+		NightMarket.screen(a, screen, data.job.bug, a.still)
+	else
+		local tag = a.view(sheet, "Device", left - 5, line + 7, 44, 56)
+		tag:SetAttribute("Still", a.still == true)
+		PhoneStand.mount(tag, data.job)
+	end
 	a.fit(
 		a.label(
 			sheet,
-			if pick and data.job.fitted
-				then Catalog.accessories[data.job.request].name .. " fitted"
+			if data.job.bug
+				then Catalog.night.items[data.job.bug].name .. " active"
+				elseif pick and data.job.fitted then Catalog.accessories[data.job.request].name .. " fitted"
 				elseif pick then "Ready to collect"
 				elseif data.job.warranty then "Warranty return"
+				elseif data.job.shattered then "Full overhaul"
 				elseif data.job.wet then "Water damage"
 				elseif data.job.probes then "Run diagnostics"
 				else item.title,
@@ -376,13 +387,27 @@ local function computerFrame(ui, title)
 	a.icon(p, "bay", 11, 6, 44)
 	a.label(p, "BayNet", 63, 1, 105, 53, f.display, 25, c.paper)
 	local listings = ui.state.phase == "idle"
-	if w >= (if listings then 510 else 410) then
+	if not listings and w >= 410 then
 		a.frame(p, "Divider", 169, 16, 2, 24, c.aqua)
 		a.fit(a.label(p, title, 187, 2, w - (if listings then 420 else 262), 52, f.bold, 18, c.mint))
 	end
 	local side = a:touchSize(44)
 	if listings then
-		local width = if w < 395 then 74 else 148
+		local width = if w < 460 then 74 else 148
+		local left = if w < 510 then 118 else 179
+		a:button(
+			p,
+			"NightMarket",
+			if w < 510 then "Market" else "Black Market",
+			left,
+			6,
+			w - side - width - 30 - left,
+			44,
+			function()
+				ui:go("night")
+			end,
+			{ fill = c.dark, color = c.aqua, border = false, size = 18 }
+		)
 		a:button(
 			p,
 			"Programs",
@@ -425,7 +450,7 @@ function Counter.computer(ui)
 		a.fit(
 			a.label(
 				panel,
-				p.job.model .. "  /  " .. Catalog.faults[p.job.fault].title,
+				p.job.model .. "  /  " .. Catalog.faultTitle(p.job),
 				left,
 				if short then 98 else 108,
 				w - left - pad,
@@ -478,9 +503,56 @@ function Counter.computer(ui)
 			nil,
 			true
 		)
-		a:button(panel, "Send", "Send pickup message", pad, h - 72, w - 2 * pad, 52, function()
-			ui:send("ready")
-		end, { icon = "mail", primary = true })
+		local sendWidth = w - 2 * pad
+		if not p.job.warranty and next(p.nightBugs) then
+			local bugWidth = if small then 106 else 182
+			sendWidth -= bugWidth + 10
+			local bx = pad + sendWidth + 10
+			if p.job.bug then
+				local strip = a.frame(panel, "ActiveBug", bx, h - 72, bugWidth, 52, c.dark, 12)
+				NightMarket.art(a, strip, p.job.bug, 4, 5, 42)
+				a.fit(
+					a.center(
+						strip,
+						if small then "On" else Catalog.night.items[p.job.bug].name,
+						45,
+						0,
+						bugWidth - 51,
+						52,
+						f.title,
+						18,
+						c.aqua
+					)
+				)
+			else
+				a:button(
+					panel,
+					"AddBug",
+					if small then "Virus" else "Install virus",
+					bx,
+					h - 72,
+					bugWidth,
+					52,
+					function()
+						ui:go("night")
+					end,
+					{ fill = c.dark, color = c.aqua, size = 19 }
+				)
+			end
+		end
+		a:button(
+			panel,
+			"Send",
+			if small then "Send message" else "Send pickup message",
+			pad,
+			h - 72,
+			sendWidth,
+			52,
+			function()
+				ui:send("ready")
+			end,
+			{ icon = "mail", primary = true }
+		)
 	else
 		local x = pad
 		local unlocked = not p.warranty and p.jobs >= #Catalog.order
@@ -506,10 +578,7 @@ function Counter.computer(ui)
 				.. "'s "
 				.. p.warranty.model
 				.. " failed again. Fit a free original replacement. There is no second payment."
-			elseif
-				Catalog.atShop(p)
-			then "Bring your phone to our shop on the pier. We'll message you when it's ready."
-			else "Cracked screen or a dead battery? Drop your phone at my place. I'll message you when it's ready."
+			else "Post a regular job or take a water repair. An overhaul adds a shattered screen and a second fault to a wet phone."
 		a.label(
 			panel,
 			copy,
@@ -578,24 +647,47 @@ function Counter.computer(ui)
 				)
 			)
 		end
-		local half = math.floor((inner - 12) / 2)
+		local third = math.floor((inner - 20) / 3)
 		if not p.warranty then
-			a:button(panel, "Water", "Water damage", x + half + 12, h - 72, inner - half - 12, 52, function()
-				ui:send("post", "water")
-			end, { fill = c.sky, size = 19 })
+			a:button(
+				panel,
+				"Water",
+				if small then "Water" else "Water damage",
+				x + third + 10,
+				h - 72,
+				third,
+				52,
+				function()
+					ui:send("post", "water")
+				end,
+				{ fill = c.sky, size = 19 }
+			)
+			a:button(
+				panel,
+				"Overhaul",
+				"Overhaul",
+				x + third * 2 + 20,
+				h - 72,
+				inner - third * 2 - 20,
+				52,
+				function()
+					ui:send("post", "overhaul")
+				end,
+				{ fill = c.mint, size = 19 }
+			)
 		end
 		a:button(
 			panel,
 			"Post",
-			if p.warranty then "Invite back" else "Post listing",
+			if p.warranty then "Invite back" elseif small then "Post" else "Post listing",
 			x,
 			h - 72,
-			if p.warranty then inner else half,
+			if p.warranty then inner else third,
 			52,
 			function()
 				ui:send("post", Catalog.order[ui.focus])
 			end,
-			{ arrow = true, primary = true }
+			{ arrow = not small, primary = true, size = 19 }
 		)
 	end
 end
@@ -636,12 +728,15 @@ function Counter.receipt(ui)
 	a.dash(sheet, 21, y, w - 42)
 	local line = if short then 23 else 33
 	local rows = {
-		{ if p.job.resale then "Buyer offer" else Catalog.faults[p.job.fault].title, r.base },
+		{ if p.job.resale then "Buyer offer" else Catalog.faultTitle(p.job), r.base },
 		{ "Care bonus", r.bonus },
 	}
 	if (r.allowance or 0) > 0 then
 		table.insert(rows, { "Parts allowance", r.allowance })
-		table.insert(rows, { Catalog.diagnostics.stock[p.job.grade].name .. " part", -r.cost })
+		table.insert(rows, {
+			Catalog.diagnostics.stock[p.job.grade].name .. (if p.job.shattered then " parts" else " part"),
+			-r.cost,
+		})
 	end
 	if (r.cleaning or 0) > 0 then
 		table.insert(rows, { "Board cleaning", r.cleaning })

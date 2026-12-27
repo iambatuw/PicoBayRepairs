@@ -19,10 +19,10 @@ local function ensemble()
 		local pose=poses[i]
 		local root=CF()
 		local sway,lean,roll,gaze=pose[1],pose[2],pose[3],pose[4]
-		local pelvis=CF(sway,1.535,0)
+		local pelvis=CF(sway,if i<=8 then 1.88 else 1.535,0)
 		local torso=pelvis*CF(0,.732,0)*rotate(.062,-.031,lean)
 		rig.body:PivotTo(torso)
-		local head=torso*CF(0,1.614,.024)*rotate(-.207,gaze,roll)
+		local head=torso*CF(0,if i<=8 then 1.535 else 1.614,.024)*rotate(-.073,gaze,roll)
 		rig.head:PivotTo(head)
 		for s=-1,1,2 do
 			local hip=pelvis*V(.327*s,0,0)
@@ -37,7 +37,7 @@ local function ensemble()
 				leg(rig,root,s,hip,0,0,2.7)
 			end
 			local shoulder=torso*V(s*.65,.374,0)
-			local target=pose[if s==-1 then 5 else 6]
+			local target=pose[if s==-1 then 5 else 6]+V(0,if i<=8 then .345 else 0,0)
 			arm(rig,root,s,shoulder,target,if target.Y>3 then 1 else 0)
 		end
 		if i==1 then

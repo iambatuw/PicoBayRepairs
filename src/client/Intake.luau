@@ -56,7 +56,7 @@ end
 
 local function diagnose(ui, p, j)
 	local a = ui.kit
-	a.label(p, "Find the fault", 24, 13, 410, 46, f.display, 33)
+	a.label(p, if j.shattered then "Find both faults" else "Find the fault", 24, 13, 410, 46, f.display, 33)
 	a.fit(a.right(p, Catalog.devices.identify(j).title, 373, 17, 302, 42, f.title, 19, c.teal))
 	local note = a.frame(p, "Symptom", 24, 70, 652, 53, c.mint, 13)
 	a.fit(
@@ -98,7 +98,9 @@ local function diagnose(ui, p, j)
 			16,
 			c.deep
 		)
-		if ready then
+		if j.found and j.found[id] then
+			a.center(row, "Confirmed", 231, 18, 164, 52, f.title, 19, c.teal)
+		elseif ready then
 			a:button(row, "Choose" .. i, Catalog.faults[id].part, 231, 18, 164, 52, function()
 				ui:send("diagnose", id)
 			end, { size = 19 })
@@ -112,8 +114,11 @@ local function diagnose(ui, p, j)
 	end
 	a.center(
 		p,
-		if ready
-			then "Select the part whose reading differs from its target."
+		if j.shattered
+			then (if ready
+				then "Select both parts with readings outside their targets."
+				else "Run all three tests to find the two faulty parts.")
+			elseif ready then "Select the part whose reading differs from its target."
 			else "Run all three tests, then choose the faulty part.",
 		20,
 		444,
@@ -131,11 +136,16 @@ local function supply(ui, p, j)
 	local v = a.view(p, "Handset", 16, 13, 88, 105, c.mint)
 	v:SetAttribute("Still", a.still == true)
 	PhoneStand.mount(v, j)
-	a.fit(a.label(p, "Order a part", 121, 15, 535, 47, f.display, 33))
+	a.fit(
+		a.label(p, if j.shattered then "Order both parts" else "Order a part", 121, 15, 535, 47, f.display, 33)
+	)
 	a.fit(
 		a.label(
 			p,
-			Catalog.devices.identify(j).title .. "   /   " .. Catalog.faults[j.fault].part,
+			Catalog.devices.identify(j).title
+				.. "   /   "
+				.. (if j.shattered then "Display + " else "")
+				.. Catalog.faults[j.fault].part,
 			121,
 			66,
 			535,

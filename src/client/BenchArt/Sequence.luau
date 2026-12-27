@@ -190,14 +190,14 @@ end
 
 function Sequence:glass(kind, done, progress, passed)
 	local p = self.phone
-	local fresh = done["install/" .. self.job.fault] or passed
+	local fresh = done[if p.old then "install/display" else "install/" .. self.job.fault] or passed
 	local open = done["lift/glass"] and not done["close/glass"]
 	local loose = done["unplug/display"] and not done["plug/display"]
 	if kind == "lift" then
 		self:swing(opening * amount(progress, "glass"))
 	elseif kind == "close" then
 		self:swing(opening * (1 - amount(progress, "glass")))
-	elseif loose and kind == "install" and self.job.fault == "display" then
+	elseif loose and kind == "install" and self.active.part == "display" then
 		local f = amount(progress, "display")
 		self.hingeGoal = nil
 		local tray = cf(self.origin) * Mat.display

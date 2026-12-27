@@ -5,12 +5,12 @@ from random import Random
 from kit import Group, MAT, O
 from props import (
     ALU, BEECH, BLUE, CREAM, FOAM, HONEY, ICE, INK, JADE, LEAF, LIME, MELON, MILK, MINT,
-    OAK, PINK, POPPY, RUSSET, STEEL, SUN, TANGERINE, TEAL, VIOLET, WALNUT, plant,
+    OAK, PINK, POPPY, STEEL, SUN, TANGERINE, TEAL, VIOLET, WALNUT, plant,
 )
 
 
 # Native surfaces keep the dioramas self-contained when they are cloned.
-MAT.update(ice=1536, foil=1072, sand=1296, grass=1280, leaves=1284, slate=800)
+MAT.update(ice=1536, foil=1072, sand=1296, grass=1280, slate=800)
 
 
 def swell(h, x, y, z, yaw, scale):
@@ -165,37 +165,60 @@ def lighthouse(h):
 def tree(parent, pos, s, seed=2):
     rng = Random(seed + 1032)
     g = parent.sub("Coastal pine", pos, (0, rng.uniform(-33, 33), 0))
-    # Each fork bends downwind. Keep daylight between the lowest branches.
-    trunk = (s*.19, s*2.13, 0)
-    leader = (-s*.23, s*4.19, s*.13)
-    top = (s*.52, s*rng.uniform(5.85, 6.62), -s*.19)
-    g.rod("Bark", (0, -.09*s, 0), trunk, .35*s, WALNUT, mat="wood")
-    g.rod("Bark", trunk, leader, .267*s, "84513B", mat="wood")
-    g.rod("Leader", leader, top, .18*s, RUSSET, mat="wood")
+    # A tapered, wind-bent stem. Each branch starts on the same joint
+    # as the next section of trunk, including when the tree is scaled down.
+    def point(x, y, z):
+        return (s*x, s*y, s*z)
+
+    lean = rng.uniform(.82, 1.18)
+    joints = (
+        point(0, -.14, 0),
+        point(-.26*lean, 1.36, .09),
+        point(.08*lean, 2.16, .04),
+        point(.51*lean, 3.04, -.16),
+        point(.38*lean, 4.01, -.21),
+        point(1.01*lean, rng.uniform(5.32, 5.85), -.26),
+    )
+    for a, b, radius, tint in zip(joints, joints[1:], (.34, .29, .235, .18, .13),
+                                  ("895139", "93573B", "995D40", "A36742", "A76C44")):
+        # Seat the end of each cylinder inside the elbow to hide the seam.
+        end = tuple(v + .075*(v-u) for u, v in zip(a, b))
+        g.rod("Bark", a, end, s*radius, tint, mat="wood")
+
+    # Smooth, overlapping sprays read in both the window and the map.
+    # Value comes from the painted layers, without a second leaf texture.
     palette = (
-        ("126C5E", "20895E", "35AB61", "67C647", "A6D654"),
-        ("12685C", "17816A", "1FA777", "40BD77", "83D76A"),
-        ("217649", "39984D", "64B744", "8ACC42", "B6DF58"),
-    )[seed%3]
-    for i in range(5):
-        y = s*(1.97+i*.51)
-        x = trunk[0] - .10*i*s
-        b = g.sub("Bough", (x, y, 0), (0, 138*i+seed*31, 0))
-        span = s*rng.uniform(1.53, 2.32)
-        fork = (span*.61, s*.68, 0)
-        end = (span, s*rng.uniform(1.28, 1.82), 0)
-        b.rod("Branch", O, fork, .157*s, "784531", mat="wood")
-        b.rod("Fork", fork, end, .107*s, RUSSET, mat="wood")
-        b.rod("Twig", fork, (span*.8, end[1], s*.81), .082*s, RUSSET, mat="wood")
+        ("31916B", "41AA65", "65BB58", "87CC52", "ACD969"),
+        ("268E76", "33A87E", "4EBB7D", "6CCD77", "96D973"),
+        ("498F58", "5BA950", "78BD50", "94CC53", "B0D96A"),
+    )[seed % 3]
+    for i, (angle, reach) in enumerate(((12, 2.05), (178, 2.24), (274, 1.64),
+                                        (83, 1.72), (159, 1.38))):
+        # On the last fork the upwind branch splits halfway along the leader.
+        start = joints[i+1] if i < 4 else tuple((u+v)/2 for u, v in zip(*joints[-2:]))
+        b = g.sub("Bough", start, (0, angle+rng.uniform(-14, 14), 0))
+        span = reach*rng.uniform(.91, 1.08)
+        rise = rng.uniform(.98, 1.35)
+        fork = point(span*.56, rise*.34, -.1)
+        b.rod("Branch", O, fork, s*(.16-.015*i), "995D40", mat="wood")
+        b.rod("Fork", fork, point(span, rise, -.28), .098*s, "AC6D43", mat="wood")
+        b.rod("Twig", fork, point(span*.64, rise+.34, .67), .076*s, "AC6D43", mat="wood")
         k = i//2
-        b.ball("Needle bed", end, (3.04*s, 1.56*s, 2.64*s), palette[k], (7, 13, 9))
-        b.ball("Spray", (span*.78, end[1]+.58*s, .73*s), (2.17*s, 1.45*s, 1.77*s), palette[k+1], mat="leaves")
-        b.ball("Spray", (span, end[1]+.65*s, -.57*s), (1.96*s, 1.22*s, 1.68*s), palette[k+1], (6, 14, 8))
-        b.ball("New growth", (span+.63*s, end[1]+.83*s, .31*s),
-               (1.89*s, 1.21*s, 1.57*s), palette[k+2], (-9, 22, 13))
-    g.ball("Crown", top, (4.14*s, 2.57*s, 3.6*s), palette[2], (0, 19, 11))
-    for i, (x, y, z, d) in enumerate(((-.68, .35, .44, 2.35), (.76, .62, -.49, 2.5), (1.08, .85, .56, 1.67))):
-        g.ball("Sunlit tips", (top[0]+x*s, top[1]+y*s, top[2]+z*s), (d*s, d*.72*s, d*.9*s), palette[3+i//2], (0, 10, i*8), mat="leaves" if i==0 else "paint")
+        b.ball("Needle bed", point(span*.81, rise, 0), point(2.88, 1.39, 2.42),
+               palette[k], (4, 16, 12))
+        b.ball("Spray", point(span*.57, rise+.48, .6), point(2.04, 1.67, 1.84),
+               palette[k+1], (7, -8, -14), shadow=False)
+        b.ball("Spray", point(span, rise+.43, -.56), point(2.27, 1.49, 1.91),
+               palette[k+1], (6, 14, 19), shadow=False)
+        b.ball("New growth", point(span+.47, rise+.72, .23), point(1.71, 1.24, 1.51),
+               palette[k+2], (-12, 22, 26), shadow=False)
+
+    x, y, z = joints[-1]
+    g.ball("Crown", (x, y, z), point(3.46, 2.42, 3.23), palette[2], (0, 19, 17))
+    g.ball("Sunlit tips", (x-.51*s, y+.54*s, z+.45*s), point(2.29, 1.85, 2.22),
+           palette[3], (0, 10, -18), shadow=False)
+    g.ball("Sunlit tips", (x+.74*s, y+.8*s, z-.14*s), point(2.36, 1.68, 2.13),
+           palette[4], (12, -12, 19), shadow=False)
 
 
 def village(h):
@@ -238,8 +261,17 @@ def village(h):
             house.box("Tile roof", (0, k+.838, 2.51*side), (13.42, .511, 5.73), c, (side*21, 0, 0))
             house.box("Shutters", (side*3.182, k-3.371, 4.516), (3.869, 3.784, .452), TEAL)
             house.box("Glass", (side*3.182, k-3.371, 4.745), (3.332, 3.215, .119), BLUE)
-    tree(h, (15.213, .081, -19.114), 1.418, 1)
-    tree(h, (-16.896, .021, -18.8), 1.292, 0)
+    for pos, size, seed in (((15.213,.081,-19.114),1.418,1),((-16.896,.021,-18.8),1.292,0)):
+        tree(h,pos,size,seed)
+        bed=h.sub("Seafront planter",pos)
+        bed.disk("Limestone rim", (0,.035,0),1.57,.35,"EFC890")
+        bed.disk("Topsoil", (0,.218,0),1.43,.064,"784B37")
+        for i in range(8):
+            plant=bed.sub("Ground cover",O,(0,45*i,0))
+            plant.ball("Wild thyme",(.97,.31,0),(.91,.35,.82),("4A9854","7DBB59","60AD50")[i%3])
+            plant.ball("Blade",(1.03,.52,.1),(.23,.68,.36),"9CCF55",(0,0,-39))
+            if i%2==0:
+                plant.ball("Beach rose",(.82,.526,-.18),(.25,.216,.24),"FFB454")
 
 
 def harbor():

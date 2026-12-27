@@ -110,7 +110,7 @@ function Rear.update(scene, kind, done, progress, passed)
 		local right = seat + v(-5.31, 0.37, 0)
 		scene:move(p.screen, travel(seat, right, slide, -1.07, 0.09), 0.09)
 		local showOld = new or (replacing and slide < 0.94)
-		local bin = base * cf(5.31, -0.605, 0) * rot(0, 0, pi)
+		local bin = base * cf(if p.reject then 10.18 else 5.31, -0.605, 0) * rot(0, 0, pi)
 		scene:move(p.old, if showOld then bin else bin + v(0, -6, 0), 0.13)
 		new = new or (replacing and slide < 0.94)
 	end

@@ -2,6 +2,7 @@
 -- Only visible, moving set pieces receive local transforms at runtime.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+local Sculpt = require(script.Parent.Sculpt)
 
 local Bay = {}
 Bay.__index = Bay
@@ -59,6 +60,7 @@ function Bay.new(parent)
 	self.time, self.nextTick = 0, 0
 	self.additions = {}
 	local harbor = clone("Harbor", self.model)
+	Sculpt.trees(harbor)
 	for _, part in harbor:GetChildren() do
 		if
 			part.Name == "Trawler"

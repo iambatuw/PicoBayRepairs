@@ -2,6 +2,7 @@ local Devices = require(game:GetService("ReplicatedStorage").Shared.Devices)
 -- A box of jointed toys. Coordinates are local to each pivot, with +Z facing the viewer.
 -- SpecialMesh ellipsoids keep the squash and taper intact in both Workspace and ViewportFrames.
 local Art = {}
+local Sculpt = if script then require(script.Parent.Sculpt) else nil
 
 local V, CF = Vector3.new, CFrame.new
 local function tilt(x, y, z)
@@ -70,6 +71,54 @@ local function surface(radius, x, y, raise)
 end
 
 local function eye(rig, parent, cf, size)
+	if type(rig.id) == "number" and size > 0.25 then
+		local white = piece(parent, "Sclera", "FFF1DC", cf, size * 1.01, size * 0.84, size * 0.41, "oval")
+		local rim = piece(
+			parent,
+			"Iris",
+			if rig.id % 3 == 0 then "305C5E" else "754633",
+			cf * CF(0, 0.014 * size, 0.126 * size),
+			size * 0.65,
+			size * 0.77,
+			size * 0.32,
+			"oval"
+		)
+		local pupil = piece(
+			parent,
+			"Pupil",
+			"241B2A",
+			cf * CF(0, 0.043 * size, 0.226 * size),
+			size * 0.47,
+			size * 0.59,
+			size * 0.204,
+			"oval"
+		)
+		local glint = piece(
+			parent,
+			"Catchlight",
+			paper,
+			cf * CF(-0.115 * size, 0.155 * size, 0.325 * size),
+			size * 0.167,
+			size * 0.164,
+			size * 0.071,
+			"oval"
+		)
+		local lid = piece(
+			parent,
+			"Lash",
+			ink,
+			cf * CF(0, 0.31 * size, 0.122 * size),
+			size * 0.84,
+			size * 0.108,
+			size * 0.132,
+			"oval"
+		)
+		table.insert(
+			rig.eyes,
+			{ mesh = pupil:FindFirstChildOfClass("SpecialMesh"), glint = glint, hidden = { white, rim, lid } }
+		)
+		return
+	end
 	local pupil = piece(parent, "Ink", ink, cf, size * 0.75, size, size * 0.39, "oval")
 	local glint = piece(
 		parent,
@@ -103,17 +152,17 @@ end
 
 local function spectacles(head, color)
 	for s = -1, 1, 2 do
-		local base = CF(s * 0.395, -0.074, 0.949) * tilt(4, s * 16, 0)
-		local point = base * V(0.33, 0, 0)
-		for i = 1, 12 do
-			local angle = i * math.pi / 6
-			local nextPoint = base * V(math.cos(angle) * 0.33, math.sin(angle) * 0.29, 0)
+		local base = CF(s * 0.385, -0.064, 0.924) * tilt(4, s * 16, 0)
+		local point = base * V(0.311, 0, 0)
+		for i = 1, 16 do
+			local angle = i * math.pi / 8
+			local nextPoint = base * V(math.cos(angle) * 0.311, math.sin(angle) * 0.269, 0)
 			bar(head, "Frame", color, point, nextPoint, 0.044)
 			point = nextPoint
 		end
-		bar(head, "Hinge", color, base * V(s * 0.33, 0, 0), V(s * 0.98, 0, 0.1), 0.044)
+		bar(head, "Hinge", color, base * V(s * 0.311, 0, 0), V(s * 0.98, 0, 0.1), 0.044)
 	end
-	oval(head, "Bridge", color, 0, -0.048, 1.045, 0.195, 0.047, 0.056)
+	oval(head, "Bridge", color, 0, -0.057, 1.009, 0.219, 0.052, 0.063)
 end
 
 -- Palette and cut identify the neighbors even at the scale of a small contact portrait.
@@ -404,88 +453,97 @@ local function hat(head, id)
 	end
 end
 
+-- Nose and inner ear, then cheek rouge. Key these by the skin paint so
+-- a change of costume or haircut never changes a neighbor's complexion.
+local complexion = {
+	FFBC88 = { "EF966D", "F78A78" },
+	C97749 = { "D8835C", "E6765E" },
+	F2A877 = { "E88A62", "EF806B" },
+	AA5B3C = { "C57150", "D96956" },
+	["935439"] = { "B7674B", "CD695A" },
+	FFCC99 = { "F4A37A", "FF927F" },
+	D88758 = { "E28B60", "EA7961" },
+	EBA173 = { "E68960", "F57E6B" },
+	DB895C = { "E78A66", "F37F68" },
+	F5AE79 = { "EE8E66", "F3846E" },
+}
+
+local function mouth(head, radius, id, worried)
+	local outgoing = id == 2 or id == 4 or id == 8 or id == 9
+	if worried and outgoing then
+		piece(head, "Gasp", "502330", surface(radius, 0, -0.343, 0.002), 0.145, 0.137, 0.083, "oval")
+		return
+	end
+	-- Follow the chin in depth as well as height. Ken needs space between
+	-- the lower edge of his whiskers and the tip of his beard.
+	local width = if worried then 0.112 elseif outgoing then 0.177 else 0.146
+	local y = if id == 7 then -0.449 elseif worried then -0.328 else -0.377
+	local curve = if worried then -0.036 elseif id == 7 then 0.043 else 0.075
+	local name = if worried then "Concern" else "Smile"
+	local last
+	for i = -3, 3 do
+		local u = i / 3
+		local p = surface(radius, u * width, y + curve * u * u, 0.006).Position
+		if last then
+			bar(head, name, "461F31", last, p, 0.049)
+		end
+		if math.abs(i) == 3 then
+			piece(head, "Corner", "461F31", CF(p), 0.052, 0.052, 0.052, "oval")
+		end
+		last = p
+	end
+end
+
 local function makeHead(rig, id, look, worried)
 	local head = group(rig.model, "Head")
 	rig.head = head
 	local skin, dark, mid = look[2], look[3], look[4]
+	local tone = complexion[skin]
+	local glasses = id == 3 or id == 10
 	local radius = V(1.02, 0.958, 0.9)
 	oval(head, "Face", skin, 0, 0, 0, 2 * radius.X, 2 * radius.Y, 2 * radius.Z)
+	if Sculpt then
+		Sculpt.face(head)
+	end
 	hair(head, id, dark, mid)
 	hat(head, id)
 	for s = -1, 1, 2 do
 		oval(head, "Ear", skin, s * 0.98, -0.109, 0.036, 0.355, 0.472, 0.364)
 		if id ~= 1 and id ~= 6 and id ~= 8 then
-			oval(head, "Inner ear", "C06A54", s * 1.038, -0.122, 0.194, 0.126, 0.195, 0.059, tilt(0, s * 10, 0))
+			oval(head, "Inner ear", tone[1], s * 1.038, -0.122, 0.188, 0.132, 0.201, 0.087, tilt(0, s * 18, 0))
 		end
 		if id == 4 or id == 9 then
 			oval(head, "Earring", gold, s * 1.044, -0.329, 0.171, 0.152, 0.176, 0.129)
 		end
-		local size = if id == 7 then 0.238 elseif id == 3 then 0.28 else 0.321
-		eye(rig, head, surface(radius, s * 0.391, -0.069, 0.026), size)
-		local browY = if id == 3 or id == 10 then 0.293 else 0.212
+		local size = if id == 7 then 0.279 elseif glasses then 0.304 else 0.337
+		eye(rig, head, surface(radius, s * 0.369, -0.05, 0.008), size)
+		local browY = if glasses then 0.279 else 0.211
 		piece(
 			head,
 			"Brow",
 			dark,
-			surface(radius, s * 0.404, browY + (if worried then 0.019 * s else 0), 0.02)
-				* tilt(0, 0, s * (if worried then -23 else 4)),
-			0.252,
-			0.066,
-			0.077,
+			surface(radius, s * 0.375, browY, 0.002) * tilt(0, 0, s * (if worried then -16 else -5)),
+			0.227,
+			0.072,
+			0.084,
 			"oval"
 		)
+		-- Sink the center just beneath the skin. The outer edge cuts into
+		-- the head instead of grazing it when the guest turns in profile.
 		piece(
 			head,
 			"Blush",
-			if id == 4 or id == 5 then "C9634E" else "F68369",
-			surface(radius, s * 0.618, -0.287, 0.016),
-			0.294,
-			0.145,
-			0.054,
+			tone[2],
+			surface(radius, s * 0.583, if glasses then -0.343 else -0.267, -0.014),
+			0.275,
+			0.147,
+			0.096,
 			"oval"
 		)
-		if id == 1 or id == 2 or id == 4 then
-			for j = 1, 3 do
-				piece(
-					head,
-					"Freckle",
-					"995241",
-					surface(radius, s * (0.506 + j * 0.078), -0.197 - 0.047 * (j % 2), 0.049),
-					0.04,
-					0.04,
-					0.03,
-					"oval"
-				)
-			end
-		end
 	end
-	piece(
-		head,
-		"Nose",
-		if id == 5 or id == 4 then "BC6247" else "F1936B",
-		surface(radius, 0, -0.192, 0.024),
-		0.155,
-		0.101,
-		0.112,
-		"oval"
-	)
-	local outgoing = id == 2 or id == 4 or id == 8 or id == 9
-	if worried and outgoing then
-		piece(head, "Gasp", "682D37", surface(radius, 0, -0.367, 0.016), 0.155, 0.154, 0.061, "oval")
-	else
-		local width = if worried then 0.117 elseif outgoing then 0.204 else 0.162
-		local y = if worried then -0.347 elseif id == 7 then -0.45 else -0.404
-		local curve = if worried then -0.042 else 0.084
-		for s = -1, 1, 2 do
-			local center = surface(radius, 0, y, 0.017).Position
-			local midPoint = surface(radius, s * width * 0.56, y + curve * 0.276, 0.017).Position
-			local corner = surface(radius, s * width, y + curve, 0.017).Position
-			local name = if worried then "Concern" else "Smile"
-			bar(head, name, "552735", center, midPoint, 0.048)
-			bar(head, name, "552735", midPoint, corner, 0.048)
-		end
-	end
-	if id == 3 or id == 10 then
+	piece(head, "Nose", tone[1], surface(radius, 0, -0.166, 0.009), 0.136, 0.093, 0.118, "oval")
+	mouth(head, radius, id, worried)
+	if glasses then
 		spectacles(head, if id == 3 then "502E34" else ink)
 	elseif id == 7 then
 		for s = -1, 1, 2 do
@@ -493,7 +551,7 @@ local function makeHead(rig, id, look, worried)
 				head,
 				"Whiskers",
 				mid,
-				surface(radius, s * 0.154, -0.296, 0.078) * tilt(0, 0, -22 * s),
+				surface(radius, s * 0.154, -0.267, 0.032) * tilt(0, 0, -22 * s),
 				0.367,
 				0.177,
 				0.162,
@@ -505,9 +563,9 @@ local function makeHead(rig, id, look, worried)
 				head,
 				"Goatee",
 				if i == 0 then mid else dark,
-				surface(radius, i * 0.092, -0.649, 0.012) * tilt(16, 0, i * -22),
+				surface(radius, i * 0.092, -0.691, 0.004) * tilt(0, 0, i * -22),
 				0.133,
-				0.408 - 0.092 * math.abs(i),
+				0.31 - 0.077 * math.abs(i),
 				0.139,
 				"oval"
 			)
@@ -669,13 +727,34 @@ local function limbs(rig, look, s)
 	if not short then
 		oval(fore, "Cuff", cream, 0, -0.135, 0, 0.431, 0.246, 0.425)
 	end
-	oval(hand, "Palm", skin, 0, 0, 0, 0.382, 0.459, 0.399)
+	oval(hand, "Palm", skin, 0, 0, 0, 0.35, 0.388, 0.304)
+	for i = 1, 4 do
+		oval(
+			hand,
+			"Finger",
+			skin,
+			(i - 2.5) * 0.081,
+			-0.164 + 0.016 * math.abs(i - 2),
+			0.025,
+			0.101,
+			0.23 - 0.028 * math.abs(i - 2),
+			0.144,
+			tilt(12, 0, (i - 2.5) * 3)
+		)
+	end
 	oval(hand, "Thumb", skin, -s * 0.168, 0.04, 0.082, 0.187, 0.234, 0.195, tilt(0, 0, -s * 30))
 	local thigh = group(rig.model, side .. " thigh")
 	local calf = group(rig.model, side .. " calf")
 	local foot = group(rig.model, side .. " sneaker")
 	oval(thigh, "Pants", pants, 0, 0, 0, 0.577, 1.016, 0.614)
 	oval(calf, "Trouser", pants, 0, 0.066, 0, 0.481, 0.963, 0.52)
+	if rig.id <= 8 then
+		thigh.Pants.Size = V(0.567, 1.205, 0.58)
+		calf.Trouser.Size = V(0.479, 1.156, 0.504)
+	end
+	if Sculpt then
+		Sculpt.clothes(upper, thigh, calf)
+	end
 	oval(calf, "Cuff", if short then cream else pants, 0, -0.155, 0, 0.504, 0.295, 0.566)
 	oval(foot, "Sole", cream, 0, -0.139, 0.104, 0.586, 0.207, 0.948)
 	oval(foot, "Shoe", shoe, 0, -0.019, 0.102, 0.596, 0.404, 0.948, tilt(6, 0, 0))
@@ -691,6 +770,9 @@ function Art.person(id, portrait, worried)
 	makeHead(rig, id, look, worried)
 	makeBody(rig, id, look)
 	if not portrait then
+		if id <= 8 then
+			rig.head:ScaleTo(if id == 7 then 0.725 else 0.76)
+		end
 		rig.limbs = { [-1] = limbs(rig, look, -1), [1] = limbs(rig, look, 1) }
 		rig.shadow = oval(rig.model, "Contact shadow", "3C3343", 0, 0, 0, 1.915, 0.022, 1.073)
 		rig.shadow.Transparency = 0.75

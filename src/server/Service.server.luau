@@ -45,6 +45,7 @@ local function sync(player, session, event)
 		and (data.phase == "arriving" or data.phase == "dropoff" or data.phase == "diagnosis")
 	then
 		data.job = table.clone(data.job)
+		data.job.brokenGlass = data.job.fault == "display" or data.job.shattered
 		data.job.fault = nil
 	end
 	data.travel = if data.due then math.max(0, data.due - clock()) else 0
@@ -248,6 +249,8 @@ line.OnServerEvent:Connect(function(player, verb, key, ticket, index, seconds)
 			sync(player, session, result)
 			if
 				result == "pay"
+				or result == "nightStamp"
+				or result == "nightBuy"
 				or result == "supply"
 				or result == "scope"
 				or result == "cleaned"

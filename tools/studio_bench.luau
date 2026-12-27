@@ -42,8 +42,8 @@ local function changeFinish(state, finish)
 end
 
 assert(#Catalog.devices.order == 36 and #Catalog.order == 8, "Review bench coverage")
-local function exercise(i, device, fault)
-	local job = Catalog.job(i - 1, fault)
+local function exercise(i, device, fault, overhaul)
+	local job = if overhaul then Catalog.overhaul(i - 1) else Catalog.job(i - 1, fault)
 	local album = Catalog.phone(i)
 	album.fault, album.customer = "preview", 1
 	local holder = Instance.new("WorldModel")
@@ -57,7 +57,7 @@ local function exercise(i, device, fault)
 	holder:Destroy()
 	assert(job.device == device and job.fault == fault, "Unexpected job for " .. device)
 	local spec = Catalog.devices.models[device]
-	local steps = Repairs.plan(fault, spec)
+	local steps = Repairs.plan(fault, spec, job.shattered)
 	local state = {
 		job = job,
 		steps = steps,
@@ -113,7 +113,7 @@ local function exercise(i, device, fault)
 			if step.seconds then
 				state.progress[id] = 0.5
 				draw(state, point.position)
-				if i == 1 and step.kind == "heat" and j == 2 then
+				if not overhaul and i == 1 and step.kind == "heat" and j == 2 then
 					local original = state.job.finish
 					changeFinish(state, "sunset")
 					changeFinish(state, original)
@@ -139,6 +139,9 @@ local runs = if exhaustive then #Catalog.order else 1
 for i, device in ipairs(Catalog.devices.order) do
 	for pass = 1, runs do
 		exercise(i, device, Catalog.order[(i + pass - 2) % #Catalog.order + 1])
+	end
+	if exhaustive then
+		exercise(i, device, Catalog.overhaul(i - 1).fault, true)
 	end
 	if i % 4 == 0 then
 		task.wait()

@@ -58,7 +58,9 @@ local Rooms = require(source:WaitForChild("Rooms"))
 local Intake = require(source:WaitForChild("Intake"))
 local SideDesk = require(source:WaitForChild("SideDesk"))
 local Microscope = require(source:WaitForChild("Microscope"))
+local NightMarket = require(source:WaitForChild("NightMarket"))
 local pages = {
+	night = NightMarket.show,
 	side = SideDesk.show,
 	showroom = Rooms.show,
 	labRoom = Rooms.show,
@@ -234,6 +236,7 @@ function ui:cameraName()
 	end
 	if
 		self.page == "computer"
+		or self.page == "night"
 		or self.page == "apps"
 		or self.page == "report"
 		or self.page == "lab"
@@ -373,7 +376,7 @@ function ui:receive(data, event)
 	applyFinish(data)
 	local repair = data.phase == "repair" or data.phase == "scope"
 	data.steps = if data.job and data.job.fault
-		then Repairs.plan(data.job.fault, Catalog.devices.identify(data.job))
+		then Repairs.plan(data.job.fault, Catalog.devices.identify(data.job), data.job.shattered)
 		else {}
 	data.step = if repair then data.steps[data.index] else nil
 	self.kit.still = data.settings.still or GuiService.ReducedMotionEnabled
@@ -404,6 +407,13 @@ function ui:receive(data, event)
 			local item = Catalog.accessories[data.job.request]
 			self:notice(item.name .. " fitted  +$" .. item.price .. " at pickup")
 		end
+	elseif event == "nightBuy" then
+		self.foley:play("pay")
+	elseif event == "nightStamp" then
+		self.page = "computer"
+		self.foley:play("snap")
+	elseif event == "found" then
+		self.foley:play("check")
 	elseif event == "incorrect" then
 		self:notice("Compare each reading with its target and try again.")
 	elseif event == "measure" or event == "scrub" then

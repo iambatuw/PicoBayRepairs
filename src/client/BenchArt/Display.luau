@@ -246,6 +246,49 @@ local function fractures(ui)
 	shape(ui, "Dead line", 145, 422, 1, 844, "142946")
 end
 
+-- A second impact radiates from the lower right. Short connecting splinters
+-- break up the rings while leaving the clock and edge guides legible.
+local function shattered(ui)
+	local rng = Random.new(912)
+	local last = {}
+	for ray = 1, 15 do
+		local theta = (ray - 1) * math.pi / 7 + rng:NextNumber(-0.08, 0.08)
+		local x, y = 297, 600
+		for i, d in { 25, 54, 93, 150, 243, 368 } do
+			local length = d * rng:NextNumber(0.86, 1.14)
+			local bend = theta + rng:NextNumber(-0.11, 0.11)
+			local nx = math.clamp(297 + math.cos(bend) * length, 7, 393)
+			local ny = math.clamp(600 + math.sin(bend) * length, 15, 832)
+			segment(ui, "Split", x, y + 1, nx, ny + 1, 3, "0B3244", 0.27)
+			segment(ui, "Shard", x, y, nx, ny, 1.8, "EFFAFF", 0.13)
+			if last[i] and last[i].ray == ray - 1 and (i < 3 or rng:NextNumber() < 0.42) then
+				segment(ui, "Chip", nx, ny, last[i].x, last[i].y, 1.6, "C2F4FF", 0.23)
+			end
+			last[i] = { x = nx, y = ny, ray = ray }
+			x, y = nx, ny
+			if nx == 7 or nx == 393 or ny == 832 then
+				break
+			end
+		end
+	end
+	shape(ui, "Dead pixels", 298, 601, 29, 18, "0C2238", 7, -24)
+	shape(ui, "LCD bleed", 306, 609, 13, 15, "602670", 5, 30)
+	for i = 1, 3 do
+		shape(
+			ui,
+			"Pixel streak",
+			307 + 3 * i,
+			723,
+			1.6,
+			237,
+			if i == 1 then "EF72DF" else "AFFFE0",
+			nil,
+			0,
+			0.21
+		)
+	end
+end
+
 local names = {
 	display = "Touch response",
 	battery = "Battery health",
@@ -314,17 +357,28 @@ function Display.new(glass, job)
 	self.sky = coast(ui, job.customer, device)
 	self.clock = 0
 	self.accumulator = 0
-	self.results = Catalog.checklist[job.fault]
+	self.results = Catalog.checks(job)
 	self.checks = {}
 	self.charge, self.island = bezel(ui, device)
 	self.cracks = layer(ui, "Broken glass")
-	if job.fault == "display" then
+	if job.fault == "display" or job.shattered then
 		fractures(self.cracks)
+		if job.shattered then
+			shattered(self.cracks)
+		end
 	end
 	self.diag = layer(ui, "Pico diagnostics")
 	shape(self.diag, "Instrument", 200, 490, 372, 343, "092634", 32, 0, 0.07)
 	self.instrument = Instrument(self.diag, job.fault, shape, text)
-	text(self.diag, 200, 417, 350, 30, names[job.fault] or "Phone check", "F0FFF1")
+	text(
+		self.diag,
+		200,
+		417,
+		350,
+		30,
+		if job.shattered then "Overhaul check" else names[job.fault] or "Phone check",
+		"F0FFF1"
+	)
 	self.result = text(self.diag, 200, 457, 350, 24, "Diagnostics", "CCF5EA", Enum.Font.GothamMedium)
 	self.status = text(self.diag, 200, 494, 350, 20, "System check", "8CF4BC")
 	self.cells = {}

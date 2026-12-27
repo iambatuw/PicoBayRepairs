@@ -857,7 +857,7 @@ function Phone.build(parent, job)
 	if job.fault ~= "preview" then
 		phone.display = glass(phone.screen, job)
 	end
-	if job.fault == "display" then
+	if job.fault == "display" or job.shattered then
 		phone.old = Phone.spareGlass(parent)
 	end
 

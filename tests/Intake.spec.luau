@@ -24,13 +24,18 @@ local function intake(grade)
 	local wrong
 	for _, id in j.probes do
 		assert(act("measure", id) and not act("measure", id))
-		if id ~= j.fault then
+		if id ~= j.fault and not (j.shattered and id == "display") then
 			wrong = id
 		end
 		resume()
 	end
 	local ok, event = act("diagnose", wrong)
 	assert(ok and event == "incorrect" and p.phase == "diagnosis")
+	if j.shattered then
+		assert(act("diagnose", "display") and not act("diagnose", "display"))
+		assert(not act("supply", "original") and p.phase == "diagnosis")
+		resume()
+	end
 	assert(act("diagnose", j.fault) and p.phase == "parts")
 	resume()
 	if j.warranty then
@@ -98,6 +103,24 @@ for i, fault in Catalog.order do
 	finish()
 	assert(not p.warranty and p.cash == cash and p.xp == xp and p.jobs == i and p.stamps[fault] == 1)
 end
+for _, fault in Catalog.overhauls do
+	local cash, xp, stamps = p.cash, p.xp, p.stamps.display
+	assert(act("post", "overhaul"))
+	local job = p.job
+	assert(job.shattered and job.wet and job.fault == fault)
+	intake("original")
+	local seen = {}
+	for _, step in sim.steps do
+		local name = step.kind .. "/" .. step.part
+		assert(not seen[name])
+		seen[name] = true
+	end
+	assert(seen["install/display"] and seen["install/" .. fault] and seen["unplug/display"])
+	finish()
+	assert(p.cash == cash + 95 + Catalog.faults[fault].fee + 35 + 10 and p.stamps.display == stamps + 1)
+	assert(p.xp == xp + 50 + Catalog.faults[fault].xp and job.cleaned)
+end
+print("PASS  Four full overhauls with two diagnoses, three clean contacts and one seal")
 for _, device in Catalog.devices.order do
 	local job = Catalog.job(0)
 	job.device = device

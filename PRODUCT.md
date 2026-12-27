@@ -20,6 +20,12 @@ Twenty-four phones including the Solnari Ray Mini, Ray Plus and Flare S open fro
 
 During reassembly, the player seats the coil and shield together before tightening the five screws and resealing the back. The other 12 phones open from the front and use three shield screws.
 
+## Overhauls and screen glitches
+
+An overhaul is one visit with two faulty parts and water damage. The display and one internal component share an order grade, a single seal and one warranty roll. Both repair types earn stamps. Only one delivery counts toward pets and shop progression.
+
+The optional Black Market sells three reusable fictional viruses for workshop cash. Only a completed customer repair can take one. Each has its own animated handset graphic and pickup reaction. The choice leaves pay, diagnostics and the real device untouched.
+
 ## Running the harbor shop
 
 The technician can take a timed contract while the owner repairs a different device. Sora helps with screws only while free. Each paid repair or trade-in also unlocks one salvage crate. Players collect working parts from donors, assemble a phone and test it before sale.
