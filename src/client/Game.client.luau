@@ -189,11 +189,6 @@ function ui:redraw()
 	end
 end
 
-function ui:refresh()
-	self.confirm = nil
-	self:redraw()
-end
-
 function ui:cameraName()
 	if self.page == "computer" then
 		return "computer"
@@ -226,7 +221,7 @@ function ui:go(name)
 		self.petPreview = nil
 	end
 	self.foley:play(if name then "open" else "swipe")
-	self:refresh()
+	self:redraw()
 end
 
 local function fadeTo(value, duration)
@@ -335,7 +330,7 @@ function ui:receive(data, event)
 		self.bench:point(nil, false)
 		self.bench:update(data)
 	end
-	self:refresh()
+	self:redraw()
 end
 
 line.OnClientEvent:Connect(function(kind, data, extra, key, value)

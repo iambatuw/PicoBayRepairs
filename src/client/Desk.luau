@@ -10,7 +10,8 @@ local function header(ui, w, h, name, title, style)
 	local screen = ui.kit
 	local panel =
 		screen:sheet(screen.root, name, (ui.w - w) / 2, (ui.h - h) / 2, w, h, style or c.paper, 21, true)
-	screen.label(panel, title, 24, 12, w - 94, 44, f.display, 30)
+	local titleWidth = w - (if name == "UpgradeDesk" then 224 elseif name == "Logbook" then 204 else 99)
+	screen.fit(screen.label(panel, title, 20, 12, titleWidth, 44, f.display, 30), 19)
 	screen:cross(panel, w, function()
 		ui:go()
 	end, c.tan)
@@ -61,7 +62,7 @@ local function tabBar(ui, p, w, y)
 		else
 			a:target(strip, tab, x, 0, width, 49, nil, nil, function()
 				ui.tab = tab
-				ui:refresh()
+				ui:redraw()
 			end)
 		end
 		a.center(strip, tab, x, 0, width, 49, f.title, 19, if active then c.paper else c.ink)
@@ -74,7 +75,7 @@ function Desk.upgrade(ui)
 	local w = math.min(650, ui.w - 24)
 	local short = ui.h < 480
 	local narrow = w < 505
-	local row = if narrow then 122 elseif short then 77 else 98
+	local row = if narrow then 122 elseif short then math.clamp(math.floor((ui.h - 150) / 3), 70, 77) else 98
 	local h = math.min(ui.h - 20, 135 + 3 * row)
 	local p = header(ui, w, h, "UpgradeDesk", "Upgrades")
 	counter(a, p, data, w)
@@ -90,6 +91,7 @@ function Desk.upgrade(ui)
 	list.CanvasSize = U(0, row * #Catalog.shelves[ui.tab])
 	list.ScrollingDirection = Enum.ScrollingDirection.Y
 	list.Parent = p
+	local cancelConfirm
 	for i, key in ipairs(Catalog.shelves[ui.tab]) do
 		local spec = Catalog.goods[key]
 		local y = (i - 1) * row
@@ -162,7 +164,8 @@ function Desk.upgrade(ui)
 		)
 		local bw = if narrow then 107 else 125
 		local bx = w - bw - 35
-		local by = y + (if narrow then 9 else (row - 48) / 2 - 2)
+		local side = a:touchSize(48)
+		local by = y + (if narrow then 7 else (row - side) / 2)
 		if bought then
 			a:button(
 				list,
@@ -179,26 +182,27 @@ function Desk.upgrade(ui)
 			a.center(list, "$" .. price, bx, by - 2, bw, 25, f.title, 20, c.ink)
 			a.fit(a.center(list, reason, bx - 4, by + 23, bw + 8, 23, f.bold, 15, c.rust), 13)
 		else
-			a:button(
-				list,
-				"Buy" .. key,
-				if ui.confirm == key then "Confirm" else "$" .. price,
-				bx,
-				by,
-				bw,
-				48,
-				function()
-					if ui.confirm ~= key then
-						ui.confirm = key
-						ui:redraw()
-					else
-						ui.confirm = nil
-						ui.purchase = key
-						ui:send("buy", key)
+			local buy, caption
+			buy = a:button(list, "Buy" .. key, "$" .. price, bx, by, bw, side, function()
+				if buy:GetAttribute("Tint") then
+					ui.purchase = key
+					ui:send("buy", key)
+				else
+					-- Keep the scroll position and controller focus on the chosen item.
+					if cancelConfirm then
+						cancelConfirm()
 					end
-				end,
-				{ fill = if ui.confirm == key then c.aqua else c.gold, size = 20 }
-			)
+					caption.Text = "Confirm"
+					buy:SetAttribute("Tint", c.aqua)
+					a:tween(buy, 0.09, { BackgroundColor3 = c.aqua })
+					cancelConfirm = function()
+						caption.Text = "$" .. price
+						buy:SetAttribute("Tint", nil)
+						a:tween(buy, 0.09, { BackgroundColor3 = c.gold })
+					end
+				end
+			end, { fill = c.gold, size = 20 })
+			caption = buy:FindFirstChildOfClass("TextLabel")
 		end
 		if i < #Catalog.shelves[ui.tab] then
 			a.frame(list, "Rule", 10, y + row - 1, w - 42, 1, c.rule)
@@ -271,7 +275,7 @@ function Desk.buddies(ui)
 		local bg = if isSelected then (if open then c.mint else c.lemon) else c.cream
 		local b = a:target(p, id, x + 3, artY, each - 6, artH + 36, bg, 15, function()
 			ui.petPreview = id
-			ui:refresh()
+			ui:redraw()
 		end)
 		if isSelected then
 			a.outline(b, 2.1, if open then c.teal else c.honey)

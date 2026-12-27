@@ -187,9 +187,13 @@ function Paper:target(parent, name, x, y, w, h, fill, r, callback, primary)
 	b.Selectable = callback ~= nil
 	b.Interactable = callback ~= nil
 	if callback then
+		local function tint()
+			return b:GetAttribute("Tint") or fill
+		end
 		local function highlight(on)
 			if fill then
-				self:tween(b, 0.12, { BackgroundColor3 = if on then fill:Lerp(C.white, 0.19) else fill })
+				local color = tint()
+				self:tween(b, 0.12, { BackgroundColor3 = if on then color:Lerp(C.white, 0.19) else color })
 			end
 		end
 		b.MouseEnter:Connect(function()
@@ -200,7 +204,7 @@ function Paper:target(parent, name, x, y, w, h, fill, r, callback, primary)
 		end)
 		b.MouseButton1Down:Connect(function()
 			if fill then
-				self:tween(b, 0.06, { BackgroundColor3 = fill:Lerp(C.ink, 0.13) })
+				self:tween(b, 0.06, { BackgroundColor3 = tint():Lerp(C.ink, 0.13) })
 			end
 		end)
 		b.MouseButton1Up:Connect(function()
@@ -250,12 +254,17 @@ function Paper:button(parent, name, value, x, y, w, h, callback, options)
 	return b
 end
 
+function Paper:touchSize(base)
+	return math.clamp(math.ceil(42 / self.scale), base, 56)
+end
+
 function Paper:cross(parent, w, callback, color)
-	return self:button(parent, "Close", "", w - 58, 10, 46, 46, callback, {
+	local side = self:touchSize(46)
+	return self:button(parent, "Close", "", w - side - 10, (66 - side) / 2, side, side, callback, {
 		fill = color or C.cream,
 		icon = "close",
 		iconSize = 20,
-		r = 23,
+		r = side / 2,
 		border = false,
 	})
 end

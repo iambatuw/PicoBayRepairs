@@ -72,18 +72,19 @@ local function dock(ui)
 			a.frame(strip, "Divider", bx - 1, 15, 1, height - 30, c.rule)
 		end
 	end
+	local side = a:touchSize(50)
 	a:button(
 		a.root,
 		"Settings",
 		"",
-		if portrait then ui.w - 66 else x + w + 11,
-		y + (height - 50) / 2,
-		50,
-		50,
+		if portrait then ui.w - side - 12 else x + w + 11,
+		y + (height - side) / 2,
+		side,
+		side,
 		function()
 			ui:go("settings")
 		end,
-		{ icon = "sliders", iconSize = 25, r = 25, fill = c.cream }
+		{ icon = "sliders", iconSize = 25, r = side / 2, fill = c.cream }
 	)
 end
 
@@ -295,7 +296,8 @@ local function computerFrame(ui, title)
 		a.frame(p, "Divider", 169, 16, 2, 24, c.aqua)
 		a.label(p, title, 187, 2, w - 262, 52, f.bold, 18, c.mint)
 	end
-	a:button(p, "Close", "", w - 52, 6, 44, 44, function()
+	local side = a:touchSize(44)
+	a:button(p, "Close", "", w - side - 7, (56 - side) / 2, side, side, function()
 		ui:go()
 	end, { icon = "close", iconSize = 21, border = false, fill = c.pine, color = c.paper })
 	return p, w, h
@@ -395,31 +397,52 @@ function Counter.computer(ui)
 		if unlocked then
 			local id = Catalog.order[ui.focus]
 			local label = if id then Catalog.faults[id].title else "Any repair"
-			a:button(pick, "Previous", "", 6, (height - 44) / 2, 44, 44, function()
-				ui.focus = (ui.focus - 1) % 9
+			local side = a:touchSize(44)
+			local count = #Catalog.order + 1
+			a:button(pick, "Previous", "", 6, (height - side) / 2, side, side, function()
+				ui.focus = (ui.focus - 1) % count
 				ui:redraw()
 			end, { icon = "left", iconSize = 18, fill = c.paper, border = false })
-			a:button(pick, "Next", "", inner - 50, (height - 44) / 2, 44, 44, function()
-				ui.focus = (ui.focus + 1) % 9
+			a:button(pick, "Next", "", inner - side - 6, (height - side) / 2, side, side, function()
+				ui.focus = (ui.focus + 1) % count
 				ui:redraw()
 			end, { icon = "right", iconSize = 18, fill = c.paper, border = false })
-			a.fit(a.center(pick, label, 54, 0, inner - 108, height, f.title, 20, c.deep))
+			local half = side + 10
+			a.fit(a.center(pick, label, half, height / 2 - 26, inner - half * 2, 29, f.title, 20, c.deep))
+			local terms = if id
+				then "$" .. Catalog.faults[id].fee .. "  /  " .. Catalog.faults[id].xp .. " XP"
+				else "Choose a specialty"
+			a.fit(a.center(pick, terms, half, height / 2 + 3, inner - half * 2, 24, f.bold, 16, c.teal))
 		else
-			a.icon(pick, "pin", 13, (height - 28) / 2, 28, c.teal)
+			local side = math.min(84, height - 16, inner * 0.24)
+			local titleX = side + 26
+			a.icon(pick, "map", 10, (height - side) / 2, side)
 			a.fit(
 				a.label(
 					pick,
 					if p.owned.shop then "Pier storefront" else "Home workshop",
-					49,
-					0,
-					inner - 118,
-					height,
+					titleX,
+					height / 2 - 27,
+					inner - titleX - 14,
+					30,
 					f.title,
-					19,
+					21,
 					c.deep
 				)
 			)
-			a.right(pick, "Free", inner - 73, 0, 57, height, f.bold, 18, c.teal)
+			a.fit(
+				a.label(
+					pick,
+					"Pico Bay  /  Free listing",
+					titleX,
+					height / 2 + 3,
+					inner - titleX - 14,
+					25,
+					f.bold,
+					16,
+					c.teal
+				)
+			)
 		end
 		a:button(panel, "Post", "Post listing", x, h - 72, w - 2 * pad, 52, function()
 			ui:send("post", Catalog.order[ui.focus])

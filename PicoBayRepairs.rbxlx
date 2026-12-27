@@ -51428,18 +51428,19 @@ local function dock(ui)
 			a.frame(strip, "Divider", bx - 1, 15, 1, height - 30, c.rule)
 		end
 	end
+	local side = a:touchSize(50)
 	a:button(
 		a.root,
 		"Settings",
 		"",
-		if portrait then ui.w - 66 else x + w + 11,
-		y + (height - 50) / 2,
-		50,
-		50,
+		if portrait then ui.w - side - 12 else x + w + 11,
+		y + (height - side) / 2,
+		side,
+		side,
 		function()
 			ui:go("settings")
 		end,
-		{ icon = "sliders", iconSize = 25, r = 25, fill = c.cream }
+		{ icon = "sliders", iconSize = 25, r = side / 2, fill = c.cream }
 	)
 end
 
@@ -51651,7 +51652,8 @@ local function computerFrame(ui, title)
 		a.frame(p, "Divider", 169, 16, 2, 24, c.aqua)
 		a.label(p, title, 187, 2, w - 262, 52, f.bold, 18, c.mint)
 	end
-	a:button(p, "Close", "", w - 52, 6, 44, 44, function()
+	local side = a:touchSize(44)
+	a:button(p, "Close", "", w - side - 7, (56 - side) / 2, side, side, function()
 		ui:go()
 	end, { icon = "close", iconSize = 21, border = false, fill = c.pine, color = c.paper })
 	return p, w, h
@@ -51751,31 +51753,52 @@ function Counter.computer(ui)
 		if unlocked then
 			local id = Catalog.order[ui.focus]
 			local label = if id then Catalog.faults[id].title else "Any repair"
-			a:button(pick, "Previous", "", 6, (height - 44) / 2, 44, 44, function()
-				ui.focus = (ui.focus - 1) % 9
+			local side = a:touchSize(44)
+			local count = #Catalog.order + 1
+			a:button(pick, "Previous", "", 6, (height - side) / 2, side, side, function()
+				ui.focus = (ui.focus - 1) % count
 				ui:redraw()
 			end, { icon = "left", iconSize = 18, fill = c.paper, border = false })
-			a:button(pick, "Next", "", inner - 50, (height - 44) / 2, 44, 44, function()
-				ui.focus = (ui.focus + 1) % 9
+			a:button(pick, "Next", "", inner - side - 6, (height - side) / 2, side, side, function()
+				ui.focus = (ui.focus + 1) % count
 				ui:redraw()
 			end, { icon = "right", iconSize = 18, fill = c.paper, border = false })
-			a.fit(a.center(pick, label, 54, 0, inner - 108, height, f.title, 20, c.deep))
+			local half = side + 10
+			a.fit(a.center(pick, label, half, height / 2 - 26, inner - half * 2, 29, f.title, 20, c.deep))
+			local terms = if id
+				then "$" .. Catalog.faults[id].fee .. "  /  " .. Catalog.faults[id].xp .. " XP"
+				else "Choose a specialty"
+			a.fit(a.center(pick, terms, half, height / 2 + 3, inner - half * 2, 24, f.bold, 16, c.teal))
 		else
-			a.icon(pick, "pin", 13, (height - 28) / 2, 28, c.teal)
+			local side = math.min(84, height - 16, inner * 0.24)
+			local titleX = side + 26
+			a.icon(pick, "map", 10, (height - side) / 2, side)
 			a.fit(
 				a.label(
 					pick,
 					if p.owned.shop then "Pier storefront" else "Home workshop",
-					49,
-					0,
-					inner - 118,
-					height,
+					titleX,
+					height / 2 - 27,
+					inner - titleX - 14,
+					30,
 					f.title,
-					19,
+					21,
 					c.deep
 				)
 			)
-			a.right(pick, "Free", inner - 73, 0, 57, height, f.bold, 18, c.teal)
+			a.fit(
+				a.label(
+					pick,
+					"Pico Bay  /  Free listing",
+					titleX,
+					height / 2 + 3,
+					inner - titleX - 14,
+					25,
+					f.bold,
+					16,
+					c.teal
+				)
+			)
 		end
 		a:button(panel, "Post", "Post listing", x, h - 72, w - 2 * pad, 52, function()
 			ui:send("post", Catalog.order[ui.focus])
@@ -51880,7 +51903,8 @@ local function header(ui, w, h, name, title, style)
 	local screen = ui.kit
 	local panel =
 		screen:sheet(screen.root, name, (ui.w - w) / 2, (ui.h - h) / 2, w, h, style or c.paper, 21, true)
-	screen.label(panel, title, 24, 12, w - 94, 44, f.display, 30)
+	local titleWidth = w - (if name == "UpgradeDesk" then 224 elseif name == "Logbook" then 204 else 99)
+	screen.fit(screen.label(panel, title, 20, 12, titleWidth, 44, f.display, 30), 19)
 	screen:cross(panel, w, function()
 		ui:go()
 	end, c.tan)
@@ -51931,7 +51955,7 @@ local function tabBar(ui, p, w, y)
 		else
 			a:target(strip, tab, x, 0, width, 49, nil, nil, function()
 				ui.tab = tab
-				ui:refresh()
+				ui:redraw()
 			end)
 		end
 		a.center(strip, tab, x, 0, width, 49, f.title, 19, if active then c.paper else c.ink)
@@ -51944,7 +51968,7 @@ function Desk.upgrade(ui)
 	local w = math.min(650, ui.w - 24)
 	local short = ui.h &lt; 480
 	local narrow = w &lt; 505
-	local row = if narrow then 122 elseif short then 77 else 98
+	local row = if narrow then 122 elseif short then math.clamp(math.floor((ui.h - 150) / 3), 70, 77) else 98
 	local h = math.min(ui.h - 20, 135 + 3 * row)
 	local p = header(ui, w, h, "UpgradeDesk", "Upgrades")
 	counter(a, p, data, w)
@@ -51960,6 +51984,7 @@ function Desk.upgrade(ui)
 	list.CanvasSize = U(0, row * #Catalog.shelves[ui.tab])
 	list.ScrollingDirection = Enum.ScrollingDirection.Y
 	list.Parent = p
+	local cancelConfirm
 	for i, key in ipairs(Catalog.shelves[ui.tab]) do
 		local spec = Catalog.goods[key]
 		local y = (i - 1) * row
@@ -52032,7 +52057,8 @@ function Desk.upgrade(ui)
 		)
 		local bw = if narrow then 107 else 125
 		local bx = w - bw - 35
-		local by = y + (if narrow then 9 else (row - 48) / 2 - 2)
+		local side = a:touchSize(48)
+		local by = y + (if narrow then 7 else (row - side) / 2)
 		if bought then
 			a:button(
 				list,
@@ -52049,26 +52075,27 @@ function Desk.upgrade(ui)
 			a.center(list, "$" .. price, bx, by - 2, bw, 25, f.title, 20, c.ink)
 			a.fit(a.center(list, reason, bx - 4, by + 23, bw + 8, 23, f.bold, 15, c.rust), 13)
 		else
-			a:button(
-				list,
-				"Buy" .. key,
-				if ui.confirm == key then "Confirm" else "$" .. price,
-				bx,
-				by,
-				bw,
-				48,
-				function()
-					if ui.confirm ~= key then
-						ui.confirm = key
-						ui:redraw()
-					else
-						ui.confirm = nil
-						ui.purchase = key
-						ui:send("buy", key)
+			local buy, caption
+			buy = a:button(list, "Buy" .. key, "$" .. price, bx, by, bw, side, function()
+				if buy:GetAttribute("Tint") then
+					ui.purchase = key
+					ui:send("buy", key)
+				else
+					-- Keep the scroll position and controller focus on the chosen item.
+					if cancelConfirm then
+						cancelConfirm()
 					end
-				end,
-				{ fill = if ui.confirm == key then c.aqua else c.gold, size = 20 }
-			)
+					caption.Text = "Confirm"
+					buy:SetAttribute("Tint", c.aqua)
+					a:tween(buy, 0.09, { BackgroundColor3 = c.aqua })
+					cancelConfirm = function()
+						caption.Text = "$" .. price
+						buy:SetAttribute("Tint", nil)
+						a:tween(buy, 0.09, { BackgroundColor3 = c.gold })
+					end
+				end
+			end, { fill = c.gold, size = 20 })
+			caption = buy:FindFirstChildOfClass("TextLabel")
 		end
 		if i &lt; #Catalog.shelves[ui.tab] then
 			a.frame(list, "Rule", 10, y + row - 1, w - 42, 1, c.rule)
@@ -52141,7 +52168,7 @@ function Desk.buddies(ui)
 		local bg = if isSelected then (if open then c.mint else c.lemon) else c.cream
 		local b = a:target(p, id, x + 3, artY, each - 6, artH + 36, bg, 15, function()
 			ui.petPreview = id
-			ui:refresh()
+			ui:redraw()
 		end)
 		if isSelected then
 			a.outline(b, 2.1, if open then c.teal else c.honey)
@@ -52499,11 +52526,6 @@ function ui:redraw()
 	end
 end
 
-function ui:refresh()
-	self.confirm = nil
-	self:redraw()
-end
-
 function ui:cameraName()
 	if self.page == "computer" then
 		return "computer"
@@ -52536,7 +52558,7 @@ function ui:go(name)
 		self.petPreview = nil
 	end
 	self.foley:play(if name then "open" else "swipe")
-	self:refresh()
+	self:redraw()
 end
 
 local function fadeTo(value, duration)
@@ -52645,7 +52667,7 @@ function ui:receive(data, event)
 		self.bench:point(nil, false)
 		self.bench:update(data)
 	end
-	self:refresh()
+	self:redraw()
 end
 
 line.OnClientEvent:Connect(function(kind, data, extra, key, value)
@@ -53226,7 +53248,7 @@ function Hand:tick(dt)
 	if self.iron and not self.pad then
 		local point = xy(cam:WorldToScreenPoint(self.iron.position))
 		local limit = math.max(self.unit * 0.62, if self.touch then 32 else 20)
-		if not self.mouse or (self.mouse - point).Magnitude &gt; limit then
+		if not self.mouse or (hit and hit ~= self.iron) or (self.mouse - point).Magnitude &gt; limit then
 			self:release(true)
 			ui:notice("Keep the iron on one pad.", 1.2)
 		end
@@ -53371,6 +53393,28 @@ function Ink.draw(parent, name, x, y, pixels, color)
 			stroke(6 + 4.7 * i, 16.6, 8 + 4.7 * i, 16.2, 0.7, paper)
 		end
 		box(7.8, 18, 8.4, 2.9, sea, 0.5)
+	elseif name == "map" then
+		-- A postcard of the same bend in the pier seen through the window.
+		box(0, 0, 24, 24, navy, 0.16)
+		box(0.7, 0.7, 22.6, 22.6, hex("76D9E6"), 0.15)
+		box(0.7, 0.7, 15, 22.6, hex("FFE1A9"), 0.16)
+		box(0.7, 0.7, 19.5, 10.2, hex("FFE1A9"), 0.16)
+		box(1.3, 8.2, 17.4, 1.7, paper, 0.12)
+		box(5, 1.2, 1.8, 21.6, paper, 0.12)
+		box(1.3, 16.3, 14.5, 1.8, paper, 0.12)
+		box(7.6, 1.8, 5.3, 5.5, hex("80C47D"), 0.15)
+		box(1.9, 11.4, 2.6, 3.8, hex("80C47D"), 0.16)
+		box(2, 19, 2.4, 2.1, sun, 0.16)
+		box(8.1, 19.1, 5.8, 2.7, hex("80C47D"), 0.13)
+		stroke(14.4, 17.2, 20.6, 17.2, 1.6, hex("AF6635"))
+		stroke(20.6, 15.4, 20.6, 19.1, 1.6, hex("AF6635"))
+		stroke(17.5, 13.4, 20, 13.4, 0.64, paper)
+		stroke(16.9, 21.2, 18.6, 21.2, 0.64, paper)
+		box(9.1, 8.1, 6.7, 6.7, navy, 0.18, 45)
+		dot(12.45, 8.45, 5.12, navy)
+		box(9.85, 8.75, 5.2, 5.2, coral, 0.16, 45)
+		dot(12.45, 8.45, 4.35, coral)
+		dot(12.45, 8.45, 1.91, paper)
 	elseif name == "coin" then
 		dot(12, 12, 10.5, hex("B55A18"))
 		dot(12, 11, 10.1, sun)
@@ -53702,9 +53746,13 @@ function Paper:target(parent, name, x, y, w, h, fill, r, callback, primary)
 	b.Selectable = callback ~= nil
 	b.Interactable = callback ~= nil
 	if callback then
+		local function tint()
+			return b:GetAttribute("Tint") or fill
+		end
 		local function highlight(on)
 			if fill then
-				self:tween(b, 0.12, { BackgroundColor3 = if on then fill:Lerp(C.white, 0.19) else fill })
+				local color = tint()
+				self:tween(b, 0.12, { BackgroundColor3 = if on then color:Lerp(C.white, 0.19) else color })
 			end
 		end
 		b.MouseEnter:Connect(function()
@@ -53715,7 +53763,7 @@ function Paper:target(parent, name, x, y, w, h, fill, r, callback, primary)
 		end)
 		b.MouseButton1Down:Connect(function()
 			if fill then
-				self:tween(b, 0.06, { BackgroundColor3 = fill:Lerp(C.ink, 0.13) })
+				self:tween(b, 0.06, { BackgroundColor3 = tint():Lerp(C.ink, 0.13) })
 			end
 		end)
 		b.MouseButton1Up:Connect(function()
@@ -53765,12 +53813,17 @@ function Paper:button(parent, name, value, x, y, w, h, callback, options)
 	return b
 end
 
+function Paper:touchSize(base)
+	return math.clamp(math.ceil(42 / self.scale), base, 56)
+end
+
 function Paper:cross(parent, w, callback, color)
-	return self:button(parent, "Close", "", w - 58, 10, 46, 46, callback, {
+	local side = self:touchSize(46)
+	return self:button(parent, "Close", "", w - side - 10, (66 - side) / 2, side, side, callback, {
 		fill = color or C.cream,
 		icon = "close",
 		iconSize = 20,
-		r = 23,
+		r = side / 2,
 		border = false,
 	})
 end

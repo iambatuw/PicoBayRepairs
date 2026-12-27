@@ -387,7 +387,7 @@ function Hand:tick(dt)
 	if self.iron and not self.pad then
 		local point = xy(cam:WorldToScreenPoint(self.iron.position))
 		local limit = math.max(self.unit * 0.62, if self.touch then 32 else 20)
-		if not self.mouse or (self.mouse - point).Magnitude > limit then
+		if not self.mouse or (hit and hit ~= self.iron) or (self.mouse - point).Magnitude > limit then
 			self:release(true)
 			ui:notice("Keep the iron on one pad.", 1.2)
 		end
