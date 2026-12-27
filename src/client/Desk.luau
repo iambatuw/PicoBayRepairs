@@ -217,17 +217,7 @@ function Desk.log(ui)
 	local short = ui.h < 485
 	local h = if short then math.min(366, ui.h - 18) else math.min(506, ui.h - 18)
 	local p = header(ui, w, h, "Logbook", "Repair log")
-	a.right(
-		p,
-		tostring(data.jobs) .. (if data.jobs == 1 then " job" else " jobs"),
-		w - 190,
-		15,
-		112,
-		38,
-		f.title,
-		19,
-		c.teal
-	)
+	a.right(p, tostring(data.jobs + data.flips) .. " repaired", w - 190, 15, 112, 38, f.title, 19, c.teal)
 	local seen = 0
 	local row = (h - 152) / 8
 	for i, key in ipairs(Catalog.order) do
@@ -244,10 +234,14 @@ function Desk.log(ui)
 		a.right(p, "x" .. count, w - 68, y, 43, row, f.title, 18, color)
 		a.frame(p, "Line", 23, y + row, w - 46, 1, c.tan)
 	end
-	local tip = if data.jobs < 8
-		then "Finish 8 jobs to advertise a specific repair."
-		else "Choose a repair type in BayNet."
-	a.label(p, tip, 23, h - 76, w - 108, 66, f.body, 17, c.gray, nil, true)
+	local tip = if data.jobs < 8 then "Custom listings after 8 pickups." else "Custom listings unlocked."
+	local bw = if w < 446 then w - 116 else 183
+	a:button(p, "Album", "Phone album", 21, h - 65, bw, 47, function()
+		ui:go("album")
+	end, { icon = "phone", size = 17, fill = c.lemon })
+	if w >= 446 then
+		a.label(p, tip, 34 + bw, h - 76, w - bw - 121, 66, f.body, 16, c.gray, nil, true)
+	end
 	local stamp = a.frame(p, "Stamp", w - 80, h - 65, 55, 43, c.mint, 7)
 	a.outline(stamp, 2, c.teal)
 	a.center(stamp, seen .. "/8", 0, 0, 55, 43, f.title, 19, c.teal)

@@ -1,6 +1,7 @@
 local Catalog = require(game:GetService("ReplicatedStorage").Shared.Catalog)
 local Paper = require(script.Parent.Paper)
 local Cast = require(script.Parent.Cast)
+local PhoneStand = require(script.Parent.PhoneStand)
 local c, f = Paper.c, Paper.f
 local Counter = {}
 
@@ -39,7 +40,7 @@ end
 local function dock(ui)
 	local a, p = ui.kit, ui.state
 	local portrait = ui.portrait
-	local compact = ui.w < 706 and not portrait
+	local compact = ui.w < 706
 	local unit = if compact then 75 else 92
 	local w = unit * 3 + 12
 	local height = if compact then 64 else 74
@@ -86,6 +87,28 @@ local function dock(ui)
 		end,
 		{ icon = "sliders", iconSize = 25, r = side / 2, fill = c.cream }
 	)
+	local mapX = if ui.w < 810 then 79 else 242
+	local mapW = if ui.w < 590 then 53 else 124
+	a:button(a.root, "Map", if mapW > 64 then "Map" else "", mapX, 14, mapW, 54, function()
+		ui:go("map")
+	end, { icon = "map", iconSize = 36, size = 20, fill = c.paper, r = 16 })
+	local label = ui.w >= 815
+	local styleW = if label then 139 else 48
+	local styleX = ui.w - (if ui.w < 640 then 201 else 264) - styleW - 27
+	local wide = styleX > mapX + mapW + 5
+	a:button(
+		a.root,
+		"Themes",
+		if label then "Themes" else "",
+		if wide then styleX else ui.w - 65,
+		if wide then 16 else y - 60,
+		styleW,
+		50,
+		function()
+			ui:go("boutique")
+		end,
+		{ icon = "star", iconSize = 26, size = 18, fill = c.lemon, r = 17 }
+	)
 end
 
 local function objective(ui)
@@ -127,7 +150,8 @@ end
 
 function Counter.home(ui, fixed)
 	local a, data = ui.kit, ui.state
-	brand(a, 15, 14, ui.w < 540, data.owned.shop)
+	local resale = fixed and data.job.resale
+	brand(a, 15, 14, ui.w < 810, Catalog.atShop(data))
 	wallet(ui, ui.w < 640)
 	if not fixed then
 		dock(ui)
@@ -139,7 +163,9 @@ function Counter.home(ui, fixed)
 		a.fit(
 			a.center(
 				bar,
-				"Tell " .. Catalog.customers[data.job.customer].name .. " the phone is ready.",
+				if resale
+					then "Your " .. data.job.model .. " is ready to sell."
+					else "Tell " .. Catalog.customers[data.job.customer].name .. " the phone is ready.",
 				11,
 				0,
 				w - 22,
@@ -151,7 +177,7 @@ function Counter.home(ui, fixed)
 		)
 	end
 	local action = function()
-		ui:go("computer")
+		ui:go(if resale then "sell" else "computer")
 	end
 	local center = a:target(a.root, "Monitor", 0, 0, 122, 86, nil, nil, action)
 	center.Selectable = false
@@ -162,8 +188,8 @@ function Counter.home(ui, fixed)
 	a.outline(arrow, 2.5)
 	local btn = a:button(
 		marker,
-		if fixed then "Inbox" else "OpenComputer",
-		if fixed then "Open inbox" else "Open computer",
+		if resale then "SellPhone" elseif fixed then "Inbox" else "OpenComputer",
+		if resale then "Sell phone" elseif fixed then "Open inbox" else "Open computer",
 		0,
 		0,
 		w,
@@ -250,8 +276,9 @@ function Counter.meet(ui)
 	)
 	local line = if low then 120 else 152
 	a.dash(sheet, left, line, width - left * 2)
-	local tag = a.frame(sheet, "Device", left, line + 12, 35, 46, Color3.fromHex(data.job.color), 10)
-	a.icon(tag, "phone", 4, 8, 27)
+	local tag = a.view(sheet, "Device", left - 5, line + 7, 44, 56)
+	tag:SetAttribute("Still", a.still == true)
+	PhoneStand.mount(tag, data.job)
 	a.fit(
 		a.label(
 			sheet,
@@ -264,7 +291,20 @@ function Counter.meet(ui)
 			20
 		)
 	)
-	a.label(sheet, data.job.model, left + 46, line + 34, width - 142, 25, f.body, 16, c.gray)
+	a.fit(
+		a.label(
+			sheet,
+			Catalog.devices.identify(data.job).title,
+			left + 46,
+			line + 34,
+			width - 161,
+			25,
+			f.body,
+			16,
+			c.gray
+		),
+		12
+	)
 	local cash = if pick then Catalog.reward(data).total else data.job.quote
 	a.fit(a.right(sheet, "$" .. cash, width - 101, line + 10, 81, 44, f.display, 28, c.teal))
 	local verb = if pick then "pay" else "take"
@@ -292,11 +332,34 @@ local function computerFrame(ui, title)
 	a.frame(p, "Trim", 0, 33, w, 23, c.deep)
 	a.icon(p, "bay", 11, 6, 44)
 	a.label(p, "BayNet", 63, 1, 105, 53, f.display, 25, c.paper)
-	if w >= 410 then
+	local listings = ui.state.phase == "idle"
+	if w >= (if listings then 510 else 410) then
 		a.frame(p, "Divider", 169, 16, 2, 24, c.aqua)
-		a.label(p, title, 187, 2, w - 262, 52, f.bold, 18, c.mint)
+		a.fit(a.label(p, title, 187, 2, w - (if listings then 420 else 262), 52, f.bold, 18, c.mint))
 	end
 	local side = a:touchSize(44)
+	if listings then
+		local width = if w < 395 then 74 else 148
+		a:button(
+			p,
+			"Programs",
+			if width < 100 then "Apps" else "Programs",
+			w - side - width - 19,
+			6,
+			width,
+			44,
+			function()
+				ui:go("apps")
+			end,
+			{
+				icon = if width > 100 then "apps" else nil,
+				iconSize = 26,
+				fill = c.mint,
+				border = false,
+				size = 18,
+			}
+		)
+	end
 	a:button(p, "Close", "", w - side - 7, (56 - side) / 2, side, side, function()
 		ui:go()
 	end, { icon = "close", iconSize = 21, border = false, fill = c.pine, color = c.paper })
@@ -333,14 +396,16 @@ function Counter.computer(ui)
 		local y = if short then 147 else 178
 		a.label(panel, "Pickup message", pad, y, w - pad * 2, 27, f.bold, 17, c.teal)
 		local bubble = a.frame(panel, "Draft", pad, y + 31, w - 2 * pad, h - y - 119, c.mint, 14)
-		local location = if p.owned.shop then "the shop" else "my place"
+		local location = if Catalog.atShop(p) then "the shop" else "my place"
 		a.label(
 			bubble,
 			"Hey "
 				.. person.name
 				.. ", your "
 				.. p.job.model
-				.. " passed all three checks. You can pick it up at "
+				.. (if p.owned.report
+					then " passed. I've attached your report. Pick it up at "
+					else " passed all three checks. You can pick it up at ")
 				.. location
 				.. " now.",
 			15,
@@ -359,7 +424,7 @@ function Counter.computer(ui)
 	else
 		local x = pad
 		local unlocked = p.jobs >= #Catalog.order
-		local title = if p.owned.shop then "Pico Bay Repairs" else "Phone repairs at home"
+		local title = if Catalog.atShop(p) then "Pico Bay Repairs" else "Phone repairs at home"
 		a.fit(
 			a.label(
 				panel,
@@ -373,7 +438,7 @@ function Counter.computer(ui)
 			)
 		)
 		local y = if short then 110 else 137
-		local copy = if p.owned.shop
+		local copy = if Catalog.atShop(p)
 			then "Bring your phone to our shop on the pier. We'll message you when it's ready."
 			else "Cracked screen or a dead battery? Drop your phone at my place. I'll message you when it's ready."
 		a.label(
@@ -420,7 +485,7 @@ function Counter.computer(ui)
 			a.fit(
 				a.label(
 					pick,
-					if p.owned.shop then "Pier storefront" else "Home workshop",
+					if Catalog.atShop(p) then "Pier storefront" else "Home workshop",
 					titleX,
 					height / 2 - 27,
 					inner - titleX - 14,
@@ -455,14 +520,14 @@ function Counter.receipt(ui)
 	local r = p.receipt
 	local short = ui.h < 475
 	local w, h = math.min(428, ui.w - 26), math.min(if short then 385 else 495, ui.h - 18)
-	local x = if ui.portrait then (ui.w - w) / 2 else math.min(ui.w - w - 25, ui.w * 0.54)
+	local x = if ui.portrait or p.job.resale then (ui.w - w) / 2 else math.min(ui.w - w - 25, ui.w * 0.54)
 	local sheet = a:sheet(a.root, "Receipt", x, (ui.h - h) / 2, w, h, c.paper, 17, true)
 	local z = if short then 9 else 15
 	local y = if short then 62 else 88
 	a.icon(sheet, "bay", 18, z, if short then 44 else 54)
 	a.label(
 		sheet,
-		"Paid in full",
+		if p.job.resale then "Phone sold" else "Paid in full",
 		if short then 73 else 81,
 		z,
 		w - 149,
@@ -473,7 +538,7 @@ function Counter.receipt(ui)
 	a.fit(
 		a.right(
 			sheet,
-			string.format("#%03d", p.jobs),
+			string.format("#%03d", p.job.id),
 			w - 90,
 			z,
 			68,
@@ -484,16 +549,27 @@ function Counter.receipt(ui)
 		)
 	)
 	a.dash(sheet, 21, y, w - 42)
-	local line = if short then 25 else 36
+	local line = if short then 23 else 33
 	local rows = {
-		{ Catalog.faults[p.job.fault].title, r.base },
+		{ if p.job.resale then "Buyer offer" else Catalog.faults[p.job.fault].title, r.base },
 		{ "Care bonus", r.bonus },
 	}
+	if (r.report or 0) + (r.material or 0) > 0 then
+		table.insert(rows, {
+			if r.report > 0 and r.material > 0
+				then "Parts & report"
+				elseif r.report > 0 then "CheckPrint report"
+				else "Premium parts",
+			r.report + r.material,
+		})
+	end
 	if r.tip + r.sales + r.cases > 0 then
 		table.insert(rows, { "Shop sales & tips", r.tip + r.sales + r.cases })
 	end
 	for i, item in rows do
-		a.label(sheet, item[1], 22, y + 5 + line * (i - 1), w - 146, line, f.body, if short then 17 else 19)
+		a.fit(
+			a.label(sheet, item[1], 22, y + 5 + line * (i - 1), w - 146, line, f.body, if short then 17 else 19)
+		)
 		a.right(sheet, "$" .. item[2], w - 110, y + 5 + line * (i - 1), 86, line, f.mono, 18)
 	end
 	y += 12 + line * #rows
@@ -502,8 +578,11 @@ function Counter.receipt(ui)
 	a.label(sheet, "+$" .. r.total, 23, y + 4, w - 140, size, f.display, if short then 30 else 39, c.teal)
 	a.right(sheet, "+" .. r.xp .. " XP", w - 148, y + 4, 124, size, f.title, 23, c.teal)
 	local bottom = h - 74
-	local note = if r.egg
-		then "An egg is ready in Buddies!"
+	local note = if p.job.resale
+		then "Net profit  $" .. (r.total - p.job.cost) .. "   /   " .. p.flips .. (if p.flips == 1
+			then " resale"
+			else " resales")
+		elseif r.egg then "An egg is ready in Buddies!"
 		elseif r.up then "Level " .. Catalog.level(p.xp) .. " reached!"
 		elseif p.jobs == 1 then "One more job earns your first egg."
 		else "Your balance is now $" .. p.cash .. "."

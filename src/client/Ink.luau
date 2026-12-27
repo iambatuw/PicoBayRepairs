@@ -133,6 +133,70 @@ function Ink.draw(parent, name, x, y, pixels, color)
 			dot(cx, cy, 3.3)
 			dot(cx, cy, 1.35, if ink == navy then paper else navy)
 		end
+	elseif name == "apps" then
+		for n, tone in { coral, aqua, sun, hex("B69AF5") } do
+			local px, py = 2 + (n - 1) % 2 * 10.8, 2 + math.floor((n - 1) / 2) * 10.8
+			box(px, py, 9.2, 9.2, navy, 0.26)
+			box(px + 1.3, py + 1.3, 6.6, 6.6, tone, 0.2)
+			box(px + 2.1, py + 2.1, 3, 0.96, paper, 0.45)
+		end
+	elseif name == "bugbox" or name == "mite" or name == "gull" or name == "jelly" then
+		local shell = if name == "jelly" then hex("C099FA") elseif name == "gull" then sun else coral
+		if name == "gull" then
+			box(0.6, 9, 6.2, 5, paper, 0.32, 12)
+			box(17.2, 9, 6.2, 5, paper, 0.32, -12)
+		elseif name ~= "jelly" then
+			for i = 0, 1 do
+				stroke(5 + i * 14, 3, 8 + i * 8, 7, 2, ink)
+				dot(5 + 14 * i, 3, 1.9, sun)
+			end
+		end
+		for i = 0, 2 do
+			local xpos = 5.3 + i * 5.5
+			box(xpos, 16, 2.45, 5.3, ink, 0.21)
+			box(xpos + 0.2, 17, 1.8, 3.3, shell, 0.21)
+		end
+		box(3.1, 5, 17.8, 13.8, ink, 0.33)
+		box(4.6, 6.5, 14.8, 10.8, shell, 0.29)
+		box(6.4, 9.4, 11.2, 5.4, navy, 0.4)
+		box(8.6, 10.5, 1.9, 2.9, paper, 0.3)
+		box(13.5, 10.5, 1.9, 2.9, paper, 0.3)
+		if name == "jelly" then
+			box(7, 3, 10, 6, ink, 0.33)
+			box(8, 4, 8, 5, shell, 0.32)
+			box(7.6, 6.5, 8.8, 2, shell, 0.2)
+		end
+	elseif name == "report" then
+		box(4.5, 1.7, 15.2, 20.5, navy, 0.16)
+		box(6, 3.3, 12.2, 17.3, paper, 0.09)
+		box(8, 5.5, 7, 1.7, coral, 0.35)
+		box(8, 8.9, 9, 1.3, sea, 0.35)
+		box(8, 11.9, 6, 1.3, sea, 0.35)
+		dot(17.2, 17.6, 5.9, navy)
+		dot(17.2, 17.6, 4.7, aqua)
+		check(14.4, 17.5, 0.42, navy)
+	elseif name == "exchange" then
+		box(5.4, 1.7, 13.2, 20.6, navy, 0.21)
+		box(7, 3.1, 10, 17.4, aqua, 0.16)
+		stroke(1, 9.5, 20.5, 9.5, 2.4, navy)
+		stroke(17, 5.5, 21.7, 9.5, 2.5, navy)
+		stroke(22, 15, 3, 15, 2.5, navy)
+		stroke(2.5, 15, 6, 18.4, 2.5, navy)
+		dot(5.6, 5.6, 4.5, sun)
+		stroke(5.3, 3.8, 5.9, 7, 1.8, coral)
+	elseif name == "precision" or name == "master" then
+		local trim = if name == "precision" then aqua else sun
+		box(7, 1, 10, 7, navy, 0.28)
+		box(8.9, 2.6, 6.2, 3.5, paper, 0.16)
+		box(1, 5, 22, 16.3, navy, 0.20)
+		box(2.6, 6.6, 18.8, 13.2, trim, 0.18)
+		box(1.9, 11.8, 20.2, 2, navy, 0.07)
+		box(9, 9.2, 6, 7.6, navy, 0.16)
+		box(10.3, 10.5, 3.4, 4.9, paper, 0.16)
+		if name == "master" then
+			dot(19, 17.8, 3.5, coral)
+			check(16.8, 17.5, 0.32, paper)
+		end
 	elseif name == "computer" then
 		box(1, 3, 22, 15.5, ink, 0.19)
 		box(3.1, 5, 17.8, 10.4, aqua, 0.12)

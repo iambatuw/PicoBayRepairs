@@ -1,3 +1,4 @@
+local Devices = require(game:GetService("ReplicatedStorage").Shared.Devices)
 local Build = require(script.Parent.Shape)
 local Display = require(script.Parent.Display)
 local box, disc, round, stamp = Build.box, Build.disc, Build.rounded, Build.stamp
@@ -41,7 +42,26 @@ local function traces(m, x, z, y, w, d)
 	end
 end
 
-local function frame(m, accent)
+-- The separate button flex stays on the board side at the original repair target.
+function Phone.keys(m, device, y, shade)
+	if device.raisedKeys then
+		round(m, "Key shelf", 2.265, y, -0.65, 0.148, 0.29, 4.85, 0.074, device.rim, metal)
+	end
+	local x = if device.raisedKeys then 2.366 else 2.291
+	round(m, "Key", x, y, 1.14, 0.144, 0.164, 1.08, 0.072, shade, metal)
+	if device.brand == "Apple" then
+		box(m, "Mute switch", -x, y, -3.04, 0.116, 0.154, 0.384, device.rim, metal)
+		for _, z in { -2.17, -1.12 } do
+			round(m, "Volume key", -x, y, z, 0.12, 0.174, 0.86, 0.06, shade, metal)
+		end
+	else
+		local length = if device.brand == "Samsung" then 1.96 else 1.58
+		round(m, "Rocker", x, y, -1.61, 0.13, 0.174, length, 0.065, shade, metal)
+		box(m, "Divider", x + 0.01, y, -1.61, 0.137, 0.18, 0.064, device.rim, metal)
+	end
+end
+
+local function frame(m, accent, device)
 	local shade = accent:Lerp(Build.ink("0A253A"), 0.48)
 	local shine = accent:Lerp(Build.ink("FFF6D9"), 0.52)
 	round(m, "Edge shade", 0.101, -0.786, 0.106, 4.764, 0.019, 9.272, 0.616, "10464B")
@@ -67,10 +87,7 @@ local function frame(m, accent)
 			box(m, "Antenna seam", side * 2.178, -0.354, endSign * 3.14, 0.157, 0.437, 0.055, shine)
 		end
 	end
-	round(m, "Key", 2.278, -0.344, 1.14, 0.123, 0.164, 1.08, 0.06, shade, metal)
-	for _, z in { -2.65, -1.60 } do
-		round(m, "Volume key", -2.272, -0.355, z, 0.12, 0.174, 0.86, 0.06, accent, metal)
-	end
+	Phone.keys(m, device, -0.344, shade)
 	box(m, "Copper foil", -0.33, -0.458, 0.86, 2.59, 0.02, 4.04, "A65F42", metal)
 	for x = -1, 1 do
 		box(m, "Thermal strip", x * 0.4 - 0.44, -0.444, 1.09, 0.19, 0.026, 3.39, "D9CC9F")
@@ -135,21 +152,44 @@ local function battery(m)
 	end
 end
 
-local function camera(m)
-	round(m, "Optics mount", -1.22, -0.33, -3.13, 1.6, 0.21, 2.01, 0.223, "536978", metal)
-	round(m, "Lens socket", -1.22, -0.248, -3.13, 1.53, 0.096, 1.92, 0.19, "1B2E40")
-	for _, lens in { { -1.435, -3.54, 0.94 }, { -0.984, -2.68, 0.82 } } do
-		local x, z, d = lens[1], lens[2], lens[3]
-		disc(m, "Lens rim", x, -0.19, z, d, 0.105, alloy, metal)
-		disc(m, "Lens gasket", x, -0.138, z, d * 0.91, 0.039, "091424")
-		disc(m, "Glass", x, -0.112, z, d * 0.70, 0.03, "214A6D")
-		disc(m, "Iris", x, -0.092, z, d * 0.5, 0.021, "09152A")
-		disc(m, "Coating", x + 0.08, -0.077, z - 0.105, d * 0.16, 0.016, "73C3CF")
-		disc(m, "Pin light", x - 0.087, -0.073, z + 0.078, 0.063, 0.012, "ADC8E6")
+-- Build in the same plane for both the cartridge and the larger rear cover.
+function Phone.optics(m, device, x0, y, z0, k, accent)
+	local cluster = device.cluster
+	local mounting = accent:Lerp(Build.ink("F6F8FF"), 0.35)
+	if cluster == "rings" then
+		for _, offset in { -0.47, 0.47 } do
+			disc(m, "Orbit", x0 - 0.1 * k, y, z0 + offset * k, 0.93 * k, 0.102, device.rim, metal)
+			disc(m, "Inlay", x0 - 0.1 * k, y + 0.04, z0 + offset * k, 0.85 * k, 0.04, "172338")
+		end
+	elseif cluster ~= "stack" then
+		local radius = if cluster == "capsule" then 0.75 elseif cluster == "diagonal" then 0.4 else 0.18
+		local face = if cluster == "square" or cluster == "capsule" then "162136" else mounting
+		round(m, "Camera trim", x0, y, z0, 1.52 * k, 0.096, 1.91 * k, radius * k, device.rim, metal)
+		round(m, "Inlay", x0, y + 0.048, z0, 1.46 * k, 0.025, 1.85 * k, (radius - 0.03) * k, face)
+		if cluster == "split" then
+			box(m, "Divide", x0 + 0.16 * k, y + 0.061, z0, 0.027 * k, 0.012, 1.84 * k, device.rim)
+		elseif cluster == "diagonal" then
+			disc(m, "Microphone", x0 - 0.43 * k, y + 0.069, z0 + 0.51 * k, 0.113 * k, 0.023, graphite)
+		end
 	end
-	disc(m, "Flash", -0.689, -0.153, -3.631, 0.295, 0.064, "FFE9A2")
-	disc(m, "Infrared", -1.66, -0.152, -2.551, 0.27, 0.065, "ADB8AC", metal)
-	disc(m, "Infrared", -1.66, -0.111, -2.551, 0.19, 0.024, "231E34")
+	for _, lens in device.lenses do
+		local x, z, d = x0 + lens[1] * k, z0 + lens[2] * k, lens[3] * k
+		disc(m, "Lens rim", x, y + 0.066, z, d, 0.135, device.rim, metal)
+		disc(m, "Lens gasket", x, y + 0.134, z, d * 0.89, 0.039, "091424")
+		disc(m, "Glass", x, y + 0.16, z, d * 0.66, 0.03, "28577B")
+		disc(m, "Iris", x, y + 0.181, z, d * 0.46, 0.021, "09152A")
+		disc(m, "Coating", x + d * 0.1, y + 0.197, z - d * 0.14, d * 0.18, 0.016, "78D8DB")
+		disc(m, "Pin light", x - d * 0.11, y + 0.2, z + d * 0.12, d * 0.089, 0.012, "D5F3FF")
+	end
+	local light = device.flash
+	local x, z = x0 + light[1] * k, z0 + light[2] * k
+	disc(m, "Flash bezel", x, y + 0.05, z, light[3] * k, 0.105, "E4A84A", metal)
+	disc(m, "Flash", x, y + 0.106, z, light[3] * k * 0.81, 0.032, "FFF3BB")
+end
+
+local function camera(m, accent, device)
+	round(m, "Optics mount", -1.22, -0.33, -3.13, 1.6, 0.21, 2.01, 0.223, "536978", metal)
+	Phone.optics(m, device, -1.22, -0.269, -3.13, 1, accent)
 end
 
 local function notch(m)
@@ -289,6 +329,7 @@ local builders = {
 
 function Phone.build(parent, job)
 	local phone = { parts = {}, pads = {}, tabs = {}, screws = {}, contacts = {}, marks = {} }
+	local device = Devices.identify(job)
 	local accent = Build.ink(job.color or "FFA755")
 	for _, part in { "frame", "camera", "board", "notch", "battery", "speaker", "port", "button" } do
 		-- A housing transfer carries its pre-installed controls and lower modules.
@@ -296,7 +337,7 @@ function Phone.build(parent, job)
 			and (part == "button" or part == "speaker" or part == "port" or part == "notch")
 		local slot = Phone.slots[part]
 		local m = Build.model(if attached then phone.parts.frame else parent, part, cf(slot[1], -0.22, slot[2]))
-		builders[part](m, accent)
+		builders[part](m, accent, device)
 		phone.parts[part] = m
 		if part == job.fault then
 			local x, z = slot[1], slot[2]

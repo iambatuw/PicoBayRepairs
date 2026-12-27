@@ -1,3 +1,4 @@
+local Devices = require(game:GetService("ReplicatedStorage").Shared.Devices)
 -- State-driven physical choreography. A fresh client can enter at any
 -- ticket index, including a partly completed row, without replaying taps.
 local B = require(script.Parent.Shape)
@@ -61,7 +62,7 @@ function Sequence.new(parent, job, origin)
 		{ origin = origin, job = job, pivots = {}, motions = {}, goals = {}, first = true },
 		Sequence
 	)
-	local assembly = B.model(nil, "Pico  •  " .. (job.model or "Phone"))
+	local assembly = B.model(nil, "Pico  •  " .. Devices.identify(job).title)
 	self.model = assembly
 	Mat.build(assembly, job)
 	self.phone = Phone.build(assembly, job)

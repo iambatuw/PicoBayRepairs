@@ -35,7 +35,7 @@ def verify(root):
         visit(item, ())
     modules = {path[-1] for path, (kind, _) in scripts.items() if kind == "ModuleScript"}
     for key, (_, code) in scripts.items():
-        for target in re.findall(r'\brequire\((.+)\)\s*$', code, re.MULTILINE):
+        for target in re.findall(r'\brequire\(((?:[^()\n]|\([^()\n]*\))+)\)', code):
             # The game's static imports use dotted paths or WaitForChild("Name").
             name = re.search(r'(\w+)["\)]*$', target)
             if name and name[1] not in modules:

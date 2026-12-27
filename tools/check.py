@@ -11,12 +11,13 @@ from build import ROOT, verify
 
 def check(binary_dir=None):
     files = sorted((ROOT / "src").rglob("*.luau"))
+    tools = sorted((ROOT / "tools").glob("*.luau"))
     tests = sorted((ROOT / "tests").glob("*.spec.luau"))
     if not files or not tests:
         raise ValueError("Missing game code or tests")
     for tool, args in [
-        ("luau-compile", ["--null", *files, *tests]),
-        ("luau-analyze", [*files, *tests]),
+        ("luau-compile", ["--null", *files, *tests, *tools]),
+        ("luau-analyze", [*files, *tests, *tools]),
         ("luau", tests),
     ]:
         executable = binary_dir / tool if binary_dir else tool

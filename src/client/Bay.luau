@@ -70,7 +70,7 @@ end
 
 function Bay:update(state)
 	local owned = state.owned or {}
-	local shop = owned.shop == true
+	local shop = owned.shop == true and not state.atHome
 	if self.shop ~= shop then
 		self.shop = shop
 		if self.room then
@@ -109,7 +109,11 @@ end
 function Bay:view(name, aspect)
 	local a = math.clamp(aspect or 16 / 9, 0.37, 3.6)
 	local p = math.clamp((1.4 - a) / 0.73, 0, 1)
-	if name == "door" then
+	if name == "opening" then
+		local eye = V(3.6 - 2.8 * p, 6.8, 16)
+		local look = V(1.8 - 1.25 * p, 3.8, 0)
+		return CFrame.lookAt(eye, look), math.clamp(math.deg(2 * math.atan(0.33 / a)), 41, 79)
+	elseif name == "door" then
 		local eye = V(8 - 1.9 * p, 5.4, 14)
 		local look = V(7.75 - 1.85 * p, 2.6 - 1.15 * p, 1.8)
 		return CFrame.lookAt(eye, look), 37 + 12 * p

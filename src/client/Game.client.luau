@@ -49,6 +49,20 @@ local Foley = require(source:WaitForChild("Foley"))
 local Bay = require(source:WaitForChild("Bay"))
 local Cast = require(source:WaitForChild("Cast"))
 local Bench = require(source:WaitForChild("Bench"))
+local Chart = require(source:WaitForChild("Chart"))
+local Programs = require(source:WaitForChild("Programs"))
+local Trade = require(source:WaitForChild("Trade"))
+local Boutique = require(source:WaitForChild("Boutique"))
+local pages = {
+	map = Chart.draw,
+	supplies = Programs.shop,
+	apps = Programs.shop,
+	lab = Programs.lab,
+	boutique = Boutique.draw,
+	market = Trade.market,
+	sell = Trade.sell,
+	album = Trade.album,
+}
 local line = ReplicatedStorage:WaitForChild("PicoLine")
 local world = Instance.new("Folder")
 world.Name = "MyWorkshop"
@@ -156,12 +170,15 @@ function ui:redraw()
 	end
 	local a = self.kit
 	root:ClearAllChildren()
-	self.spot, self.travel = nil, nil
+	self.spot, self.travel, self.pins = nil, nil, nil
 	a.buttons, a.primary, a.main = {}, nil, nil
 	self.selection = 0
 	local phase = self.state.phase
 	local page = self.page
-	if page == "computer" then
+	Chart.show(self, world)
+	if pages[page] then
+		pages[page](self)
+	elseif page == "computer" then
 		Counter.computer(self)
 	elseif page then
 		Desk[page](self)
@@ -190,7 +207,10 @@ function ui:redraw()
 end
 
 function ui:cameraName()
-	if self.page == "computer" then
+	if self.island then
+		return "island"
+	end
+	if self.page == "computer" or self.page == "apps" or self.page == "lab" or self.page == "sell" then
 		return "computer"
 	end
 	if self.stage == "bench" then
@@ -200,6 +220,9 @@ function ui:cameraName()
 		return "home"
 	end
 	local phase = self.state.phase
+	if self.state.job and self.state.job.resale then
+		return "home"
+	end
 	if self.busy and phase == "repair" then
 		return "door"
 	end
@@ -209,13 +232,14 @@ function ui:cameraName()
 	return "home"
 end
 
-function ui:go(name)
+function ui:go(name, tab)
 	if self.busy then
 		return
 	end
 	self.page = name
+	self.reveal, self.showResult, self.installClip, self.tilePressed = nil, nil, nil, nil
 	if name == "upgrade" then
-		self.tab = if self.state.jobs >= 4 and not self.state.owned.shop then "Shop" else "Tools"
+		self.tab = tab or (if self.state.jobs >= 4 and not self.state.owned.shop then "Shop" else "Tools")
 	end
 	if name == "buddies" then
 		self.petPreview = nil
@@ -276,10 +300,38 @@ end
 
 local stepSounds =
 	{ unscrew = "driver", screw = "driver", peel = "peel", heat = "check", seal = "check", test = "pop" }
+
+function ui:openShop()
+	self.page = nil
+	self.busy = true
+	self.spot, self.pins = nil, nil
+	self.kit.buttons, self.kit.primary = {}, nil
+	self.opening = os.clock()
+	self.jump = true
+	root:ClearAllChildren()
+	Chart.show(self, world)
+	self.foley:play("bell")
+	local width = math.min(388, self.w - 34)
+	local banner =
+		self.kit:sheet(root, "Opening", (self.w - width) / 2, self.h - 96, width, 70, c.lemon, 17, true)
+	self.kit.icon(banner, "shop", 13, 10, 50)
+	self.kit.fit(self.kit.label(banner, "Open for business!", 74, 0, width - 88, 70, f.display, 28))
+	self.kit:burst(banner, width / 2, 13)
+	task.delay(1.85, function()
+		self.opening = nil
+		self.busy = false
+		self:redraw()
+	end)
+end
+
 function ui:receive(data, event)
 	local before = self.state
 	local initial = before == nil
 	self.state = data
+	if data.job then
+		local selection = data.settings.finish
+		data.job.finish = if data.passes and data.passes[selection] then selection else nil
+	end
 	data.steps = if data.job then Repairs.plan(data.job.fault) else {}
 	data.step = if data.phase == "repair" then data.steps[data.index] else nil
 	self.kit.still = data.settings.still or GuiService.ReducedMotionEnabled
@@ -296,7 +348,12 @@ function ui:receive(data, event)
 		self.foley:play("bell")
 	elseif event == "take" then
 		self.foley:play("swipe")
-	elseif event == "pay" then
+	elseif event == "source" then
+		self.page = nil
+		Chart.show(self, world)
+		self.foley:play("swipe")
+	elseif event == "pay" or event == "sell" then
+		self.page = nil
 		self.celebrate = true
 		self.foley:play("pay")
 	elseif event == "hatch" then
@@ -306,12 +363,37 @@ function ui:receive(data, event)
 		self:notice(Catalog.pets[data.pet].name .. " is on duty.")
 	elseif event == "buy" then
 		self.foley:play("pay")
-		self.page = nil
-		local item = Catalog.goods[self.purchase]
-		if item then
-			self:notice(item.name .. " unlocked.")
-		end
+		local name = self.purchase
+		local item = Catalog.item(name)
 		self.purchase = nil
+		if before and not before.owned.shop and data.owned.shop and not self.kit.still then
+			self:openShop()
+			return
+		end
+		if self.page ~= "apps" and self.page ~= "supplies" then
+			self.page = nil
+		end
+		if item then
+			self:notice(item.name .. (if item.tab == "Software" then " installed." else " unlocked."))
+		end
+	elseif event == "travel" then
+		self.page = nil
+		self.foley:play("bell")
+		self:notice(if Catalog.atShop(data) then "Back at the shop." else "Back at the home workshop.")
+	elseif event == "finish" then
+		self.foley:play("check")
+		self:notice("Your next repair will use this theme.")
+	elseif event == "sample" or event == "eject" then
+		self.installClip = event == "sample"
+		self.reveal, self.showResult = false, false
+		self.foley:play(if event == "sample" then "open" else "swipe")
+	elseif event == "tile" then
+		self.reveal = false
+		self.tilePressed = true
+		self.foley:play("pop", 1.1)
+	elseif event == "cleared" then
+		self.showResult, self.labBurst = true, true
+		self.foley:play(if data.result.cash > 0 then "pay" else "check")
 	elseif event == "step" and before and before.step then
 		self.foley:play(stepSounds[before.step.kind] or "snap")
 	end
@@ -336,6 +418,11 @@ end
 line.OnClientEvent:Connect(function(kind, data, extra, key, value)
 	if kind == "state" then
 		ui:receive(data, extra)
+	elseif kind == "passes" and ui.state then
+		ui.state.passes = data
+		if ui.page == "boutique" then
+			ui:redraw()
+		end
 	elseif kind == "mark" then
 		local p = ui.state
 		if not p or not p.job or data ~= p.job.id or extra ~= p.index or not p.step then
@@ -476,16 +563,32 @@ RunService:BindToRenderStep("PicoView", Enum.RenderPriority.Camera.Value + 5, fu
 	local name = ui:cameraName()
 	local size = cam.ViewportSize
 	local cf, angle
-	if name == "bench" then
+	local aspect = size.X / math.max(1, size.Y)
+	if name == "island" then
+		cf, angle = Chart.view(ui, dt, cam)
+	elseif name == "bench" then
 		cf, angle = ui.hand:view()
+	elseif ui.opening then
+		local close, near = ui.bay:view("opening", aspect)
+		local far, wide = ui.bay:view("home", aspect)
+		local t = math.clamp((os.clock() - ui.opening - 0.21) / 1.22, 0, 1)
+		t = t * t * (3 - 2 * t)
+		cf, angle = close:Lerp(far, t), near + (wide - near) * t
 	else
-		cf, angle = ui.bay:view(name, size.X / math.max(1, size.Y))
+		cf, angle = ui.bay:view(name, aspect)
 	end
-	local alpha = if ui.jump or ui.kit.still or name == "bench" then 1 else 1 - math.exp(-dt * 9.2)
+	local alpha = if ui.jump
+			or ui.kit.still
+			or ui.opening
+			or name == "bench"
+			or name == "island"
+		then 1
+		else 1 - math.exp(-dt * 9.2)
 	ui.jump = false
 	cam.CFrame = cam.CFrame:Lerp(cf, alpha)
 	cam.FieldOfView = cam.FieldOfView + (angle - cam.FieldOfView) * alpha
-	cam.Focus = cam.CFrame * CFrame.new(0, 0, -(if name == "bench" then cf.Y else 14))
+	cam.Focus = cam.CFrame
+		* CFrame.new(0, 0, -(if name == "bench" then cf.Y elseif name == "island" then 86 else 14))
 	if not ui.state then
 		return
 	end
@@ -499,6 +602,7 @@ RunService:BindToRenderStep("PicoView", Enum.RenderPriority.Camera.Value + 5, fu
 		ui.bench:step(dt)
 	end
 	followMarker(dt, cam)
+	Chart.project(ui, cam)
 	if ui.travel then
 		local v = ui.travel
 		v.bar.Size = U(v.w * math.min(1, (os.clock() - v.time) / v.duration), 6)

@@ -123,7 +123,7 @@ end
 
 local function visitor(job, returning, travel)
 	local rig = Art.person(job.customer)
-	rig.phone = Art.phone(job.color, not returning and job.fault == "display")
+	rig.phone = Art.phone(job.color, not returning and job.fault == "display", job)
 	rig.grip = Art.grip(rig)
 	if returning then
 		rig.payment = Art.payment()
@@ -404,7 +404,7 @@ function Cast:update(state, anchors)
 	end
 
 	for slot, key in ipairs({ "clerk", "tech" }) do
-		local hired = state.owned[key]
+		local hired = state.owned[key] and not state.atHome
 		if hired and not self.staff[slot] then
 			local rig = Art.person(8 + slot)
 			Art.equipment(rig, slot == 1)

@@ -211,6 +211,9 @@ function Repairs.window(owned)
 end
 
 function Repairs.duration(step, owned)
+	if step.kind == "seal" or step.kind == "install" then
+		return step.seconds * (if owned.master then 0.52 elseif owned.precision then 0.76 else 1)
+	end
 	if step.kind == "heat" and owned.heat then
 		return step.seconds * 0.5
 	end

@@ -22,6 +22,18 @@ end
 function Workshop.new(catalog, repairs, saved, draw)
 	local p = saved or fresh()
 	assert(p.version == 1, "Unreadable profile version")
+	-- Add new collections lazily. Existing workshop profiles retain their current ticket.
+	p.records = p.records or {}
+	p.flips = p.flips or 0
+	p.samples = p.samples or 0
+	p.claims = p.claims or 0
+	p.serial = p.serial or math.max(p.jobs + p.flips, p.job and p.job.id or 0)
+	if p.job then
+		local spec = catalog.devices.identify(p.job)
+		p.job.device = spec.key
+		p.job.model = if #spec.name <= 3 then spec.title else spec.name
+		p.job.material = p.job.material or "standard"
+	end
 	local self = setmetatable({
 		catalog = catalog,
 		repairs = repairs,
@@ -54,7 +66,7 @@ function Workshop:enter(index, now)
 	local p = self.data
 	local step = self.steps[index]
 	p.index = index
-	p.progress = if step then self.repairs.start(step, p.owned) else {}
+	p.progress = if step and self.catalog.atShop(p) then self.repairs.start(step, p.owned) else {}
 	p.phase = if step then "repair" else "fixed"
 	self.contact = nil
 	self.last = now
@@ -126,23 +138,110 @@ function Workshop:work(now, verb, key, index, seconds)
 	return true, "mark"
 end
 
+function Workshop:issue(job)
+	local p = self.data
+	p.serial += 1
+	job.id = p.serial
+	job.material = self.catalog.material(p)
+	p.job = job
+	p.errors = 0
+	self.steps = self.repairs.plan(job.fault)
+end
+
+function Workshop:lab(verb, key)
+	local p, bugs = self.data, self.catalog.bugs
+	if not p.owned.bugbox or not key then
+		return false
+	end
+	if verb == "sample" then
+		if p.lab then
+			return false
+		end
+		for i, strain in ipairs(bugs.strains) do
+			if key == strain.key then
+				p.samples += 1
+				p.lab = bugs.start(i, p.samples, self.draw)
+				p.result = nil
+				return true, "sample"
+			end
+		end
+		return false
+	end
+	local lab = p.lab
+	if not lab then
+		return false
+	end
+	if verb == "eject" then
+		if tostring(lab.id) ~= key then
+			return false
+		end
+		p.lab = nil
+		return true, "eject"
+	end
+	local tile = tonumber(string.sub(key, -1))
+	if not tile or tile < 1 or tile > 9 or bugs.code(lab, tile) ~= key then
+		return false
+	end
+	bugs.press(lab, tile)
+	if lab.board ~= 0 then
+		return true, "tile"
+	end
+	local paid = p.claims < p.jobs
+	local strain = bugs.strains[lab.which]
+	p.result = {
+		which = lab.which,
+		turns = lab.turns,
+		cash = if paid then strain.reward else 0,
+		xp = if paid then strain.xp else 0,
+	}
+	if paid then
+		p.claims += 1
+		p.cash += p.result.cash
+		p.xp += p.result.xp
+	end
+	p.lab = nil
+	return true, "cleared"
+end
+
 function Workshop:idle(now, verb, key)
 	local p, catalog = self.data, self.catalog
-	if verb == "post" then
+	if verb == "sample" or verb == "tile" or verb == "eject" then
+		return self:lab(verb, key)
+	elseif verb == "travel" then
+		if not p.owned.shop or (key ~= "shop" and key ~= "home") or catalog.atShop(p) == (key == "shop") then
+			return false
+		end
+		p.atHome = key == "home"
+	elseif verb == "source" then
+		if not p.owned.exchange then
+			return false
+		end
+		for slot = 1, 3 do
+			local lot = catalog.lot(p, slot)
+			if key == lot.lot and p.cash >= lot.cost then
+				p.cash -= lot.cost
+				self:issue(lot)
+				self:enter(1, now)
+				return true, "source"
+			end
+		end
+		return false
+	elseif verb == "post" then
 		if key and (p.jobs < #catalog.order or not catalog.faults[key]) then
 			return false
 		end
-		p.job = catalog.job(p.jobs, key)
-		self.steps = self.repairs.plan(p.job.fault)
+		self:issue(catalog.job(p.jobs, key))
 		p.phase = "arriving"
-		p.due = now + (if p.owned.clerk then 3 else 5)
-		p.errors = 0
+		p.due = now + (if catalog.atShop(p) and p.owned.clerk then 3 else 5)
 	elseif verb == "buy" then
 		if catalog.lock(p, key) then
 			return false
 		end
 		p.cash -= catalog.price(p, key)
 		p.owned[key] = true
+		if key == "shop" then
+			p.atHome = false
+		end
 	elseif verb == "hatch" then
 		local eggs, choices = catalog.egg(p)
 		if eggs <= 0 or #choices == 0 then
@@ -186,16 +285,25 @@ function Workshop:act(now, verb, key, ticket, index, seconds)
 		self:enter(1, now)
 	elseif p.phase == "repair" then
 		return self:work(now, verb, key, index, seconds)
-	elseif p.phase == "fixed" and verb == "ready" then
+	elseif p.phase == "fixed" and not p.job.resale and verb == "ready" then
 		p.phase = "returning"
-		p.due = now + (if p.owned.clerk then 2 else 3)
-	elseif p.phase == "pickup" and verb == "pay" then
+		p.due = now + (if self.catalog.atShop(p) and p.owned.clerk then 2 else 3)
+	elseif
+		(p.phase == "pickup" and not p.job.resale and verb == "pay")
+		or (p.phase == "fixed" and p.job.resale and verb == "sell")
+	then
 		local reward = self.catalog.reward(p)
 		p.phase = "receipt"
 		p.receipt = reward
 		p.cash += reward.total
 		p.xp += reward.xp
-		p.jobs += 1
+		if p.job.resale then
+			p.flips += 1
+		else
+			p.jobs += 1
+		end
+		local device = p.job.device
+		p.records[device] = (p.records[device] or 0) + 1
 		p.stamps[p.job.fault] = (p.stamps[p.job.fault] or 0) + 1
 	elseif p.phase == "receipt" and verb == "next" then
 		p.phase = "idle"

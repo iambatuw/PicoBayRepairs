@@ -1,3 +1,5 @@
+local Devices = require(game:GetService("ReplicatedStorage").Shared.Devices)
+local Themes = require(game:GetService("ReplicatedStorage").Shared.PassCatalog)
 -- Captive parts wells line the right side of the silicone mat. The free
 -- left side is sized for the display, even when it is lying face down.
 local B = require(script.Parent.Shape)
@@ -186,7 +188,16 @@ local function tag(m, job)
 		"PICO   /   " .. string.format("%03d", job.id or 1),
 		"FFF9DF"
 	)
-	stamp(note, "Model", cf(0, 0.061, -0.787), 2.394, 0.298, job.model or "Phone", "193D42", Enum.Font.Code)
+	stamp(
+		note,
+		"Model",
+		cf(0, 0.061, -0.787),
+		2.394,
+		0.298,
+		Devices.identify(job).title,
+		"193D42",
+		Enum.Font.Code
+	)
 	for i = 1, 4 do
 		local z = -0.63 + i * 0.46
 		box(note, "Rule", 0.257, 0.054, z, 1.991, 0.023, 0.025, "87AB9D")
@@ -274,6 +285,52 @@ end
 function Mat.build(parent, job)
 	local m = B.model(parent, "Pico mat")
 	mat(m, job.fault == "frame")
+	local theme = Themes[job.finish]
+	if theme then
+		local body, contrast = B.ink(theme.mat), B.ink(theme.deep)
+		local edits = {
+			[marine] = body,
+			[deep] = contrast,
+			[dark] = contrast:Lerp(body, 0.15),
+			[medium] = B.ink(theme.accent),
+			[mint] = B.ink(theme.light),
+			["246766"] = body:Lerp(B.ink(theme.light), 0.21),
+			["125C5D"] = body:Lerp(B.ink(theme.light), 0.07),
+		}
+		for _, part in m:GetDescendants() do
+			if part:IsA("BasePart") then
+				local shade = edits[string.upper(part.Color:ToHex())]
+				if shade then
+					part.Color = shade
+				end
+			end
+		end
+		for i = 1, 4 do
+			local z = -3.7 + 1.95 * (i - 1)
+			local tint = if i % 2 == 0 then theme.light else theme.accent
+			if job.finish == "sunset" then
+				for k = 0, 2 do
+					round(m, "Ray", -8.7, -0.78, z + 0.149 * k, 1.2 - k * 0.22, 0.014, 0.068, 0.033, tint)
+				end
+				disc(m, "Sun spot", -8.7, -0.779, z - 0.303, 0.417, 0.019, tint)
+			else
+				for j = 0, 2 do
+					local x = -8.86 + j * 0.206
+					disc(m, "Bubble", x, -0.78, z - j * 0.28, 0.38 - j * 0.075, 0.017, tint)
+					disc(m, "Bubble center", x, -0.769, z - j * 0.28, 0.27 - j * 0.075, 0.012, body)
+				end
+			end
+		end
+	end
+	if job.material == "precision" or job.material == "master" then
+		local tint = if job.material == "master" then "FFE670" else "9CE8FF"
+		local trayX = 5.237
+		for i = 1, (if job.material == "master" then 3 else 2) do
+			local x = trayX + 0.42 * (i - 2)
+			local gem = box(m, "Kit grade", x, -0.636, -1.955, 0.212, 0.038, 0.212, tint, alloy)
+			gem.CFrame *= rot(0, math.pi / 4, 0)
+		end
+	end
 	tag(m, job)
 	tools(m, job.fault == "frame")
 	return m

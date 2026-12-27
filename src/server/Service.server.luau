@@ -8,6 +8,8 @@ local Catalog = require(Shared.Catalog)
 local Repairs = require(Shared.Repairs)
 local Workshop = require(script.Parent.Workshop)
 local Vault = require(script.Parent.Vault)
+local Passes = require(script.Parent.Passes)
+local PassCatalog = require(Shared.PassCatalog)
 
 -- The workshop uses a first-person workbench and a private diorama for each player.
 Players.CharacterAutoLoads = false
@@ -24,6 +26,12 @@ local line = Instance.new("RemoteEvent")
 line.Name = "PicoLine"
 local sessions = {}
 local closing = false
+local passes = Passes.new(function(player, flags)
+	local session = sessions[player]
+	if session and session.model and not session.leaving and session.requested then
+		line:FireClient(player, "passes", flags)
+	end
+end)
 
 local function clock()
 	return workspace:GetServerTimeNow()
@@ -33,6 +41,7 @@ local function sync(player, session, event)
 	local data = table.clone(session.model.data)
 	data.travel = if data.due then math.max(0, data.due - clock()) else 0
 	data.saving = live
+	data.passes = passes:flags(player)
 	line:FireClient(player, "state", data, event)
 end
 
@@ -94,6 +103,7 @@ local function flush(player, session)
 end
 
 local function leave(player)
+	passes:remove(player)
 	local session = sessions[player]
 	if not session then
 		return
@@ -157,6 +167,7 @@ local function enter(player)
 			flush(player, session)
 			return
 		end
+		passes:load(player)
 		session.model:advance(clock())
 		if session.requested then
 			sync(player, session, "load")
@@ -190,6 +201,32 @@ line.OnServerEvent:Connect(function(player, verb, key, ticket, index, seconds)
 	if not model then
 		return
 	end
+	if verb == "finish" then
+		if
+			model.data.phase ~= "idle"
+			or type(key) ~= "string"
+			or (key ~= "classic" and not PassCatalog[key])
+		then
+			return
+		end
+		if session.finishPending or now < (session.nextFinish or 0) then
+			return
+		end
+		session.finishPending = true
+		session.nextFinish = now + 0.45
+		local ok = key == "classic" or passes:owns(player, key)
+		session.finishPending = nil
+		if sessions[player] ~= session or session.leaving or closing or model.data.phase ~= "idle" then
+			return
+		end
+		if not ok then
+			line:FireClient(player, "notice", "Could not verify that theme. Try again later.")
+			return
+		end
+		model.data.settings.finish = if key == "classic" then nil else key
+		sync(player, session, "finish")
+		return
+	end
 	local ok, result = model:act(clock(), verb, key, ticket, index, seconds)
 	if result == "hot" or result == "cold" then
 		line:FireClient(player, "miss", result, model.data.errors)
@@ -201,7 +238,15 @@ line.OnServerEvent:Connect(function(player, verb, key, ticket, index, seconds)
 			line:FireClient(player, "mark", ticket, index, key, model.data.progress[key])
 		else
 			sync(player, session, result)
-			if result == "pay" or result == "buy" or result == "hatch" then
+			if
+				result == "pay"
+				or result == "buy"
+				or result == "hatch"
+				or result == "source"
+				or result == "sell"
+				or result == "cleared"
+				or result == "travel"
+			then
 				-- Coalesce purchases without writing for every frame or screw.
 				session.nextSave = math.min(session.nextSave, now + 6)
 			end

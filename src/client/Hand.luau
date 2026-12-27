@@ -254,19 +254,13 @@ function Hand:draw()
 	a.frame(sheet, "TicketTop", 0, 0, width, head, c.deep, 15)
 	a.frame(sheet, "SquareEdge", 0, head - 14, width, 14, c.deep)
 	local number = string.format("%02d / %02d", state.index, #state.steps)
-	a.label(
-		sheet,
-		if compact
-			then state.job.model
-			else state.job.model .. "   /   " .. Catalog.customers[state.job.customer].name,
-		pad,
-		0,
-		inner - 77,
-		head,
-		f.bold,
-		if compact then 15 else 17,
-		c.paper
-	)
+	local kitName = if state.job.material == "master"
+		then "Master"
+		elseif state.job.material == "precision" then "Pro"
+		else nil
+	local brand = if state.job.resale then "Trade" else Catalog.customers[state.job.customer].name
+	local caption = if compact then state.job.model else state.job.model .. "  /  " .. brand
+	a.fit(a.label(sheet, caption, pad, 0, inner - 77, head, f.bold, if compact then 15 else 17, c.paper), 12)
 	a.right(sheet, number, right - 97, 0, 97, head, f.mono, if compact then 14 else 16, c.aqua)
 	local action = step.title
 	local stepY = if portrait then 37 else 46
@@ -335,7 +329,21 @@ function Hand:draw()
 	end
 	if not portrait then
 		a.icon(sheet, names[step.kind] or "tool", pad, height - 34, 23)
-		a.fit(a.label(sheet, step.tool, pad + 28, height - 37, width - pad * 2 - 24, 28, f.bold, 16, c.teal))
+		local tool = if kitName and not compact then kitName .. " · " .. step.tool else step.tool
+		a.fit(
+			a.label(
+				sheet,
+				tool,
+				pad + 28,
+				height - 37,
+				inner - (if compact then 26 else 76),
+				28,
+				f.bold,
+				16,
+				c.teal
+			),
+			12
+		)
 		if not compact then
 			a.right(sheet, "$" .. state.job.quote, width - 85, height - 37, 68, 28, f.mono, 16, c.teal)
 		end

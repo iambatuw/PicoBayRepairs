@@ -1,5 +1,8 @@
 -- The job board, price sheet and receipt all read the same catalog.
 local Catalog = {}
+local Devices = if script then require(script.Parent.Devices) else require("./Devices")
+Catalog.devices = Devices
+Catalog.bugs = if script then require(script.Parent.BugBox) else require("./BugBox")
 
 Catalog.customers = {
 	{
@@ -120,8 +123,17 @@ Catalog.faults = {
 	},
 }
 
-local models = { "Cove S", "Reef Mini", "Luma 8", "Cove Air", "Reef Pro", "Luma 7", "Tide X", "Cove Plus" }
 local colors = { "FA8261", "47C6D7", "7797F8", "F4B4CF", "F6B842", "A8A2F0", "80CCA4", "EA6C89" }
+
+function Catalog.phone(index)
+	local key = Devices.order[(index - 1) % #Devices.order + 1]
+	local spec = Devices.models[key]
+	return {
+		device = key,
+		model = if #spec.name <= 3 then spec.title else spec.name,
+		color = colors[(index - 1) % #colors + 1],
+	}
+end
 
 -- The first eight open listings tour the neighborhood. Later rounds rotate who brings what.
 function Catalog.job(completed, focus)
@@ -130,12 +142,14 @@ function Catalog.job(completed, focus)
 	local person = (index + round * 3 - 1) % #Catalog.customers + 1
 	local fault = focus or Catalog.order[index]
 	local spec = Catalog.faults[fault]
+	local phone = Catalog.phone(person + round)
 	return {
 		id = completed + 1,
 		customer = person,
 		fault = fault,
 		color = colors[person],
-		model = models[(person + round - 1) % #models + 1],
+		model = phone.model,
+		device = phone.device,
 		quote = spec.fee,
 		xp = spec.xp,
 	}
@@ -228,8 +242,82 @@ function Catalog.level(xp)
 	return 1 + math.floor(xp / 100)
 end
 
+Catalog.software = { "bugbox", "report", "exchange" }
+Catalog.kits = { "precision", "master" }
+Catalog.extras = {
+	bugbox = {
+		name = "Bug Box",
+		tab = "Software",
+		price = 45,
+		level = 1,
+		jobs = 1,
+		detail = "Install a pixel virus on your lab phone. Solve the grid to earn up to $65.",
+	},
+	report = {
+		name = "CheckPrint",
+		tab = "Software",
+		price = 135,
+		level = 2,
+		detail = "Send a diagnostic report with each pickup for $14 extra. Unlock Bug Box hints.",
+	},
+	exchange = {
+		name = "Trade Desk",
+		tab = "Software",
+		price = 110,
+		level = 3,
+		detail = "Buy damaged phones at the ferry, rebuild them and sell them on BayNet.",
+	},
+	precision = {
+		name = "Precision kit",
+		tab = "Supplies",
+		price = 240,
+		level = 4,
+		detail = "Better parts and a quick-fit seal. Earn $22 and 10 XP extra per job.",
+		cash = 22,
+		xp = 10,
+	},
+	master = {
+		name = "Master kit",
+		tab = "Supplies",
+		price = 540,
+		level = 7,
+		needs = "precision",
+		detail = "Premium parts, faster fitting and sealing. Earn $48 and 20 XP extra per job.",
+		cash = 48,
+		xp = 20,
+	},
+}
+
+function Catalog.atShop(data)
+	return data.owned.shop == true and data.atHome ~= true
+end
+
+function Catalog.material(data)
+	return if data.owned.master then "master" elseif data.owned.precision then "precision" else "standard"
+end
+
+function Catalog.item(key)
+	return Catalog.goods[key] or Catalog.extras[key]
+end
+
+-- A ferry brings a new trio after each sale. Costs and offers are server derived.
+function Catalog.lot(data, slot)
+	local cycle = data.flips or 0
+	local offset = (slot - 1) * 3 + cycle
+	local device = Catalog.phone(offset + 1)
+	local fault = Catalog.order[(offset + 1) % #Catalog.order + 1]
+	local spec = Catalog.faults[fault]
+	local cost = 25 + slot * 25 + (offset % 3) * 5
+	local margin = spec.fee + 15 * slot
+	device.customer = offset % #Catalog.customers + 1
+	device.fault, device.cost, device.quote = fault, cost, cost + margin
+	device.resale, device.xp = true, spec.xp
+	device.lot = tostring(cycle) .. "/" .. slot
+	return device
+end
+
 function Catalog.price(data, key)
-	local item = Catalog.goods[key]
+	local item = Catalog.item(key)
 	if item.tab == "Tools" and data.pet == "otter" then
 		return math.floor(item.price * 0.8)
 	end
@@ -237,7 +325,7 @@ function Catalog.price(data, key)
 end
 
 function Catalog.lock(data, key)
-	local spec = Catalog.goods[key]
+	local spec = Catalog.item(key)
 	if not spec then
 		return "Unknown item"
 	end
@@ -245,10 +333,10 @@ function Catalog.lock(data, key)
 		return "Owned"
 	end
 	if spec.needs and not data.owned[spec.needs] then
-		return "Open the shop first"
+		return if spec.needs == "precision" then "Get Precision first" else "Open the shop first"
 	end
 	if spec.jobs and data.jobs < spec.jobs then
-		return "Finish " .. spec.jobs .. " jobs"
+		return if spec.jobs == 1 then "Finish one job" else "Finish " .. spec.jobs .. " jobs"
 	end
 	if Catalog.level(data.xp) < spec.level then
 		return "Level " .. spec.level
@@ -274,20 +362,29 @@ end
 function Catalog.reward(data)
 	local job = data.job
 	local bonus = if data.errors == 0 then 10 else 0
-	local cases = if data.owned.shelves then 24 else 0
-	local sales = if data.owned.clerk then 18 else 0
-	local tip = if data.pet == "cat" then 15 else 0
-	local xp = job.xp + (if data.owned.lights then 20 else 0) + (if data.pet == "bird" then 15 else 0)
+	local shop = Catalog.atShop(data)
+	local cases = if shop and data.owned.shelves then 24 else 0
+	local sales = if shop and data.owned.clerk then 18 else 0
+	local tip = if data.pet == "cat" and not job.resale then 15 else 0
+	local kit = Catalog.extras[job.material]
+	local material = if kit then kit.cash else 0
+	local report = if data.owned.report and not job.resale then 14 else 0
+	local xp = job.xp
+		+ (if shop and data.owned.lights then 20 else 0)
+		+ (if data.pet == "bird" then 15 else 0)
+		+ (if kit then kit.xp else 0)
 	return {
 		base = job.quote,
 		bonus = bonus,
 		cases = cases,
 		sales = sales,
 		tip = tip,
-		total = job.quote + bonus + cases + sales + tip,
+		material = material,
+		report = report,
+		total = job.quote + bonus + cases + sales + tip + material + report,
 		xp = xp,
 		up = Catalog.level(data.xp + xp) > Catalog.level(data.xp),
-		egg = data.jobs < 6 and data.jobs % 2 == 1,
+		egg = not job.resale and data.jobs < 6 and data.jobs % 2 == 1,
 	}
 end
 

@@ -4,9 +4,11 @@
 
 Hana dropped her phone on the flower cart. There’s a crack through the lighthouse on her lock screen and one corner of the glass still won’t lift. Get the heat gun back over that last strip, save her phone and put the money toward a shop on the pier.
 
-[Open the standalone place](PicoBayRepairs.rbxlx) · [Art direction](DESIGN.md) · [Game design](PRODUCT.md)
+[Download the Studio place](https://github.com/iambatuw/PicoBayRepairs/raw/refs/heads/main/PicoBayRepairs.rbxlx) · [Art direction](DESIGN.md) · [Game design](PRODUCT.md) · [Launch notes](docs/LAUNCH.md)
 
-![Nine strips have released. The top and right edges still need heat.](docs/heat.jpg)
+![The home workshop, storefront, supply counter and ferry market in Pico Bay.](docs/island.jpg)
+
+*These screenshots include a Studio test profile with a shop and equipment. A new workshop starts at home with $0.*
 
 ## First shift
 
@@ -20,7 +22,7 @@ Download the raw **PicoBayRepairs.rbxlx** file, open it in Roblox Studio and pre
 
 The bench is a simplified game. Use a suitable professional repair guide for real hardware.
 
-![The glass rests on its hinge while the battery connector is highlighted.](docs/inside.jpg)
+![The display opens on its hinge to expose the ribbon and battery.](docs/ribbon.jpg)
 
 ## Work orders
 
@@ -37,13 +39,50 @@ The bench is a simplified game. Use a suitable professional repair guide for rea
 
 After eight pickups, choose what to advertise on BayNet. The repair log counts completed tickets for each fault. Overheating a pad costs the care bonus for that ticket. You can retry the joint without losing your work.
 
+![Soldering a connector on the work mat.](docs/solder.jpg)
+
+## Phones on the bench
+
+The phone album tracks the models you repair for neighbors and the ones you resell. Find it under **Log**. Each model has its own camera layout, front cutout and case details.
+
+| Maker | Models |
+| --- | --- |
+| Apple | iPhone 15, iPhone 13 |
+| Samsung | Galaxy S24, Galaxy A55 5G |
+| Xiaomi | Xiaomi 14, Redmi Note 13 Pro |
+| HONOR | HONOR 90, HONOR 200 |
+
+These are original stylized models built from Roblox parts. The manufacturers have no affiliation with this project.
+
+![A handset on the rotating display in the phone album.](docs/album.jpg)
+
+## On the computer
+
+Open **Programs** before posting a listing. Pay once with workshop cash.
+
+| Program | Requirement | What it does |
+| --- | --- | --- |
+| Bug Box | First pickup and $45 | Install a fictional pixel virus on a lab phone and clear a 3×3 grid. Each tap flips a tile and its direct neighbors. Each pickup funds one bounty worth up to $65. Practice for free. |
+| CheckPrint | Level 2 and $135 | Attach a diagnostic report to customer repairs for $14 extra. Unlock hints in Bug Box. |
+| Trade Desk | Level 3 and $110 | Buy a damaged phone at the ferry, complete its repair and sell it to a buyer on BayNet. |
+
+The **Ferry market** lists the cost and base profit of three phones. The resale receipt breaks down your bonuses and subtracts what you paid. A sale restocks the ferry. Only customer pickups count toward the storefront, eggs and lab bounties.
+
+![Three offers at the ferry with purchase price, expected sale price and profit.](docs/market.jpg)
+
 ## From home to the harbor
 
-Four deliveries, level 3 and $350 unlock the storefront. Tools work at either location. A better heat gun and driver halve the time their tasks take. A digital iron makes the release window wider.
+Four deliveries, level 3 and $350 unlock the storefront. Open **Map → Shop** to buy it. Return home between jobs whenever you like. Tools work at either location. A better heat gun and driver halve the time their tasks take. A digital iron makes the release window wider.
 
-The case display earns $24 per pickup. Bench lights add 20 XP. Hire Yui to shorten customer trips and add $18 to sales. Hire Sora to handle two of the four screws during disassembly and reassembly.
+At the shop, the case display earns $24 per sale. Bench lights add 20 XP. Hire Yui to shorten customer trips and add $18 to sales. Hire Sora to handle two of the four screws during disassembly and reassembly.
 
-After your second, fourth and sixth jobs, hatch an egg. Each hatch picks from the buddies you have yet to meet. Miso earns $15 tips, Pip saves 20% on tools and Sunny adds 15 XP. One buddy works at a time. There are no Robux purchases.
+After your second, fourth and sixth jobs, hatch an egg. Each hatch picks from the buddies you have yet to meet. Miso earns $15 tips, Pip saves 20% on tools and Sunny adds 15 XP. One buddy works at a time.
+
+Visit **Map → Supplies** for better parts. The **Precision kit** costs $240 at level 4 and adds $22 and 10 XP. At level 7 the **Master kit** costs $540 and replaces that bonus with $48 and 20 XP. The best kit you own speeds up fitting and sealing on new jobs.
+
+![The staffed shop with lights, case display and the harbor outside.](docs/shop.jpg)
+
+**Themes** lets you try two cosmetic mats for free in Studio. Robux checkout is disabled in this build. [Launch notes](docs/LAUNCH.md) cover the two optional passes.
 
 ![The eight neighbors, Yui and Sora, and three bench buddies. Blender render of the in-game models with enlarged companions.](docs/neighbors.png)
 
@@ -56,7 +95,7 @@ After your second, fourth and sixth jobs, hatch an egg. Each hatch picks from th
 | Choose a menu item | Click or tap | Arrows, then Enter | D-pad, then A |
 | Return from a menu | Close button | Q | B |
 
-Open the sliders in the home view for sound and reduced motion. The repair area works in landscape and portrait.
+Open the sliders in the home view for sound and reduced motion. This build was playtested on desktop.
 
 ## Build and test
 
@@ -67,13 +106,15 @@ python tools/build.py
 python tools/check.py
 ```
 
-The build runs Rojo, places the home and harbor in `Workspace.BayPreview` and frames the Studio camera. At runtime the server moves those templates to `ReplicatedStorage.BayArt`. A plain `rojo build -o Game.rbxlx` also runs the game, without the Edit preview. Model files under `src/bay` are checked in. Regenerate them with `python art/bay/build.py` after editing the room or harbor.
+The build runs Rojo, places the home and harbor in `Workspace.BayPreview` and frames the Studio camera. At runtime the server moves those templates to `ReplicatedStorage.BayArt`. A plain `rojo build -o Game.rbxlx` also runs the game, without the Edit preview. Model files under `src/bay` are checked in. Regenerate them with `python art/bay/build.py` after editing the room or harbor. Run `python art/bay/island.py` to rebuild the map.
 
 The check script compiles and analyzes all Luau files, runs the test suites and compares the scripts inside the standalone place with their sources. It also checks the workshop models and imported module names.
 
 | Path | Responsibility |
 | --- | --- |
 | [Catalog](src/shared/Catalog.luau) and [Repairs](src/shared/Repairs.luau) | Orders, prices, timing and steps |
+| [Devices](src/shared/Devices.luau) and [Trade](src/client/Trade.luau) | Phone profiles, album and resale |
+| [Programs](src/client/Programs.luau) and [Bug Box](src/shared/BugBox.luau) | Computer apps and puzzle rules |
 | [Workshop](src/server/Workshop.luau) | Server-side actions, inventory and payment |
 | [Service](src/server/Service.server.luau) and [Vault](src/server/Vault.luau) | Remotes, per-player state, retries and session ownership |
 | [Game](src/client/Game.client.luau) and [Hand](src/client/Hand.luau) | Controls, camera, page changes and tool contacts |

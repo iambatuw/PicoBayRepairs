@@ -196,7 +196,7 @@ def shelves():
 
 def lights():
     g = Group("Lights")
-    for x in (-8.306, -4.556, -.612):
+    for x in (-8.306, -5.16, -2.014):
         lamp = g.sub("Pendant", (x, 7.665, 1.544))
         lamp.disk("Flex", (0, 2.16, 0), .031, 4.329, TEAL)
         lamp.disk("Socket", (0, 0, 0), .136, .327, STEEL)

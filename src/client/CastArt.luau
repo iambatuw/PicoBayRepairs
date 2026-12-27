@@ -1,3 +1,4 @@
+local Devices = require(game:GetService("ReplicatedStorage").Shared.Devices)
 -- A box of jointed toys. Coordinates are local to each pivot, with +Z facing the viewer.
 -- SpecialMesh ellipsoids keep the squash and taper intact in both Workspace and ViewportFrames.
 local Art = {}
@@ -552,7 +553,8 @@ function Art.person(id, portrait)
 	return rig
 end
 
-function Art.phone(color, cracked)
+function Art.phone(color, cracked, job)
+	local device = Devices.identify(job)
 	local model = group(nil, "Handset")
 	piece(model, "Case", color or "58C8B3", CF(), 0.554, 1.006, 0.111)
 	piece(model, "Glass", ink, CF(0, 0, 0.042), 0.519, 0.969, 0.044)
@@ -560,9 +562,21 @@ function Art.phone(color, cracked)
 	piece(model, "Wallpaper", display, CF(0, -0.002, 0.068), 0.474, 0.876, 0.022)
 	oval(model, "Sun", gold, 0.062, 0.159, 0.081, 0.255, 0.251, 0.027)
 	oval(model, "Wave", "158596", 0, -0.011, 0.087, 0.464, 0.164, 0.027, tilt(0, 0, 8))
-	piece(model, "Notch", ink, CF(0, 0.431, 0.083), 0.203, 0.053, 0.027)
+	if device.cutout == "dot" then
+		oval(model, "Camera", ink, 0, 0.399, 0.081, 0.042, 0.042, 0.023)
+	elseif device.cutout == "pill" then
+		oval(model, "Sensors", ink, 0, 0.396, 0.081, 0.166, 0.043, 0.027)
+	else
+		piece(model, "Notch", ink, CF(0, 0.431, 0.083), 0.203, 0.053, 0.027)
+	end
 	piece(model, "Home indicator", paper, CF(0, -0.383, 0.084), 0.161, 0.023, 0.023)
-	oval(model, "Back lens", ink, -0.15, 0.361, -0.059, 0.148, 0.148, 0.057)
+	for _, lens in device.lenses do
+		local x, y, d = 0.135 - lens[1] * 0.15, 0.331 - lens[2] * 0.15, lens[3] * 0.15
+		oval(model, "Lens rim", device.rim, x, y, -0.062, d, d, 0.047)
+		oval(model, "Back lens", ink, x, y, -0.075, d * 0.81, d * 0.81, 0.039)
+	end
+	local flash = device.flash
+	oval(model, "Flash", cream, 0.135 - flash[1] * 0.15, 0.331 - flash[2] * 0.15, -0.062, 0.041, 0.041, 0.026)
 	if cracked then
 		local hit = V(-0.104, 0.171, 0.12)
 		for _, edge in ipairs({

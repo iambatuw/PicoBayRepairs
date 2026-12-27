@@ -1,3 +1,4 @@
+local Devices = require(game:GetService("ReplicatedStorage").Shared.Devices)
 -- An illustrated lock screen, drawn directly on the moving display glass.
 -- Coordinates use the physical panel's 400 x 850 artwork grid.
 local Shape = require(script.Parent.Shape)
@@ -77,13 +78,22 @@ local function segment(parent, name, x1, y1, x2, y2, thickness, color, opacity)
 	)
 end
 
-local function coast(ui, customer)
+local function coast(ui, customer, device)
 	local reflections = {}
 	local dusk = customer == 4 or customer == 7
+	local skyTop = if dusk then "393769" else "115080"
+	local skyMiddle = if dusk then "A473BD" else "27B4CA"
+	if device.brand == "Samsung" then
+		skyTop, skyMiddle = "25315D", "7474D4"
+	elseif device.brand == "Xiaomi" then
+		skyTop, skyMiddle = "144760", "32B5A5"
+	elseif device.brand == "HONOR" then
+		skyTop, skyMiddle = "422D61", "CA6892"
+	end
 	local sky = shape(ui, "Sky", 200, 425, 400, 850, "FFFFFF", 36)
 	gradient(sky, {
-		{ 0, if dusk then "393769" else "115080" },
-		{ 0.24, if dusk then "A473BD" else "27B4CA" },
+		{ 0, skyTop },
+		{ 0.24, skyMiddle },
 		{ 0.44, if dusk then "FF8F84" else "FFCF96" },
 		{ 0.58, "FFC06C" },
 		{ 1, "F18767" },
@@ -158,8 +168,16 @@ local function coast(ui, customer)
 	for i = 1, 4 do
 		shape(ui, "Signal", 27 + 6 * i, 34 - i * 1.5, 4, 3 + i * 3, "FFF8DF", 1)
 	end
-	text(ui, 200, 110, 360, 73, "09:41", "FFFFFF", Enum.Font.GothamMedium)
-	text(ui, 200, 170, 340, 21, "Sunday in Pico Bay", "FEFDDB", Enum.Font.GothamMedium)
+	if device.brand == "Xiaomi" then
+		text(ui, 108, 107, 182, 59, "09:41", "FFFFFF", Enum.Font.GothamBold)
+		text(ui, 116, 161, 210, 19, "Sunday in Pico Bay", "FEFDDB", Enum.Font.GothamMedium)
+	elseif device.brand == "Samsung" then
+		text(ui, 200, 83, 340, 21, "Sunday in Pico Bay", "FEFDDB", Enum.Font.GothamMedium)
+		text(ui, 200, 151, 360, 86, "09:41", "FFFFFF", Enum.Font.GothamBlack)
+	else
+		text(ui, 200, 110, 360, 73, "09:41", "FFFFFF", Enum.Font.GothamMedium)
+		text(ui, 200, 170, 340, 21, "Sunday in Pico Bay", "FEFDDB", Enum.Font.GothamMedium)
+	end
 	return { reflections = reflections, craft = craft, lantern = lantern }
 end
 
@@ -239,14 +257,25 @@ local results = {
 function Display.new(glass, job)
 	local self = setmetatable({}, Display)
 	local ui = Shape.surface(glass, "Lock screen", CFrame.new(0, 0, 0), 4, 8.5, Vector2.new(width, height))
-	self.sky = coast(ui, job.customer)
+	local device = Devices.identify(job)
+	self.sky = coast(ui, job.customer, device)
 	self.clock = 0
 	self.accumulator = 0
 	self.results = results[job.fault]
 	self.checks = {}
-	shape(ui, "Camera housing", 200, 32, 101, 26, "081721", 16)
-	shape(ui, "Front lens", 234, 32, 16, 16, "183145", 9)
-	shape(ui, "Front lens", 232, 30, 5, 5, "3D6682", 3)
+	local lensX, lensY = 200, 29
+	if device.cutout == "pill" then
+		shape(ui, "Camera housing", 200, 32, 109, 30, "081721", 16)
+		lensX, lensY = 236, 32
+	elseif device.cutout == "notch" then
+		shape(ui, "Sensor strip", 200, 17, 174, 48, "09192E", 18)
+		shape(ui, "Ear grille", 200, 14, 69, 6, "35495A", 4)
+		lensX, lensY = 139, 21
+	else
+		shape(ui, "Camera ring", lensX, lensY, 24, 24, "081721", 12)
+	end
+	shape(ui, "Front lens", lensX, lensY, 16, 16, "183145", 9)
+	shape(ui, "Front lens", lensX - 2, lensY - 2, 5, 5, "6588B6", 3)
 	shape(ui, "Battery", 351, 30, 31, 16, "FFFFFF", 4)
 	shape(ui, "Battery", 369, 30, 3, 8, "FFFFFF", 2)
 	shape(ui, "Battery", 351, 30, 27, 12, "204462", 2)
