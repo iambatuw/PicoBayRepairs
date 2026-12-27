@@ -172,10 +172,16 @@ local keyFor = {
 
 function Tools.new(parent, step, owned)
 	local key = keyFor[step.kind] or step.kind
+	if step.kind == "remove" and step.part == "display" then
+		key = "lift"
+	end
 	if not builders[key] then
 		return
 	end
-	local self = setmetatable({ kind = key, part = step.part, clock = 0, spin = 0 }, Tools)
+	local self = setmetatable(
+		{ kind = key, part = step.part, wicking = step.kind == "desolder", clock = 0, spin = 0 },
+		Tools
+	)
 	self.model = B.model(nil, "Tool")
 	self.grip = B.model(self.model, step.tool or key)
 	self.tip, self.jaws = builders[key](self.grip, owned and owned[key])
@@ -238,7 +244,9 @@ local function flow(self, pos, down)
 		local warm = math.min(self.contactTime * 2.4, 1)
 		self.bead.Transparency = if down then 0.8 - 0.68 * warm else 1
 		if down then
-			local diameter = 0.11 + 0.155 * warm + 0.012 * math.sin(self.clock * 25)
+			local diameter = 0.11
+				+ 0.155 * (if self.wicking then 1 - warm else warm)
+				+ 0.012 * math.sin(self.clock * 25)
 			self.bead.Size = v(0.047, diameter, diameter)
 			self.bead.CFrame = cf(pos) * rot(0, 0, math.pi / 2)
 		end
@@ -297,7 +305,7 @@ function Tools:step(dt, worldPoint, down, orientation, spin)
 	self.heading = if self.heading
 		then self.heading + (heading - self.heading) * (1 - math.exp(-dt * 17))
 		else heading
-	local pitch = if kind == "driver" then 1.082 else 0.537
+	local pitch = if kind == "driver" then 1.082 + 0.32 * math.min(self.contactTime * 10, 1) else 0.537
 	if kind == "lift" then
 		pitch = 0
 	end
@@ -309,7 +317,8 @@ function Tools:step(dt, worldPoint, down, orientation, spin)
 	end
 	if self.jaws then
 		for sign, jaw in self.jaws do
-			jaw:PivotTo(self.grip:GetPivot() * cf(2.973, 0, 0) * rot(0, sign * (if down then 0 else 0.037), 0))
+			local gap = 0.037 * (1 - math.min(1, self.contactTime * 12))
+			jaw:PivotTo(self.grip:GetPivot() * cf(2.973, 0, 0) * rot(0, sign * gap, 0))
 		end
 	end
 	local tilt = rot(0, self.heading, 0)

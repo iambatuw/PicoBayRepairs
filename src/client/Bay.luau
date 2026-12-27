@@ -30,7 +30,10 @@ local function move(self, dt)
 	self.nextTick = t + 1 / 30
 	for i, item in self.tide do
 		local wave = sin(t * 1.37 + i * 2.79)
-		if item.glint then
+		if item.direction then
+			local rise = math.cos(t * 1.37 + i * 2.79)
+			item.part:PivotTo(item.rest + item.direction * (wave * 1.23) + V(0, rise * 0.14 - 0.11, 0))
+		elseif item.glint then
 			item.part:PivotTo(item.rest + V(wave * 0.84, 0.184 * wave, 0))
 		else
 			local bob = sin(t * 1.7 + i)
@@ -57,8 +60,18 @@ function Bay.new(parent)
 	self.additions = {}
 	local harbor = clone("Harbor", self.model)
 	for _, part in harbor:GetChildren() do
-		if part.Name == "Trawler" or part.Name == "Sailboat" or part.Name == "Glint" then
-			table.insert(self.tide, { part = part, rest = part:GetPivot(), glint = part.Name == "Glint" })
+		if
+			part.Name == "Trawler"
+			or part.Name == "Sailboat"
+			or part.Name == "Glint"
+			or part.Name == "Swell"
+		then
+			table.insert(self.tide, {
+				part = part,
+				rest = part:GetPivot(),
+				glint = part.Name == "Glint",
+				direction = if part.Name == "Swell" then part.Crest.CFrame.ZVector else nil,
+			})
 		end
 	end
 	self:update({ owned = {} })

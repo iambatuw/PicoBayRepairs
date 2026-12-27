@@ -63,7 +63,21 @@ The phone album tracks the models you repair for neighbors and the ones you rese
 | Orynth | Cairn R, Cairn XT, Cairn R2, Cairn Trail, Ridge X, Ridge XR | O6 |
 | Briselle | Fleur 2, Fleur 3 Pro, Fleur Lite, Fleur 3, Petal S, Petal Max | B5 |
 
-The workshop uses fictional names and original Roblox geometry. Six front camera designs include a [live capsule that expands during diagnostics](docs/capsule.jpg). See the [Cove S display](docs/front.jpg), then compare the [two cells in the Ray Mini](docs/ray-mini.jpg) with the [charging coil in the Kite 8](docs/interior.jpg).
+The workshop uses fictional names and original Roblox geometry. Six front camera designs include a [live capsule that expands during diagnostics](docs/capsule.jpg). Compare the [Cove S display](docs/front.jpg) and [Kite 8 internals](docs/interior.jpg).
+
+### Kai's battery replacement
+
+Kai brings a Ray Mini on your second job. To start there in Studio, run `python tools/showcase.py --rear`, open **build/PicoBayRearDemo.rbxlx** and post a listing. This local demo starts with one delivery, $105 and 50 XP.
+
+| Under the back glass | Under the receiver coil |
+| --- | --- |
+| ![Ray Mini with nine fasteners and the wireless charging coil.](docs/receiver.jpg) | ![The large cell, pull tabs, camera array and stacked board.](docs/ray-mini.jpg) |
+
+Warm the rear seal, lift the glass and collect all nine screws. The graphite cover and charging coil lift together. Disconnect power, pull the two strips and fit the new cell. Leave the display cable connected for this repair. Seat the cover before tightening the screws. The phone turns over for diagnostics after you seal the back.
+
+The **Ray Plus** and **Flare S** use the same rear access. In the album, compare [Coil](docs/album-coil.jpg) with **Inside** on any of these three phones. Once the battery passes all three tests, message [Kai for pickup](docs/pickup.jpg).
+
+The design draws on [WekiHome's Xiaomi 14 Pro teardown as reported by Notebookcheck](https://www.notebookcheck.net/Xiaomi-14-Pro-First-teardown-video-showcases-new-continuously-variable-aperture-camera-and-other-hardware-treats.763980.0.html), [EDN's board analysis](https://www.ednchina.com/news/a12390.html) and a [filmed screen replacement](https://www.youtube.com/watch?v=c14VBayMJkA). Fastener count, placement and timing are game design choices. This is a stylized simulation.
 
 ![A handset on the rotating display in the phone album.](docs/album.jpg)
 
@@ -93,7 +107,7 @@ The upstairs **Studio** is yours. Post listings at the computer and repair phone
 
 ![The upstairs studio with a clear workbench and a view of the sailboat.](docs/shop.jpg)
 
-In **Upgrades → Team**, hire Yui for $235 at level 4 to shorten customer trips and add $18 to sales. Hire Sora for $310 at level 5 to handle two of the four screws during disassembly and reassembly. Each hire has a separate confirmation.
+In **Upgrades → Team**, hire Yui for $235 at level 4 to shorten customer trips and add $18 to sales. Hire Sora for $310 at level 5 to handle two screws during disassembly and two during reassembly. Each hire has a separate confirmation.
 
 | Showroom · Yui | Tech lab · Sora |
 | --- | --- |

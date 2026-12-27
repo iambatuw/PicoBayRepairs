@@ -44,12 +44,43 @@ function Workshop.new(catalog, repairs, saved, draw)
 		p.job.model = if #spec.name <= 3 then spec.title else spec.name
 		p.job.material = p.job.material or "standard"
 	end
+	local steps = {}
+	if p.job then
+		local device = catalog.devices.identify(p.job)
+		steps = repairs.plan(p.job.fault, device)
+		if device.rear and not p.job.rearAccess then
+			-- Match legacy tickets by action, not by a now-shifted step number.
+			if p.phase == "repair" then
+				local old = repairs.plan(p.job.fault)[p.index]
+				local match = false
+				for i, step in ipairs(steps) do
+					if step.kind == old.kind and step.part == old.part then
+						p.index, match = i, true
+						break
+					end
+				end
+				-- Battery-only jobs no longer disturb the display connector.
+				if not match then
+					for i, step in ipairs(steps) do
+						if
+							(old.kind == "unplug" and step.kind == "unplug" and step.part == "battery")
+							or (old.kind == "plug" and step.kind == "plug" and step.part == "battery")
+						then
+							p.index, p.progress = if old.kind == "unplug" then i + 1 else i, {}
+							break
+						end
+					end
+				end
+			end
+			p.job.rearAccess = true
+		end
+	end
 	local self = setmetatable({
 		catalog = catalog,
 		repairs = repairs,
 		data = p,
 		draw = draw or math.random,
-		steps = if p.job then repairs.plan(p.job.fault) else {},
+		steps = steps,
 		budget = 0,
 		last = 0,
 	}, Workshop)
@@ -160,7 +191,9 @@ function Workshop:issue(job)
 	end
 	p.job = job
 	p.errors = 0
-	self.steps = self.repairs.plan(job.fault)
+	local device = self.catalog.devices.identify(job)
+	job.rearAccess = device.rear
+	self.steps = self.repairs.plan(job.fault, device)
 end
 
 function Workshop:lab(verb, key)

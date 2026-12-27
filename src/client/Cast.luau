@@ -122,7 +122,7 @@ local function trip(path, t, seconds, leaving)
 end
 
 local function visitor(job, returning, travel)
-	local rig = Art.person(job.customer)
+	local rig = Art.person(job.customer, false, not returning)
 	rig.phone = Art.phone(job.color, not returning and job.fault == "display", job)
 	rig.grip = Art.grip(rig)
 	if returning then
@@ -169,15 +169,23 @@ local function animateVisitor(rig, path, dt, still)
 	local sway = cos(phase * tau) * walking
 	local planting = sin(phase * tau) * walking
 	local rise = -0.055 * cos(phase * tau * 2) * walking
-	local wave = if still then 0 else beat(atDoor, -0.154, 1.49, 0.393)
+	-- Give the quieter neighbors a shorter greeting, leaving time to show the fault.
+	local lively = rig.id == 2 or rig.id == 4 or rig.id == 8
+	local wave = if still then 0 else beat(atDoor, -0.154, if lively then 1.54 else 1.118, 0.393)
 	if exit then
 		wave *= 1 - ease(exit / 0.258)
 	end
 	local offer = ease((atDoor + 0.224) / 0.59)
 	local reach = if exit then sin(pi * math.clamp(exit / 0.58, 0, 1)) else 0
-	local nod = if exit then sin(pi * math.clamp((exit - 0.376) / 0.596, 0, 1)) else 0
+	local nod = if exit then sin(pi * math.clamp((exit - 0.308) / 0.462, 0, 1)) else 0
 	local accept = if returning and exit then ease((exit - 0.118) / 0.395) else 0
-	local admire = if returning and exit then beat(exit, 0.527, 1.207, 0.294) else 0
+	local admire = if returning and exit then beat(exit, 0.663, 1.237, 0.218) else 0
+	local check = if returning
+			or still
+			or arriving
+			or exit
+		then 0
+		else beat(atDoor % (5.9 + rig.id * 0.16), 1.61, 2.94, 0.412)
 	if exit then
 		offer *= 1 - ease((exit - 0.358) / 0.635)
 	end
@@ -196,9 +204,9 @@ local function animateVisitor(rig, path, dt, still)
 	local head = torso
 		* CF(0, 1.614, 0.011)
 		* rotate(
-			-0.065 + 0.199 * nod + 0.18 * admire + 0.023 * sin(t * 2.47),
-			glance - 0.089 * sway + 0.117 * offer + 0.246 * admire,
-			0.049 * sin(t * 2.163) + 0.051 * wave
+			-0.065 + 0.199 * nod + 0.363 * admire + 0.302 * check + 0.023 * sin(t * 2.47),
+			glance - 0.089 * sway + 0.117 * offer + 0.308 * admire - 0.372 * check,
+			0.049 * sin(t * 2.163) + 0.051 * wave - 0.083 * check
 		)
 	rig.head:PivotTo(root * head)
 	rig.shadow.CFrame = root * CF(0, 0.012, 0.025)
@@ -211,17 +219,18 @@ local function animateVisitor(rig, path, dt, still)
 		local shoulder = torso * V(s * 0.652, 0.373, 0)
 		local hand = shoulder + V(s * 0.163, -1.11 + 0.13 * math.abs(sway), 0.157 - s * sway * 0.557)
 		if s == 1 then
-			local lift = V(1.384 + 0.201 * sin(13.77 * atDoor), 3.28 + 0.071 * cos(13.77 * atDoor), 0.645)
+			local greeting = (if lively then 13.37 else 10.1) * atDoor
+			local lift = V(1.384 + 0.191 * sin(greeting), 3.24 + 0.071 * cos(greeting), 0.713)
 			hand = hand:Lerp(lift, wave)
 			if returning and exit then
-				local takeHand = V(0.599, 2.379 + 0.127 * admire, 1.165)
+				local takeHand = V(0.672, 2.379 + 0.183 * admire, 1.165 - 0.117 * admire)
 				local carry = V(0.812, 1.947 + rise, 0.629)
 				hand = hand:Lerp(takeHand:Lerp(carry, ease((exit - 0.886) / 0.411)), accept)
 			end
 			otherHand = root * CF(hand)
 		else
 			local carry = V(-0.779, 1.937 + breath + rise, 0.639)
-			local front = V(-0.781, 2.39 + breath, 1.033 + reach * 0.243)
+			local front = V(-0.781 + 0.084 * check, 2.39 + breath + 0.109 * check, 1.033 + reach * 0.243)
 			hand = carry:Lerp(front, offer)
 			if exit then
 				hand =
@@ -234,14 +243,20 @@ local function animateVisitor(rig, path, dt, still)
 
 	local send = if exit then ease((exit - 0.114) / 0.463) else 0
 	local take = if exit then ease((exit - 0.393) / 0.393) else 0
-	local hold = if returning then ease((take - 0.54) / 0.46) else 1 - ease(send / 0.46)
+	local hold = if returning then ease((take - 0.78) / 0.22) else 1 - ease(send / 0.22)
 	local heldBy = if returning then otherHand else offerHand
-	rig.grip:PivotTo(heldBy * CF((if returning then 0.119 else -0.074) * hold, -0.024 * hold, 0.206 * hold))
+	-- Measure fingers from the edge of the case. Follow the wrist tilt while
+	-- holding, then curl the tips back into the palm as the handset releases.
+	local side = if returning then 1 else -1
+	local rest = CF(-side * 0.206, 0.206, 0.122)
+		* rotate(-0.214 - 0.246 * (admire + check), -side * 0.126, -side * 0.103)
+	local edge = rest * CF(side * 0.244, -0.214, 0.097)
+	rig.grip:PivotTo(heldBy * CFrame.identity:Lerp(edge, hold))
 	if rig.payment then
 		if send < 1 then
 			rig.payment:PivotTo(
 				offerHand
-					* CF(0.106 - 0.269 * send, 0.141 + 0.379 * sin(send * pi), 0.17 + send * 1.846)
+					* CF(0.206 - 0.269 * send, 0.141 + 0.379 * sin(send * pi), 0.135 + send * 1.846)
 					* rotate(-0.23, send * 0.519, send * 0.58)
 			)
 		else
@@ -255,11 +270,8 @@ local function animateVisitor(rig, path, dt, still)
 			rig.phone = nil
 		elseif not returning or take > 0 then
 			local arc = if returning then 1 - take else send
-			local offset = if returning then -0.147 + arc * 0.254 else 0.201 + arc * 0.343
-			local delivery = CF(offset, 0.234 + 0.236 * sin(arc * pi), 0.173 + arc * 1.797)
-			rig.phone:PivotTo(
-				heldBy * delivery * rotate(-0.212 - arc * 0.323, -0.178 + 0.336 * arc, 0.09 + arc * 0.281)
-			)
+			local delivery = CF(arc * 0.317, 0.236 * sin(arc * pi), arc * 1.797)
+			rig.phone:PivotTo(heldBy * delivery * rest * rotate(-arc * 0.323, 0.336 * arc, arc * 0.281))
 			if not rig.phone.Parent then
 				rig.phone.Parent = rig.model
 			end

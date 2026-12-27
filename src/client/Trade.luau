@@ -49,7 +49,7 @@ local function preview(a, parent, x, y, w, h, phone, view)
 	end
 	local viewport = a.view(sky, "Handset", 0, 0, w, h)
 	viewport:SetAttribute("Still", a.still == true)
-	PhoneStand.mount(viewport, phone, view == "Inside")
+	PhoneStand.mount(viewport, phone, if view == "Coil" then view else view == "Inside")
 	return sky
 end
 
@@ -214,20 +214,26 @@ function Trade.album(ui)
 	local count = records[phone.device] or 0
 	local seen = 0
 	local view = ui.albumView or "Back"
+	local rear = Catalog.devices.identify(phone).rear
+	if view == "Coil" and not rear then
+		view = "Inside"
+	end
 	phone.customer, phone.fault = 1, "preview"
 	preview(a, p, 20, 74, 304, 300, phone, view)
 	local strip = a.frame(p, "Inspect", 20, 384, 304, 48, c.tan, 13)
-	for position, side in { "Back", "Front", "Inside" } do
-		local x = 2 + (position - 1) * 100
+	local views = if rear then { "Back", "Front", "Coil", "Inside" } else { "Back", "Front", "Inside" }
+	local width = 300 / #views
+	for position, side in views do
+		local x = 2 + (position - 1) * width
 		if side == view then
-			a.frame(strip, "Selected", x + 1, 3, 98, 42, c.deep, 10)
+			a.frame(strip, "Selected", x + 1, 3, width - 2, 42, c.deep, 10)
 		else
-			a:target(strip, "View" .. side, x, 0, 100, 48, nil, nil, function()
+			a:target(strip, "View" .. side, x, 0, width, 48, nil, nil, function()
 				ui.albumView = side
 				ui:redraw()
 			end)
 		end
-		a.center(strip, side, x, 0, 100, 48, f.title, 18, if side == view then c.paper else c.ink)
+		a.center(strip, side, x, 0, width, 48, f.title, 18, if side == view then c.paper else c.ink)
 	end
 	a.fit(a.center(p, Catalog.devices.identify(phone).title, 16, 442, 312, 35, f.title, 24))
 	local status = if count == 0 then "No repairs yet" elseif count == 1 then "1 repair" else count .. " repairs"

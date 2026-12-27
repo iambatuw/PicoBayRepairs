@@ -34,7 +34,17 @@ function Targets.list(step, job, origin)
 		local kind = step.kind
 		if kind == "heat" or kind == "seal" then
 			local x, z, axis, length = edge(i)
-			add(list, id, origin, x, if kind == "heat" then 0.037 else -0.053, z, 0.396, axis, length)
+			add(
+				list,
+				id,
+				origin,
+				x,
+				if kind == "heat" then (if layout.rear then 0.239 else 0.037) else -0.053,
+				z,
+				0.396,
+				axis,
+				length
+			)
 		elseif kind == "screw" or kind == "unscrew" then
 			local p = layout.screws[i]
 			add(list, id, origin, p[1], 0.086, p[2], 0.31)
@@ -51,7 +61,9 @@ function Targets.list(step, job, origin)
 		elseif kind == "test" then
 			add(list, id, origin, (i - 2) * 1.2, 0.003, 1.45, 0.458)
 		elseif kind == "lift" or kind == "close" then
-			add(list, id, origin, 0, 0, 0, 0.914)
+			add(list, id, origin, 0, if layout.rear then 0.2 else 0, 0, 0.914)
+		elseif step.part == "shield" then
+			add(list, id, origin, -0.18, 0.069, 2.35, 0.64)
 		else
 			local p = layout.slots[step.part]
 			add(list, id, origin, p[1], -0.059, p[2], p[3])
@@ -74,7 +86,7 @@ function Targets.build(parent)
 end
 
 local idle, seal, hot, done = B.ink("FF642E"), B.ink("F69F39"), B.ink("FFF3AF"), B.ink("2DECA8")
-function Targets.paint(rim, kind, progress)
+function Targets.paint(rim, kind, progress, rear)
 	local heating = kind == "heat" or kind == "lift"
 	local reseal = kind == "seal" or kind == "close"
 	local visible = heating or reseal
@@ -86,7 +98,7 @@ function Targets.paint(rim, kind, progress)
 		row.strip.Transparency = if visible then 0 else 1
 		row.pin.Transparency = if visible and n < 1 then 0 else 1
 		row.strip.Material = if n > 0 and n < 1 then Enum.Material.Neon else Enum.Material.SmoothPlastic
-		local y = if heating then 0.017 else -0.074
+		local y = if heating then (if rear then 0.234 else 0.017) else -0.074
 		if row.height ~= y then
 			local pos = row.strip.CFrame.Position
 			row.strip.CFrame = cf(pos.X, y, pos.Z)
@@ -123,7 +135,7 @@ function Targets.outline(parent)
 end
 
 function Targets.place(corners, step, progress, origin, layout)
-	local fitting = step and step.kind == "install"
+	local fitting = step and step.kind == "install" and step.part ~= "shield"
 	local alpha = if fitting then math.min((progress[step.part] or 0) * 1.5, 1) else 1
 	for _, c in corners do
 		c.arm.Transparency = alpha
@@ -137,6 +149,7 @@ function Targets.place(corners, step, progress, origin, layout)
 					2.01 * layout.optics + 0.07,
 				}
 				elseif step.part == "board" then { 1.14, 1.12 }
+				elseif step.part == "battery" and layout.rear then { 3.47, 3.83 }
 				else bounds[step.part]
 			local x = target[1] + extent[1] * c.a / 2
 			local z = target[2] + extent[2] * c.b / 2

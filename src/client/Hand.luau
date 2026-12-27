@@ -194,7 +194,8 @@ function Hand:view()
 		x = (start.X + safe.X / 2 + shift) / viewport.X
 		y = (start.Y + above + available / 2) / viewport.Y
 	else
-		x = (start.X + safe.X * 0.567) / viewport.X
+		local rear = ui.state.job and ui.state.job.rearAccess
+		x = (start.X + safe.X * (if rear then 0.588 else 0.567)) / viewport.X
 		-- All four edges have to accept a touch start inside the Core UI safe area.
 		local margin = math.min(18, safe.Y * 0.06)
 		fraction = math.min(0.81, safe.X * 0.53 / viewport.Y, (safe.Y - 2 * margin) / viewport.Y)
@@ -239,9 +240,13 @@ function Hand:draw()
 		then w - 26
 		elseif slim then math.floor(w * 0.30)
 		else math.min(320, math.floor(w * 0.292))
+	local rear = not portrait and state.job.rearAccess
+	if rear then
+		width = math.min(width, 248)
+	end
 	local compact = width < 232
-	local x = if portrait then 13 else math.max(14, w * 0.033)
-	local height = if portrait then 82 elseif iron then 258 else 230
+	local x = if portrait then 13 elseif rear then 16 else math.max(14, w * 0.033)
+	local height = if portrait then 82 elseif iron then 258 elseif rear then 244 else 230
 	local y = if portrait then 5 else (h - height) * 0.44
 	if not portrait and compact then
 		height = if iron then 241 else 210
@@ -289,7 +294,7 @@ function Hand:draw()
 			elseif step.seconds then "Select with the D-pad. Hold A."
 			else "Select with the D-pad. Press A."
 	end
-	local hintH = if portrait then (if iron then 40 else 49) elseif compact then 55 else 67
+	local hintH = if portrait then (if iron then 40 else 49) elseif compact then 55 elseif rear then 82 else 67
 	self.hint = a.label(
 		hintBox,
 		text,
@@ -321,7 +326,7 @@ function Hand:draw()
 		local rail = a.frame(meterBox, "Track", 0, 7, if portrait then inner else inner - 68, 13, c.tan, 6)
 		self.fill = a.frame(rail, "Fill", 0, 0, 0, 13, c.teal, 6)
 		self.full = if portrait then inner else inner - 68
-		if #step.ids <= 4 then
+		if #step.ids <= 9 then
 			for i = 1, #step.ids - 1 do
 				a.frame(rail, "Gap", self.full * i / #step.ids - 1, 0, 2, 13, c.paper)
 			end

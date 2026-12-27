@@ -35,6 +35,7 @@ function Layout.forDevice(device)
 	local button = rail * 1.61
 	local power = -rail * (0.62 + delta)
 	local data = {
+		rear = device.rear == true,
 		mask = mask,
 		chip = chip,
 		rail = rail,
@@ -67,6 +68,34 @@ function Layout.forDevice(device)
 			button = { { button, 0.48 + delta }, { button, 1.16 }, { button, 1.84 - delta } },
 		},
 	}
+	if data.rear then
+		-- Rear service side faces the operator. A short two-tier logic board
+		-- and a narrow key rail leave room for one full-width cell.
+		data.rail, data.cpu, data.optics = 1, 1.23, 1.12
+		data.cell, data.package = "pouch", "sandwich"
+		data.sensorWidth, data.sensorHeight = 1.17, 0.71
+		data.slots.camera = { -1.06, -3.04, 0.87 }
+		data.slots.notch = { 1.01, -3.73, 0.52 }
+		data.slots.board = { data.cpu, -2.51, 0.69 }
+		data.slots.battery = { -0.18, 1.21, 1.22 }
+		data.slots.button = { 1.79, 1.16, 0.46 }
+		data.contacts = { power = { -0.72, -1.26 }, ribbon = { 0.72, -1.26 } }
+		data.tabs = { { -1.14, 2.57 }, { 0.78, 2.57 } }
+		for _, pad in data.pads.button do
+			pad[1] = data.slots.button[1]
+		end
+		data.screws = {
+			{ 0.19, -3.93 },
+			{ 1.79, -3.93 },
+			{ 1.79, -2.85 },
+			{ 0.19, -2.24 },
+			{ 1.79, -1.7 },
+			{ -1.79, -1.7 },
+			{ -1.79, -0.79 },
+			{ 0, -0.79 },
+			{ 1.79, -0.79 },
+		}
+	end
 	cache[device] = data
 	return data
 end

@@ -95,12 +95,17 @@ function PhoneStand.front(parent, job, width, height)
 end
 
 -- Build before attaching to the viewport, so no covered parts flash onscreen.
-local function interior(world, job)
+local function interior(world, job, covered)
 	local phone = Phone.build(world, job)
 	phone.screen:Destroy()
-	phone.shield:Destroy()
-	for _, screw in phone.screws do
-		screw:Destroy()
+	if phone.back then
+		phone.back:Destroy()
+	end
+	if not covered then
+		phone.shield:Destroy()
+		for _, screw in phone.screws do
+			screw:Destroy()
+		end
 	end
 	for _, tab in phone.tabs do
 		tab:Destroy()
@@ -128,7 +133,7 @@ function PhoneStand.mount(viewport, job, inside)
 	viewport.LightDirection = Vector3.new(0.64, -0.82, 0.45)
 	local world = Instance.new("WorldModel")
 	if inside then
-		interior(world, job)
+		interior(world, job, inside == "Coil")
 		camera.CFrame =
 			CFrame.fromMatrix(Vector3.new(0, 19.25, 0), Vector3.xAxis, -Vector3.zAxis, Vector3.yAxis)
 		world.Parent = viewport

@@ -2,7 +2,7 @@
 from math import cos, radians, sin
 from random import Random
 
-from harbor import sailboat, trawler, tree
+from harbor import sailboat, swell, trawler, tree
 from kit import Group, O
 from props import (
     BEECH, BLUE, CREAM, FOAM, HONEY, ICE, INK, JADE, LEAF, LIME, MELON, MILK,
@@ -13,15 +13,32 @@ from props import (
 def water(h):
     rng = Random(1508)
     g = h.sub("Channel")
-    g.box("Deep water", (0, -1, 0), (450, 2, 450), "219EC5", shadow=False)
-    for i, (w, d, c) in enumerate(((94, 64, "24B9D2"), (76, 49, "34CBCE"), (62, 41, "65DFCD"))):
-        g.ball("Reef", (0, 0, 0), (w, .12+i*.16, d), c, shadow=False)
-    for i in range(145):
-        x, z = rng.uniform(-58, 53), rng.uniform(-47, 29)
+    g.box("Deep water", (0, -1, 0), (450, 2, 450), "105679", mat="ice", shadow=False)
+    # Slanted underwater shelves break up the contours around the two coves.
+    for i, (x, z, w, d, yaw, tint) in enumerate((
+        (3, -3, 106, 68, 9, "108CB6"), (-7, 3, 91, 57, -14, "139DC1"),
+        (12, 0, 76, 45, 25, "1CB2C5"), (-13, 3, 57, 43, 13, "17B9C6"),
+        (-14, 7, 42, 32, 16, "29CAC8"), (11, -2, 51, 36, -10, "28CEC7"),
+        (17, 3, 31, 25, 17, "4EDCCD"), (-9, 3, 45, 32, 5, "55DECC"),
+        (-11, 8, 28, 20, -8, "7DE8D3"), (19, 2, 20, 19, 0, "76E6CF"),
+    )):
+        g.ball("Reef", (x, .022+i*.016, z), (w, .035, d), tint, (0, yaw, 0), alpha=.72, shadow=False)
+    g.box("Water skin", (0, .193, 0), (400, .054, 400), "15829B", mat="foil", alpha=.68, shadow=False)
+    for i in range(111):
+        x, z = rng.uniform(-51, 51), rng.uniform(-43, 29)
         if abs(x) < 22 and -12 < z < 10:
             continue
-        g.ball("Ripples", (x, .24+i*.0006, z), (rng.uniform(.73, 5), .06, rng.uniform(.12, .42)),
-               rng.choice(("5CD4E1", "87ECE5", "C8F8E5", "46C1D6")), shadow=False)
+        g.ball("Ripples", (x, .24+i*.0006, z), (rng.uniform(.51, 4.4), .05, rng.uniform(.075, .26)),
+               rng.choice(("5CD4E1", "87ECE5", "C8F8E5", "46C1D6")), (0, rng.uniform(-12, 8), 0), alpha=.33, shadow=False)
+    for x, z, yaw, size in (
+        (-11, 17.6, 177, .95), (-17, 15.7, 146, .76), (-3.9, 15.1, 215, .62),
+        (1.4, 13.2, 183, .75), (18.4, 10.9, 202, .79), (25, 7.4, 226, .92),
+        (-27, 6.6, 131, .96), (-30.5, -1, 90, .86), (29, 1.2, 250, .88),
+        (-20, 21, 164, 1.22), (-7, 24, 184, 1.38), (5, 21, 177, .95),
+        (19, 22, 196, 1.14), (29, 13, 203, .93), (-32, 12, 161, .99),
+        (-31, -13, 24, 1.22), (23, -17, -20, .87), (10, -21, -13, 1.35),
+    ):
+        swell(h, x, .335, z, yaw, size)
     for x, z in ((-28, 11), (-33, -6), (24, 16), (8, 23), (-15, 18), (34, -13), (17, -23)):
         g = h.sub("Glint", (x, .38, z))
         for i in (0, 1):
@@ -42,14 +59,27 @@ def water(h):
 def coast(h):
     g = h.sub("Headland")
     # The northern ridge runs into two round coves on the waterfront.
-    for i, (y, w, d, c) in enumerate(((.31, 55, 28, ICE), (.74, 54, 27, "F9D392"),
-                                       (1.41, 51, 24, "D5905B"), (1.91, 51.5, 24.5, "93CF5F"))):
-        g.tablet("Terrace", (0, y, -2), (w, d, (.11, .92, .74, .33)[i]), d*.435, c, (90, 0, 0))
-        g.disk("Cove", (-10, y+.02, 6.1), d*.376, (.11, .93, .74, .33)[i], c)
-    g.disk("Green", (0, 1.15, -10), 7.44, 2, "70BE5F")
+    for i, (y, w, d, depth, c, mat) in enumerate((
+        (.31, 55, 28, .11, "B4F9E7", "paint"), (.56, 54, 27, .65, "ECC27F", "sand"),
+        (.93, 53, 26, .5, "FFE1A1", "sand"), (1.41, 51, 24, .74, "C6865B", "slate"),
+        (1.91, 51.5, 24.5, .33, "92CF55", "grass"),
+    )):
+        g.tablet("Terrace", (0, y, -2), (w, d, depth), d*.435, c, (90, 0, 0), mat=mat)
+        g.disk("Cove", (-10, y+.02, 6.1), d*.376, depth, c, mat=mat)
+    g.disk("Green", (0, 1.15, -10), 7.44, 2, "70BE5F", mat="grass")
+    rng = Random(773)
     for x, z, r in ((-24, 4, 2), (-19, 10, 1.7), (-21, 8, 1.12), (22, 7, 1.84),
-                    (19, 9, 1.29), (-6, -15, 2), (7, -14, 2.4), (24, 6, 1.05)):
-        g.ball("Sea rock", (x, .74, z), (2*r, 1.32*r, 1.6*r), "6E99A0")
+                    (19, 9, 1.29), (-6, -15, 2), (7, -14, 2.4), (24, 6, 1.05),
+                    (-15, 14.6, .91), (-4, 14.3, .79), (2, 10.9, .84), (27, -2, 1.41)):
+        g.ball("Wash", (x, .346, z), (3.49*r, .14, 2.5*r), ICE, shadow=False)
+        g.ball("Sea rock", (x, .74, z), (2*r, 1.32*r, 1.6*r), "637E88", (8, rng.randrange(90), 13))
+        g.ball("Weathered stone", (x-.74*r, .69, z+.46*r), r*1.23, "8DA9A3", mat="slate")
+        g.ball("Shingle", (x+.77*r, .51, z+.44*r), r*.86, "517785", mat="slate")
+    # Scalloped beaches taper into the water between the outcrops.
+    for x, z, w, d, yaw in ((-12, 14, 9, 5, -19), (-8, 14, 8, 5, 11), (0, 10, 9, 4, 4),
+                             (17, 9, 8, 4, 24), (-25, 2, 5, 9, -25), (25, 2, 5, 10, 22)):
+        g.ball("Swash", (x, .32, z), (w+.92, .16, d+.87), "D4FFF0", (0, yaw, 0), shadow=False)
+        g.ball("Beach", (x, .32, z), (w, 1.66, d), "FDD392", (0, yaw, 0))
     g.tablet("Promenade", (0, 2.13, .78), (45, 6.6, .09), 3.25, "FFD898", (90, 0, 0))
     g.tablet("Coast road", (0, 2.2, .78), (42, 4.3, .1), 2.15, "71879B", (90, 0, 0))
     for x in range(-18, 19, 3):

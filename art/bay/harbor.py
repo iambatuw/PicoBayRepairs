@@ -2,11 +2,28 @@
 from math import cos, sin, radians
 from random import Random
 
-from kit import Group, O
+from kit import Group, MAT, O
 from props import (
     ALU, BEECH, BLUE, CREAM, FOAM, HONEY, ICE, INK, JADE, LEAF, LIME, MELON, MILK, MINT,
     OAK, PINK, POPPY, RUSSET, STEEL, SUN, TANGERINE, TEAL, VIOLET, WALNUT, plant,
 )
+
+
+# Native surfaces keep the dioramas self-contained when they are cloned.
+MAT.update(ice=1536, foil=1072, sand=1296, grass=1280, leaves=1284, slate=800)
+
+
+def swell(h, x, y, z, yaw, scale):
+    """Broken crests. The local +Z axis points in the direction of travel."""
+    wave = h.sub("Swell", (x, y, z), (0, yaw, 0))
+    for dx, dz, w, d, angle, tint in (
+        (-1.25, -.12, 3.12, .31, -7, "70E4E3"),
+        (.99, -.07, 2.51, .23, 6, "96F1E7"),
+        (-.67, .12, 2.07, .12, -4, FOAM),
+        (2.87, -.26, .68, .15, 11, ICE),
+    ):
+        wave.ball("Crest", (dx*scale, .02 if tint == FOAM else 0, dz*scale),
+                  (w*scale, .064, d*scale), tint, (0, angle, 0), shadow=False)
 
 
 def waterfront(h):
@@ -55,15 +72,25 @@ def waterfront(h):
 
 def sea(h):
     g = h.sub("Shallows")
-    g.box("Open sea", (0, -2.821, -255.88), (897, 2.01, 490), "21A6C6", shadow=False)
-    g.box("Turquoise band", (0, -1.847, -26.775), (201, .223, 17.599), "40D4CB", shadow=False)
-    g.box("Deep water", (0, -1.839, -54.399), (254, .228, 37.683), "289FBE", shadow=False)
+    g.box("Open sea", (0, -2.88, -255.88), (897, 2, 490), "137EA7", mat="ice", shadow=False)
+    # Interlocking sandbars show through the reflective water near the quay.
+    for i, (x, z, w, d, tint) in enumerate((
+        (-28, -62, 172, 62, "158FB2"), (21, -43, 136, 58, "199DB7"),
+        (-38, -34, 106, 43, "17AEC0"), (3, -31, 74, 33, "27C4C2"),
+        (-31, -27, 49, 24, "45D3C5"), (16, -23, 55, 23, "67E3CE"),
+    )):
+        g.ball("Sandbank", (x, -1.86+i*.018, z), (w, .045, d), tint, (0, i%3*6-6, 0), alpha=.47, shadow=False)
+    g.box("Water skin", (0, -1.75, -75), (221, .066, 120), "61DFE1", mat="foil", alpha=.73, shadow=False)
     rng = Random(455)
-    for i in range(78):
+    for i in range(64):
         x, z = rng.uniform(-68, 34), rng.uniform(-92, -22)
-        w = rng.uniform(1.12, 10.18)
-        c = rng.choice(("7CE0DB", "24B8CA", "52C9D1", "B3F7E9", "FDFBDA", "91F7F7"))
-        g.ball("Whitecap", (x, -1.692+i*.0005, z), (w, .091, rng.uniform(.211, .644)), c, shadow=False)
+        w = rng.uniform(1.12, 8.18)
+        c = rng.choice(("7CE0DB", "24B8CA", "52C9D1", "B3F7E9", "91F7F7"))
+        g.ball("Whitecap", (x, -1.69+i*.0005, z), (w, .065, rng.uniform(.12, .42)), c,
+               (0, rng.uniform(-9, 9), 0), shadow=False)
+    for i, (x, z) in enumerate(((-27, -31), (-20, -28), (-4, -33), (5, -25), (12, -30),
+                                (-32, -44), (-14, -48), (7, -40), (-3, -59), (-40, -55))):
+        swell(h, x, -1.63, z, 9-i%4*5, 1.1+i%3*.26)
     for i in range(8):
         x = (-20.8, -34.6, -36.3, -14.5, -26.7, 3.4, 11.9, 7.6)[i]
         z = (-47, -38, -60, -39, -33, -39, -54, -27)[i]
@@ -136,14 +163,39 @@ def lighthouse(h):
 
 
 def tree(parent, pos, s, seed=2):
-    g = parent.sub("Coastal pine", pos)
-    g.disk("Trunk", (0, s*2.09, 0), s*.331, 4.2*s, OAK)
-    for i in range(3):
-        t = g.sub("Bough", (0, s*(1.863+i*.452), 0), (0, 130*i+seed*31, 0))
-        t.rod("Branch", (0, 0, 0), (1.567*s, 1.692*s, 0), .16*s, OAK)
-        t.ball("Needles", (1.594*s, 2.525*s, 0), (4.376*s, 3.009*s, 3.448*s), ("2BA57B", LEAF, "80BF42")[i])
-    g.ball("Crown", (0, 6.028*s, 0), (5.211*s, 3.687*s, 4.473*s), "6DC449")
-    g.ball("Tips", (.592*s, 6.857*s, .196*s), (3.455*s, 2.75*s, 3.682*s), "96D34D")
+    rng = Random(seed + 1032)
+    g = parent.sub("Coastal pine", pos, (0, rng.uniform(-33, 33), 0))
+    # Each fork bends downwind. Keep daylight between the lowest branches.
+    trunk = (s*.19, s*2.13, 0)
+    leader = (-s*.23, s*4.19, s*.13)
+    top = (s*.52, s*rng.uniform(5.85, 6.62), -s*.19)
+    g.rod("Bark", (0, -.09*s, 0), trunk, .35*s, WALNUT, mat="wood")
+    g.rod("Bark", trunk, leader, .267*s, "84513B", mat="wood")
+    g.rod("Leader", leader, top, .18*s, RUSSET, mat="wood")
+    palette = (
+        ("126C5E", "20895E", "35AB61", "67C647", "A6D654"),
+        ("12685C", "17816A", "1FA777", "40BD77", "83D76A"),
+        ("217649", "39984D", "64B744", "8ACC42", "B6DF58"),
+    )[seed%3]
+    for i in range(5):
+        y = s*(1.97+i*.51)
+        x = trunk[0] - .10*i*s
+        b = g.sub("Bough", (x, y, 0), (0, 138*i+seed*31, 0))
+        span = s*rng.uniform(1.53, 2.32)
+        fork = (span*.61, s*.68, 0)
+        end = (span, s*rng.uniform(1.28, 1.82), 0)
+        b.rod("Branch", O, fork, .157*s, "784531", mat="wood")
+        b.rod("Fork", fork, end, .107*s, RUSSET, mat="wood")
+        b.rod("Twig", fork, (span*.8, end[1], s*.81), .082*s, RUSSET, mat="wood")
+        k = i//2
+        b.ball("Needle bed", end, (3.04*s, 1.56*s, 2.64*s), palette[k], (7, 13, 9))
+        b.ball("Spray", (span*.78, end[1]+.58*s, .73*s), (2.17*s, 1.45*s, 1.77*s), palette[k+1], mat="leaves")
+        b.ball("Spray", (span, end[1]+.65*s, -.57*s), (1.96*s, 1.22*s, 1.68*s), palette[k+1], (6, 14, 8))
+        b.ball("New growth", (span+.63*s, end[1]+.83*s, .31*s),
+               (1.89*s, 1.21*s, 1.57*s), palette[k+2], (-9, 22, 13))
+    g.ball("Crown", top, (4.14*s, 2.57*s, 3.6*s), palette[2], (0, 19, 11))
+    for i, (x, y, z, d) in enumerate(((-.68, .35, .44, 2.35), (.76, .62, -.49, 2.5), (1.08, .85, .56, 1.67))):
+        g.ball("Sunlit tips", (top[0]+x*s, top[1]+y*s, top[2]+z*s), (d*s, d*.72*s, d*.9*s), palette[3+i//2], (0, 10, i*8), mat="leaves" if i==0 else "paint")
 
 
 def village(h):

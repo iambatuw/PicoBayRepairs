@@ -5,6 +5,7 @@ local B = require(script.Parent.Shape)
 local Mat = require(script.Parent.Mat)
 local Phone = require(script.Parent.Phone)
 local Targets = require(script.Parent.Targets)
+local Rear = require(script.Parent.Turnover)
 local cf, rot, v = CFrame.new, CFrame.Angles, Vector3.new
 local Sequence = {}
 Sequence.__index = Sequence
@@ -69,16 +70,28 @@ function Sequence.new(parent, job, origin)
 	self.model = assembly
 	self.mat, self.finish = Mat.build(assembly, job), job.finish
 	self.phone = Phone.build(assembly, job)
+	if self.phone.back then
+		Rear.build(self)
+	end
 	self.rim = Targets.build(assembly)
 	self.corners = Targets.outline(assembly)
-	self.flex = ribbon(assembly)
+	self.flex = if self.core then {} else ribbon(assembly)
 	self.tape = {}
 	for i, p in self.phone.layout.tabs do
 		local part = B.box(assembly, "Adhesive tail", p[1], 0, p[2], 0.408, 0.023, 0.057, "FFEBC4")
 		part.Transparency = 1
 		self.tape[i] = part
 	end
-	self.pad = B.disc(self.phone.screen, "Press", 0, 0.074, 0, 1.494, 0.126, "79EBB1")
+	self.pad = B.disc(
+		self.phone.back or self.phone.screen,
+		"Press",
+		0,
+		if self.core then 0.27 else 0.074,
+		0,
+		1.494,
+		0.126,
+		"79EBB1"
+	)
 	self.pad.Transparency = 1
 	local lightBase = B.box(assembly, "Task lamp", 1.11, 4.737, -2.556, 0.06, 0.05, 0.05, "FFFFFF")
 	lightBase.Transparency = 1
@@ -121,6 +134,10 @@ function Sequence:move(obj, destination, seconds, arc, spin)
 end
 
 function Sequence:motion(dt)
+	local posing = self.core and (self.turnTo ~= self.roll or next(self.motions) ~= nil)
+	if posing then
+		Rear.neutral(self)
+	end
 	for obj, anim in self.motions do
 		anim.elapsed += dt
 		local f = math.min(1, anim.elapsed / anim.life)
@@ -143,6 +160,9 @@ function Sequence:motion(dt)
 			self.angle = self.hingeGoal
 		end
 		self.phone.screen:PivotTo(cf(self.origin) * poseAt(self.angle))
+	end
+	if posing then
+		Rear.turn(self, dt)
 	end
 	self:routeFlex()
 	Targets.animate(self.rim, dt)
@@ -222,23 +242,28 @@ end
 
 function Sequence:hardware(kind, done, progress)
 	local p = self.phone
-	local unshielded = done["unscrew/shield"] and not done["plug/battery"]
+	local unshielded = done["unscrew/shield"]
+		and not (if self.core then done["install/shield"] else done["plug/battery"])
 	local shut = not done["lift/glass"] or done["close/glass"]
-	local sink = if shut then v(0, -0.374, 0) else v(0, 0, 0)
-	local cover = if unshielded then cf(self.origin) * Mat.shield else self.pivots[p.shield] + sink
-	self:move(p.shield, cover, if shut then 0.12 else 0.404, if unshielded then 0.92 else 0.23)
+	local sink = if shut and not self.core then v(0, -0.374, 0) else v(0, 0, 0)
+	if not self.core then
+		local cover = if unshielded then cf(self.origin) * Mat.shield else self.pivots[p.shield] + sink
+		self:move(p.shield, cover, if shut then 0.12 else 0.404, if unshielded then 0.92 else 0.23)
+	end
+	local wells = if self.core then Mat.rearScrews else Mat.screws
 	for i, screw in p.screws do
 		local turn = amount(progress, "s" .. i)
-		local loose = unshielded or (kind == "unscrew" and turn >= 1)
+		local loose = unshielded or (kind == "unscrew" and turn >= 1) or (kind == "screw" and turn == 0)
+		local bin = cf(self.origin) * wells[i]
 		if loose then
-			self:move(screw, cf(self.origin) * Mat.screws[i], 0.352, 0.857, 1)
+			self:move(screw, bin, 0.352, 0.857, 1)
 		else
 			local up = if kind == "screw" then 1 - turn elseif kind == "unscrew" then turn else 0
 			-- A single turn stays within the shortest-arc interpolation range
 			-- even for the faster motorized driver.
 			local pose = self.pivots[screw] * rot(0, up * 2 * pi, 0) + v(0, up * 0.376, 0) + sink
-			local fromBin = self.goals[screw] == cf(self.origin) * Mat.screws[i]
-			self:move(screw, pose, if fromBin then 0.397 else 0.079, if fromBin then 0.639 else 0)
+			local fromBin = self.goals[screw] == bin
+			self:move(screw, pose, if fromBin then 0.123 else 0.079, if fromBin then 0.639 else 0)
 		end
 	end
 	for id, plug in p.contacts do
@@ -264,7 +289,8 @@ function Sequence:tabs(kind, done, progress)
 		if tail.Transparency == 0 then
 			local a = self.pivots[tab].Position
 			local b = a + offset.Position
-			tail.Size = v((b - a).Magnitude, 0.019, 0.367)
+			local width = (if self.core then 0.71 else 0.367) * (1 - pull * 0.53)
+			tail.Size = v((b - a).Magnitude, 0.019, width)
 			tail.CFrame = B.between(a, b)
 		end
 	end
@@ -320,11 +346,22 @@ function Sequence:components(kind, part, done, progress)
 				self:move(p.reject, if show then onTray else onTray + v(0, -6, 0))
 			end
 			if kind == "remove" and amountMoved > 0 then
-				pose *= cf(0, amountMoved * 0.79, 0) * rot(0, amountMoved * 0.132, amountMoved * 0.087)
+				local tilt = math.sin(math.pi * amountMoved)
+				local travel = amountMoved * amountMoved * (3 - 2 * amountMoved)
+				-- Break contact at one edge before carrying the part away.
+				local lever = if name == "battery" then 1.49 elseif name == "camera" then 0.57 else 0.33
+				pose *= cf(0, travel * 0.93, 0) * cf(0, 0, -lever) * rot(-tilt * 0.167, 0, tilt * 0.059) * cf(
+					0,
+					0,
+					lever
+				)
 				self:move(component, pose, 0.088)
 			elseif kind == "install" and amountMoved > 0 then
-				local f = math.min(amountMoved * 1.136, 1)
-				local destination = onTray:Lerp(pose, f) + v(0, math.sin(f * pi) * 1.266, 0)
+				local f = math.clamp((amountMoved - 0.08) / 0.71, 0, 1)
+				local height = math.sin(amountMoved * pi)
+				local destination = onTray:Lerp(pose, f * f * (3 - 2 * f))
+						* rot(-0.12 * height, 0, 0.048 * height)
+					+ v(0, height * 1.266, 0)
 				self:move(component, destination, 0.092)
 			else
 				local flyingIn = not off and self.goals[component] and self.goals[component] ~= onTray
@@ -363,13 +400,22 @@ function Sequence:update(state)
 		done[key(entry.kind, entry.part)] = true
 	end
 	self.lamp.Brightness = if state.owned and state.owned.lights and not state.atHome then 1.13 else 0.54
-	Targets.paint(self.rim, kind, progress)
+	Targets.paint(self.rim, kind, progress, self.core ~= nil)
 	Targets.place(self.corners, step, progress, self.origin, self.phone.layout)
-	self:glass(kind, done, progress, kind == "fixed")
+	if self.core then
+		self.still = state.settings and state.settings.still
+		Rear.neutral(self)
+		Rear.update(self, kind, done, progress, kind == "fixed")
+	else
+		self:glass(kind, done, progress, kind == "fixed")
+	end
 	self:hardware(kind, done, progress)
 	self:routeFlex()
 	self:tabs(kind, done, progress)
 	self:components(kind, step and step.part, done, progress)
+	if self.core then
+		Rear.turn(self, 0)
+	end
 	self.first = false
 end
 
@@ -392,6 +438,19 @@ function Sequence:grasp(point)
 		return point
 	end
 	local kind = step.kind
+	if self.core then
+		if kind == "lift" then
+			local pose = self.phone.back:GetPivot() * cf(0, 0.2, 0)
+			return pose.Position, pose.Rotation
+		elseif step.part == "shield" and (kind == "remove" or kind == "install") then
+			local offset =
+				self.pivots[self.phone.shield]:ToObjectSpace(cf(self.origin) * cf(-0.18, 0.069, 2.35))
+			return (self.phone.shield:GetPivot() * offset).Position
+		elseif step.part == "display" and (kind == "remove" or kind == "install") then
+			local pose = self.phone.screen:GetPivot()
+			return pose.Position, pose.Rotation
+		end
+	end
 	if kind == "lift" then
 		local pose = self.phone.screen:GetPivot()
 		return pose.Position, pose.Rotation
@@ -414,7 +473,7 @@ function Sequence:grasp(point)
 		local index = nearest(self.phone.layout.screws, point - self.origin)
 		if amount(self.progress, "s" .. index) < 1 then
 			local screw = self.phone.screws[index]:GetPivot()
-			local spin = math.atan2(-screw.XVector.Z, screw.XVector.X)
+			local spin = math.atan2(-screw.XVector.Z, screw.XVector.X) + index * 0.307
 			return screw.Position + v(0, 0.087, 0), nil, spin
 		end
 	elseif kind == "plug" or kind == "unplug" then

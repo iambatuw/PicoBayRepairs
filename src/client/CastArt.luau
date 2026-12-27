@@ -105,8 +105,8 @@ local function spectacles(head, color)
 	for s = -1, 1, 2 do
 		local base = CF(s * 0.395, -0.074, 0.949) * tilt(4, s * 16, 0)
 		local point = base * V(0.33, 0, 0)
-		for i = 1, 16 do
-			local angle = i * math.pi / 8
+		for i = 1, 12 do
+			local angle = i * math.pi / 6
 			local nextPoint = base * V(math.cos(angle) * 0.33, math.sin(angle) * 0.29, 0)
 			bar(head, "Frame", color, point, nextPoint, 0.044)
 			point = nextPoint
@@ -208,7 +208,25 @@ local function hair(head, id, dark, mid)
 				tilt(-15, 0, -4)
 			)
 		end
-	elseif id == 3 or id == 7 or id == 9 or id == 10 then
+	elseif id == 7 then
+		-- Ken's brushed-back silver waves sit low under the knit cap.
+		for s = -1, 1, 2 do
+			oval(head, "Wave", mid, s * 0.717, 0.427, 0.494, 0.764, 0.43, 0.584, tilt(-19, s * 27, -s * 41))
+			oval(
+				head,
+				"Silver tip",
+				"D8C9BC",
+				s * 0.828,
+				0.307,
+				0.592,
+				0.104,
+				0.486,
+				0.195,
+				tilt(12, s * 28, s * 33)
+			)
+		end
+		oval(head, "Widow's peak", dark, -0.069, 0.525, 0.722, 0.671, 0.35, 0.34, tilt(0, 0, -14))
+	elseif id == 3 or id == 9 or id == 10 then
 		oval(head, "Sweep", dark, -0.446, 0.522, 0.539, 1.142, 0.532, 0.571, tilt(-16, -15, 31))
 		oval(head, "Fringe", mid, 0.505, 0.538, 0.541, 1.09, 0.526, 0.546, tilt(-12, 24, -36))
 		oval(head, "Flick", dark, 0.088, 0.546, 0.659, 0.572, 0.328, 0.361, tilt(-11, 15, -42))
@@ -217,7 +235,21 @@ local function hair(head, id, dark, mid)
 			oval(head, "Coil", mid, -0.882, 0.928, -0.135, 0.594, 0.661, 0.798, tilt(0, 23, -32))
 		end
 	elseif id == 5 then
-		oval(head, "Sweatband", dark, 0, 0.477, 0.472, 1.906, 0.379, 0.936, tilt(-6, 0, 0))
+		oval(head, "Sweatband", dark, 0, 0.51, 0.472, 1.906, 0.346, 0.936, tilt(-6, 0, 0))
+		for i = 0, 2 do
+			oval(
+				head,
+				"Twist",
+				if i == 1 then mid else dark,
+				-0.774 + 0.207 * i,
+				0.392 + 0.049 * i,
+				0.58 + 0.119 * i,
+				0.244,
+				0.456,
+				0.291,
+				tilt(-10, -21, -23)
+			)
+		end
 	else
 		oval(head, "Sweep", dark, -0.349, 0.63, 0.615, 1.31, 0.59, 0.63, tilt(-16, -15, 28))
 		oval(head, "Fringe", mid, 0.464, 0.615, 0.593, 1.14, 0.645, 0.604, tilt(-12, 24, -31))
@@ -227,6 +259,67 @@ local function hair(head, id, dark, mid)
 				oval(head, "Bun", dark, s * 0.842, 0.838, -0.3, 0.93, 0.984, 0.99)
 				oval(head, "Coil", mid, s * 0.882, 0.928, -0.135, 0.594, 0.661, 0.798, tilt(0, 23, -32))
 			end
+		end
+	end
+
+	if id == 1 then
+		-- A loose curl peeks around the cheek under Hana's straw brim.
+		oval(head, "Curl", mid, 0.895, -0.33, 0.392, 0.364, 0.72, 0.412, tilt(10, 13, -24))
+		oval(head, "Copper strand", "CD7546", 0.955, 0.023, 0.63, 0.088, 0.493, 0.103, tilt(4, 19, 9))
+		for s = -1, 1, 2 do
+			oval(
+				head,
+				"Leaf clip",
+				if s < 0 then sea else lagoon,
+				-0.838 + s * 0.081,
+				0.316,
+				0.683,
+				0.155,
+				0.299,
+				0.118,
+				tilt(-8, -29, -s * 39)
+			)
+		end
+	elseif id == 2 then
+		oval(head, "Windswept lock", mid, -0.623, 1.192, 0.281, 0.915, 0.414, 0.49, tilt(-4, 9, -26))
+		oval(head, "Sun tip", "A36B52", -0.817, 1.317, 0.456, 0.342, 0.107, 0.115, tilt(-7, 11, -29))
+	elseif id == 3 then
+		oval(head, "Loose lock", mid, -0.664, 0.399, 0.683, 0.607, 0.213, 0.263, tilt(0, -26, 44))
+		oval(head, "Under curl", dark, -0.949, -0.308, -0.186, 0.375, 0.51, 0.511, tilt(13, 0, 22))
+	elseif id == 4 then
+		for s = -1, 1, 2 do
+			oval(
+				head,
+				"Braid ribbon",
+				red,
+				s * 1.086,
+				-0.495,
+				0.022,
+				0.448,
+				0.15,
+				0.194,
+				tilt(0, s * 18, s * 18)
+			)
+		end
+	elseif id == 6 then
+		for s = -1, 1, 2 do
+			oval(head, "Flipped ends", mid, s * 1.007, -0.741, 0.156, 0.665, 0.29, 0.507, tilt(0, 14, s * 19))
+		end
+	elseif id == 8 then
+		for s = -1, 1, 2 do
+			oval(head, "Bun ribbon", gold, s * 0.873, 0.698, 0.092, 0.595, 0.101, 0.19, tilt(0, 0, -s * 44))
+			oval(
+				head,
+				"Rose strand",
+				"DB6672",
+				s * 0.97,
+				1.083,
+				0.191,
+				0.259,
+				0.101,
+				0.112,
+				tilt(-19, 18, -s * 32)
+			)
 		end
 	end
 end
@@ -311,7 +404,7 @@ local function hat(head, id)
 	end
 end
 
-local function makeHead(rig, id, look)
+local function makeHead(rig, id, look, worried)
 	local head = group(rig.model, "Head")
 	rig.head = head
 	local skin, dark, mid = look[2], look[3], look[4]
@@ -334,7 +427,8 @@ local function makeHead(rig, id, look)
 			head,
 			"Brow",
 			dark,
-			surface(radius, s * 0.404, browY, 0.02) * tilt(0, 0, s * (if id == 5 then 11 else -8)),
+			surface(radius, s * 0.404, browY + (if worried then 0.019 * s else 0), 0.02)
+				* tilt(0, 0, s * (if worried then -23 else 4)),
 			0.252,
 			0.066,
 			0.077,
@@ -375,15 +469,20 @@ local function makeHead(rig, id, look)
 		0.112,
 		"oval"
 	)
-	if id == 2 or id == 4 or id == 8 or id == 9 then
-		piece(head, "Smile", "682D37", surface(radius, 0, -0.362, 0.016), 0.272, 0.193, 0.071, "oval")
-		piece(head, "Tongue", "FF8270", surface(radius, 0, -0.41, 0.049), 0.183, 0.071, 0.04, "oval")
+	local outgoing = id == 2 or id == 4 or id == 8 or id == 9
+	if worried and outgoing then
+		piece(head, "Gasp", "682D37", surface(radius, 0, -0.367, 0.016), 0.155, 0.154, 0.061, "oval")
 	else
-		local prev = surface(radius, -0.133, -0.33, 0.017).Position
-		for i = -1, 2 do
-			local pt = surface(radius, i * 0.0665, -0.394 + 0.016 * i ^ 2, 0.017).Position
-			bar(head, "Smile", "612F34", prev, pt, 0.044)
-			prev = pt
+		local width = if worried then 0.117 elseif outgoing then 0.204 else 0.162
+		local y = if worried then -0.347 elseif id == 7 then -0.45 else -0.404
+		local curve = if worried then -0.042 else 0.084
+		for s = -1, 1, 2 do
+			local center = surface(radius, 0, y, 0.017).Position
+			local midPoint = surface(radius, s * width * 0.56, y + curve * 0.276, 0.017).Position
+			local corner = surface(radius, s * width, y + curve, 0.017).Position
+			local name = if worried then "Concern" else "Smile"
+			bar(head, name, "552735", center, midPoint, 0.048)
+			bar(head, name, "552735", midPoint, corner, 0.048)
 		end
 	end
 	if id == 3 or id == 10 then
@@ -450,7 +549,22 @@ local function apron(body, id, color)
 		oval(body, "Sun", gold, -0.04, 0.066, 0.664, 0.354, 0.354, 0.123)
 		oval(body, "Wave", cream, -0.016, -0.018, 0.708, 0.502, 0.107, 0.079, tilt(0, 0, 7))
 	end
-	oval(body, "Pocket", if id > 8 then lagoon else "FFD18E", 0.005, -0.463, 0.641, 0.642, 0.294, 0.115)
+	local binding = if id > 8 then lagoon else cream
+	oval(body, "Pocket", color, 0, -0.475, 0.641, 0.744, 0.427, 0.189)
+	bar(body, "Bound edge", binding, V(-0.337, -0.364, 0.698), V(0.337, -0.364, 0.698), 0.058)
+	for s = -1, 1, 2 do
+		oval(body, "Rivet", gold, s * 0.309, -0.421, 0.697, 0.065, 0.065, 0.059)
+	end
+	if id == 1 then
+		oval(body, "Sprig", lagoon, 0.231, -0.259, 0.655, 0.148, 0.281, 0.085, tilt(0, 0, -35))
+		oval(body, "Sprig", "A4DC71", 0.118, -0.302, 0.662, 0.108, 0.198, 0.087, tilt(0, 0, 36))
+	elseif id == 4 then
+		oval(body, "Spoon handle", "BE6834", 0.274, -0.245, 0.63, 0.076, 0.382, 0.088, tilt(0, 0, -17))
+		oval(body, "Wooden spoon", "D98A48", 0.325, -0.098, 0.633, 0.167, 0.236, 0.093, tilt(0, 0, -17))
+	elseif id == 7 then
+		oval(body, "Float", paper, 0.229, -0.287, 0.65, 0.159, 0.218, 0.111)
+		oval(body, "Float tip", red, 0.229, -0.212, 0.647, 0.138, 0.126, 0.114)
+	end
 end
 
 local function makeBody(rig, id, look)
@@ -464,6 +578,17 @@ local function makeBody(rig, id, look)
 	if id == 1 or id == 4 or id == 7 or id > 8 then
 		apron(body, id, pants)
 	elseif id == 2 then
+		oval(body, "Hood", "228B99", 0, 0.549, -0.287, 1.496, 0.587, 0.939)
+		for s = -1, 1, 2 do
+			bar(
+				body,
+				"Drawstring",
+				cream,
+				V(s * 0.138, 0.587, 0.444),
+				V(s * 0.105, 0.287 + 0.061 * s, 0.583),
+				0.042
+			)
+		end
 		oval(body, "Breakers", paper, 0, -0.043, 0.102, 1.398, 0.408, 1.018, tilt(1, 0, -16))
 		oval(body, "Wave", "287583", 0, -0.166, 0.123, 1.416, 0.237, 1.035, tilt(1, 0, -16))
 		oval(body, "Sun", gold, -0.224, 0.22, 0.531, 0.317, 0.312, 0.16, tilt(-20, -15, 0))
@@ -474,6 +599,7 @@ local function makeBody(rig, id, look)
 		piece(body, "Camera", "28304A", CF(0, -0.201, 0.647), 0.797, 0.476, 0.309)
 		piece(body, "Top plate", "9EB1B6", CF(0, 0.014, 0.654), 0.798, 0.086, 0.325)
 		piece(body, "Hot shoe", ink, CF(-0.026, 0.089, 0.676), 0.217, 0.122, 0.227)
+		piece(body, "Shutter", red, CF(0.272, 0.073, 0.662) * tilt(0, 0, 90), 0.084, 0.132, 0.132, "tube")
 		for i, spec in ipairs({ { "C8DFD9", 0.402 }, { ink, 0.323 }, { "3A7B94", 0.226 } }) do
 			piece(
 				body,
@@ -499,9 +625,14 @@ local function makeBody(rig, id, look)
 		oval(body, "Mail pouch", "88442E", -0.514, -0.489, 0.489, 0.922, 0.831, 0.568, tilt(-2, -16, -4))
 		oval(body, "Pouch flap", "BB6130", -0.512, -0.396, 0.626, 0.914, 0.595, 0.353, tilt(-2, -16, -4))
 		oval(body, "Snap", gold, -0.536, -0.523, 0.798, 0.121, 0.124, 0.079)
+		local envelope = CF(-0.474, -0.197, 0.627) * tilt(-6, -16, 9)
+		piece(body, "Letter", paper, envelope, 0.526, 0.334, 0.042)
+		piece(body, "Stamp", red, envelope * CF(0.172, 0.081, 0.021), 0.114, 0.132, 0.023)
 	elseif id == 6 then
 		for s = -1, 1, 2 do
 			bar(body, "Sailor lapel", cream, V(s * 0.405, 0.609, 0.294), V(s * 0.044, 0.141, 0.56), 0.205)
+			bar(body, "Piping", "314D85", V(s * 0.405, 0.609, 0.388), V(s * 0.044, 0.141, 0.666), 0.044)
+			oval(body, "Brass button", gold, s * 0.299, -0.244, 0.501, 0.109, 0.109, 0.072)
 		end
 		oval(body, "Knot", red, 0, 0.162, 0.56, 0.289, 0.314, 0.197)
 		oval(body, "Neckerchief", red, -0.048, -0.163, 0.579, 0.214, 0.485, 0.132, tilt(-4, 0, -12))
@@ -509,6 +640,20 @@ local function makeBody(rig, id, look)
 		oval(body, "Zipper", cream, 0, -0.072, 0.447, 0.103, 1.108, 0.335)
 		oval(body, "Scarf", "FFC45A", 0, 0.556, 0.148, 1.352, 0.503, 1.226, tilt(2, 5, -7))
 		oval(body, "Scarf end", "FFA041", 0.312, 0.192, 0.553, 0.355, 0.861, 0.234, tilt(5, 0, 13))
+		for i = -1, 1 do
+			oval(
+				body,
+				"Tassel",
+				gold,
+				0.393 + 0.086 * i,
+				-0.207 + 0.021 * i,
+				0.526,
+				0.073,
+				0.192,
+				0.089,
+				tilt(5, 0, 13 - i * 9)
+			)
+		end
 	end
 end
 
@@ -540,10 +685,10 @@ local function limbs(rig, look, s)
 	return { upper = upper, fore = fore, hand = hand, thigh = thigh, calf = calf, foot = foot }
 end
 
-function Art.person(id, portrait)
+function Art.person(id, portrait, worried)
 	local look = looks[id] or looks[1]
 	local rig = { model = group(nil, look[1]), eyes = {}, id = id }
-	makeHead(rig, id, look)
+	makeHead(rig, id, look, worried)
 	makeBody(rig, id, look)
 	if not portrait then
 		rig.limbs = { [-1] = limbs(rig, look, -1), [1] = limbs(rig, look, 1) }
@@ -667,7 +812,7 @@ function Art.grip(rig)
 	local grip = group(rig.model, "Grip")
 	local skin = (looks[rig.id] or looks[1])[2]
 	for i = 1, 2 do
-		oval(grip, "Fingertip", skin, 0, 0.047 - (i - 1) * 0.084, 0, 0.169, 0.106, 0.186, tilt(-9, 13, -7))
+		oval(grip, "Fingertip", skin, 0, 0.054 - (i - 1) * 0.096, 0, 0.178, 0.121, 0.235, tilt(-9, 0, 0))
 	end
 	return grip
 end

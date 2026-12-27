@@ -359,7 +359,7 @@ function ui:receive(data, event)
 	local initial = before == nil
 	self.state = data
 	applyFinish(data)
-	data.steps = if data.job then Repairs.plan(data.job.fault) else {}
+	data.steps = if data.job then Repairs.plan(data.job.fault, Catalog.devices.identify(data.job)) else {}
 	data.step = if data.phase == "repair" then data.steps[data.index] else nil
 	self.kit.still = data.settings.still or GuiService.ReducedMotionEnabled
 	self.bay.reduced = self.kit.still

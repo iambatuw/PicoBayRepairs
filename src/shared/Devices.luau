@@ -63,6 +63,8 @@ local function add(key, layout, name, color, rim, radius, cutout, camera, sizes,
 	end
 	local device = {
 		key = key,
+		rear = layout == 2 and camera == "square",
+		fasteners = if layout == 2 and camera == "square" then 9 else 4,
 		layout = layout,
 		brand = brand,
 		name = name,
@@ -100,7 +102,7 @@ add(nil, 5, "Cairn R", "F6B842", "F7C695", 0.54, "notch", "diagonal", { 0.76, 0.
 add(nil, 6, "Fleur 2", "A8A2F0", "E5CAFF", 0.5, "dual", "stack", { 0.5, 0.56, 0.5 }, true)
 
 add(nil, 1, "Cove X", "80CCA4", "D2F0DF", 0.27, "corner", "split", { 0.82, 0.82, 0.49 })
-add(nil, 2, "Ray Plus", "EA6C89", "FFE7AF", 0.64, "dot", "capsule", { 0.55, 0.56, 0.62 })
+add(nil, 2, "Ray Plus", "EA6C89", "FFE7AF", 0.64, "dot", "square", { 0.7, 0.64, 0.62 })
 add(nil, 3, "Kite 9 Pro", "EF914D", "FFC59C", 0.6, "pill", "plateau", { 0.68, 0.68, 0.68 })
 add(nil, 4, "Vale Max", "7867AE", "C9BFF8", 0.23, "dual", "spine", { 0.54, 0.56, 0.54, 0.41 }, true)
 add(nil, 5, "Cairn XT", "526C63", "C6DFCF", 0.38, "dot", "dial", { 0.51, 0.58, 0.63 })

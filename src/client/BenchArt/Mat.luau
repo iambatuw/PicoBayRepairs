@@ -13,6 +13,12 @@ local alloy = Enum.Material.Metal
 Mat.display = cf(-5.52, -0.56, 0) * rot(0, 0, math.pi)
 Mat.shield = cf(5.24, -0.647, -2.54)
 Mat.screws = {}
+Mat.rearScrews = {}
+for i = 1, 9 do
+	local first = i <= 5
+	Mat.rearScrews[i] =
+		cf(5.24 + (if first then i - 3 else i - 7.5) * 0.846, -0.626, if first then -4.02 else -3.18)
+end
 for i = 1, 4 do
 	Mat.screws[i] = cf(3.67 + (i - 1) * 1.044, -0.626, -3.947)
 end
@@ -59,7 +65,7 @@ local function waveMark(m, x, z, y)
 	end
 end
 
-local function mat(m, transfer)
+local function mat(m, transfer, rear)
 	-- Choose a joint in the desktop under the mat, never behind a sight line.
 	box(m, "Countertop", 0, -1.91, 0, 110, 1.4, 58, "BC693F", Enum.Material.Wood)
 	for i = -6, 6 do
@@ -143,13 +149,18 @@ local function mat(m, transfer)
 	-- Captive fasteners and electronics tray.
 	round(m, "Tray shadow", 5.326, -0.783, -3.141, 4.856, 0.039, 3.225, 0.417, dark)
 	round(m, "Parts rack", 5.241, -0.752, -3.214, 4.722, 0.149, 3.105, 0.381, medium)
-	for i, holder in Mat.screws do
+	for _, holder in (if rear then Mat.rearScrews else Mat.screws) do
 		local p = holder.Position
 		disc(m, "Well", p.X, -0.673, p.Z, 0.877, 0.054, mint)
 		disc(m, "Well", p.X, -0.655, p.Z, 0.783, 0.035, dark)
 		disc(m, "Well", p.X, -0.64, p.Z, 0.566, 0.016, deep)
 	end
-	round(m, "Keeper", 5.24, -0.667, -2.54, 4.29, 0.044, 1.551, 0.282, dark)
+	if rear then
+		round(m, "Keeper", 5.24, -0.667, -2.272, 4.29, 0.044, 0.797, 0.204, dark)
+		stamp(m, "Index", cf(5.24, -0.633, -2.29), 3.43, 0.35, "BOARD   /   09", "95CFBE", Enum.Font.Code)
+	else
+		round(m, "Keeper", 5.24, -0.667, -2.54, 4.29, 0.044, 1.551, 0.282, dark)
+	end
 	local extra = if transfer then 1.961 else 0
 	local center = 5.24 + extra / 2
 	round(m, "Bin shadow", center + 0.087, -0.782, 1.826, 4.863 + extra, 0.043, 6.295, 0.44, dark)
@@ -284,7 +295,7 @@ end
 
 function Mat.build(parent, job)
 	local m = B.model(parent, "Pico mat")
-	mat(m, job.fault == "frame")
+	mat(m, job.fault == "frame", Devices.identify(job).rear)
 	local theme = Themes[job.finish]
 	if theme then
 		local body, contrast = B.ink(theme.mat), B.ink(theme.deep)

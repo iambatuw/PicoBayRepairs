@@ -9,7 +9,6 @@ local function ids(prefix, count)
 end
 
 local edge = ids("h", 16)
-local screws = ids("s", 4)
 local pads = ids("pad", 3)
 local parts = {
 	display = "display",
@@ -33,8 +32,11 @@ local tests = {
 	button = "Check the side button",
 }
 
-function Repairs.plan(fault)
+function Repairs.plan(fault, device)
 	assert(parts[fault] and tests[fault], "Unknown fault")
+	local rear = device and device.rear
+	local screws = ids("s", if device then device.fasteners else 4)
+	local disconnectDisplay = not rear or fault == "display" or fault == "frame"
 	local steps = {}
 	local function add(kind, part, targets, tool, title, hint, seconds)
 		table.insert(steps, {
@@ -75,7 +77,7 @@ function Repairs.plan(fault)
 		"glass",
 		edge,
 		"Heat gun",
-		"Soften the adhesive",
+		if rear then "Warm the back glass" else "Soften the adhesive",
 		"Hold and sweep around the rim. Reheat any orange strips.",
 		0.275
 	)
@@ -84,11 +86,34 @@ function Repairs.plan(fault)
 		"glass",
 		{ "glass" },
 		"Suction cup",
-		"Lift the screen",
-		"Hold the suction point to hinge the glass open.",
-		0.62
+		if rear then "Lift the back cover" else "Lift the screen",
+		if rear
+			then "Hold the cup to lift the rear glass onto the mat."
+			else "Hold the suction point to hinge the glass open.",
+		if rear then 0.94 else 0.62
 	)
-	add("unscrew", "shield", screws, "Driver", "Remove the shield", "Hold each screw until it comes out.", 0.5)
+	add(
+		"unscrew",
+		"shield",
+		screws,
+		"Driver",
+		if rear then "Free the board cover" else "Remove the shield",
+		if rear
+			then "Back out all nine screws around the cameras and coil."
+			else "Hold each screw until it comes out.",
+		0.5
+	)
+	if rear then
+		add(
+			"remove",
+			"shield",
+			{ "shield" },
+			"Tweezers",
+			"Lift the charging coil",
+			"Lift the graphite tab. The coil and board cover come off together.",
+			0.82
+		)
+	end
 	add(
 		"unplug",
 		"battery",
@@ -97,15 +122,28 @@ function Repairs.plan(fault)
 		"Disconnect power",
 		"Tap the battery connector to release it."
 	)
-	add(
-		"unplug",
-		"display",
-		{ "ribbon" },
-		"Spudger",
-		"Unclip the ribbon",
-		"Tap the display connector to free the screen."
-	)
+	if disconnectDisplay then
+		add(
+			"unplug",
+			"display",
+			{ "ribbon" },
+			"Spudger",
+			"Unclip the ribbon",
+			"Tap the display connector to free the screen."
+		)
+	end
 	if fault == "display" then
+		if rear then
+			add(
+				"remove",
+				"display",
+				{ "display" },
+				"Suction cup",
+				"Lift the old panel",
+				"Hold the cup to separate the damaged display.",
+				0.82
+			)
+		end
 		install("display")
 	elseif fault == "frame" then
 		remove("camera")
@@ -160,14 +198,16 @@ function Repairs.plan(fault)
 			)
 		end
 	end
-	add(
-		"plug",
-		"display",
-		{ "ribbon" },
-		"Spudger",
-		"Reconnect the ribbon",
-		"Tap the display connector to snap it into place."
-	)
+	if disconnectDisplay then
+		add(
+			"plug",
+			"display",
+			{ "ribbon" },
+			"Spudger",
+			"Reconnect the ribbon",
+			"Tap the display connector to snap it into place."
+		)
+	end
 	add(
 		"plug",
 		"battery",
@@ -176,7 +216,26 @@ function Repairs.plan(fault)
 		"Reconnect power",
 		"Tap the battery connector to clip it down."
 	)
-	add("screw", "shield", screws, "Driver", "Secure the shield", "Hold each screw to tighten it.", 0.46)
+	if rear then
+		add(
+			"install",
+			"shield",
+			{ "shield" },
+			"Tweezers",
+			"Seat the charging coil",
+			"Align the cover around the lenses. Press the graphite tab flat over the cell.",
+			0.82
+		)
+	end
+	add(
+		"screw",
+		"shield",
+		screws,
+		"Driver",
+		if rear then "Secure the board cover" else "Secure the shield",
+		"Hold each screw to tighten it.",
+		0.46
+	)
 	add(
 		"seal",
 		"glass",
@@ -191,9 +250,11 @@ function Repairs.plan(fault)
 		"glass",
 		{ "glass" },
 		"Press",
-		"Close the screen",
-		"Hold the press point to seat the screen.",
-		0.6
+		if rear then "Reseal the back" else "Close the screen",
+		if rear
+			then "Hold to align the camera windows and press the back glass down."
+			else "Hold the press point to seat the screen.",
+		if rear then 0.95 else 0.6
 	)
 	add("test", fault, ids("t", 3), "Diagnostics", tests[fault], "Tap all three test points on the screen.")
 	return steps

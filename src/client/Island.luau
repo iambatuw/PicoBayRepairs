@@ -6,7 +6,8 @@ Island.__index = Island
 
 local V = Vector3.new
 local sin, cos = math.sin, math.cos
-local moving = { Trawler = true, Sailboat = true, Cloud = true, Glint = true, Lens = true, Gull = true }
+local moving =
+	{ Swell = true, Trawler = true, Sailboat = true, Cloud = true, Glint = true, Lens = true, Gull = true }
 
 function Island.new(parent)
 	local model = ReplicatedStorage:WaitForChild("BayArt"):WaitForChild("Island"):Clone()
@@ -22,7 +23,12 @@ function Island.new(parent)
 	end
 	for _, item in model:GetChildren() do
 		if moving[item.Name] then
-			table.insert(self.motion, { item = item, rest = item:GetPivot(), name = item.Name })
+			table.insert(self.motion, {
+				item = item,
+				rest = item:GetPivot(),
+				name = item.Name,
+				direction = if item.Name == "Swell" then item.Crest.CFrame.ZVector else nil,
+			})
 		end
 	end
 	model.Parent = parent
@@ -54,7 +60,11 @@ function Island:step(dt, still)
 	for i, entry in self.motion do
 		local phase = i * 2.4
 		local pose = entry.rest
-		if entry.name == "Cloud" then
+		if entry.direction then
+			-- Each crest travels shoreward, then dips under the surface on its return.
+			local cycle = t * (1.17 + i % 3 * 0.09) + phase
+			pose += entry.direction * (0.83 * sin(cycle)) + V(0, 0.18 * cos(cycle) - 0.12, 0)
+		elseif entry.name == "Cloud" then
 			pose += V(2.1 * sin(t * 0.21 + phase), 0.19 * sin(t * 0.45 + phase), 0)
 		elseif entry.name == "Gull" then
 			pose += V(3.2 * sin(t * 0.53 + phase), 0.4 * sin(t * 1.38 + phase), 1.6 * cos(t * 0.53 + phase))

@@ -56,7 +56,8 @@ local function exercise(i, device, fault)
 	front:Destroy()
 	holder:Destroy()
 	assert(job.device == device and job.fault == fault, "Unexpected job for " .. device)
-	local steps = Repairs.plan(fault)
+	local spec = Catalog.devices.models[device]
+	local steps = Repairs.plan(fault, spec)
 	local state = {
 		job = job,
 		steps = steps,
@@ -67,6 +68,27 @@ local function exercise(i, device, fault)
 		state.index, state.step, state.progress = index, step, {}
 		draw(state)
 		bench:step(0.5)
+		if spec.rear then
+			local scene = bench.scene
+			local phone = scene.phone
+			assert(phone.back and #phone.screws == 9 and scene.core, "Missing rear assembly")
+			bench:step(0.55)
+			if step.kind == "unscrew" then
+				assert(phone.back:GetPivot().X < -4 and math.abs(phone.shield:GetPivot().X) < 0.1, "Cover park")
+			elseif step.kind == "unplug" and step.part == "battery" then
+				assert(phone.shield:GetPivot().X < -4, "Coil not clear")
+			elseif step.kind == "screw" then
+				assert(
+					math.abs(phone.shield:GetPivot().X) < 0.1 and phone.screws[9]:GetPivot().X > 3,
+					"Missing tray screws"
+				)
+			elseif step.kind == "test" then
+				assert(
+					phone.screen:GetPivot().UpVector.Y > 0.99 and math.abs(phone.screen:GetPivot().Y) < 0.02,
+					"Screen face-up"
+				)
+			end
+		end
 		local targets = bench:targets()
 		assert(#targets == #step.ids, step.title)
 		for j, id in ipairs(step.ids) do
