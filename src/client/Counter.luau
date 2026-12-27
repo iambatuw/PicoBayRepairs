@@ -3,7 +3,6 @@ local Paper = require(script.Parent.Paper)
 local Cast = require(script.Parent.Cast)
 local c, f = Paper.c, Paper.f
 local Counter = {}
-local U = UDim2.fromOffset
 
 local function brand(a, x, y, compact, shop)
 	local width = if compact then 52 else 213
@@ -48,11 +47,15 @@ local function dock(ui)
 	local strip = a.frame(a.root, "Dock", x, y, w, height, c.paper, 19)
 	a.outline(strip, 2.6)
 	local eggs = Catalog.egg(p)
-	for i, item in ipairs({ { "upgrade", "shop", "Upgrades" }, { "buddies", "paw", "Buddies" }, {
-		"log",
-		"book",
-		"Logbook",
-	} }) do
+	for i, item in ipairs({
+		{ "upgrade", "shop", "Upgrades" },
+		{ "buddies", "paw", "Buddies" },
+		{
+			"log",
+			"book",
+			"Logbook",
+		},
+	}) do
 		local bx = 6 + (i - 1) * unit
 		local b = a:target(strip, item[1], bx, 4, unit, height - 8, c.paper, 14, function()
 			ui:go(item[1])
@@ -165,9 +168,12 @@ function Counter.home(ui, fixed)
 		w,
 		53,
 		action,
-		{ icon = if fixed then "mail" else "computer", iconSize = 27, primary = true, size = if w > 200
-			then 21
-			else 19 }
+		{
+			icon = if fixed then "mail" else "computer",
+			iconSize = 27,
+			primary = true,
+			size = if w > 200 then 21 else 19,
+		}
 	)
 	a.frame(btn, "ArrowSeam", w / 2 - 8, 50, 16, 5, c.gold, 2)
 	ui.spot = { frame = marker, hot = center, width = w }
@@ -209,7 +215,7 @@ function Counter.meet(ui)
 	local item = Catalog.faults[data.job.fault]
 	local pick = data.phase == "pickup"
 	local low = ui.portrait or h < 400
-	local width = math.min(if ui.portrait then w - 28 else w * 0.46, 478)
+	local width = if ui.portrait then math.min(w - 28, 478) else math.min(w * 0.46, 478)
 	local height = if low then 266 else 321
 	local x = if ui.portrait then (w - width) / 2 else w - width - math.max(18, w * 0.055)
 	local y = if ui.portrait then h - height - 19 else (h - height) * 0.48

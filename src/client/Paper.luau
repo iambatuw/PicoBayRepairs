@@ -270,16 +270,11 @@ function Paper:burst(parent, x, y)
 		local r = 66 + (i * 29 % 97)
 		local p = self.frame(parent, "Confetti", x, y, 5 + i % 3, 9 + i % 5, palette[i % 4 + 1], 2, 15)
 		p.Rotation = math.deg(a)
-		self:tween(
-			p,
-			0.55 + i % 3 * 0.1,
-			{
-				Position = U(x + r * math.cos(a), y + r * math.sin(a) - 30),
-				Rotation = p.Rotation + 191,
-				BackgroundTransparency = 1,
-			},
-			Enum.EasingStyle.Quad
-		)
+		self:tween(p, 0.55 + i % 3 * 0.1, {
+			Position = U(x + r * math.cos(a), y + r * math.sin(a) - 30),
+			Rotation = p.Rotation + 191,
+			BackgroundTransparency = 1,
+		}, Enum.EasingStyle.Quad)
 		task.delay(0.8, function()
 			p:Destroy()
 		end)

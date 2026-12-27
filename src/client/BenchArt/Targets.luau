@@ -41,8 +41,9 @@ function Targets.list(step, job, origin)
 			local p = Phone.pads[job.fault][i]
 			add(list, id, origin, p[1], -0.024, p[2], 0.294)
 		elseif kind == "plug" or kind == "unplug" then
-			local p = Phone.contacts[id]
-			add(list, id, origin, p[1], -0.036, p[2], 0.434)
+			local tilt = if kind == "plug" then Phone.lidOpen else CFrame.identity
+			local p = (Phone.lidPivot(id) * tilt * Phone.lidTip).Position
+			add(list, id, origin, p.X, p.Y, p.Z, 0.434)
 		elseif kind == "peel" then
 			local p = Phone.tabs[i]
 			add(list, id, origin, p[1], -0.038, p[2], 0.456)

@@ -1,5 +1,6 @@
 local UIS = game:GetService("UserInputService")
 local GuiService = game:GetService("GuiService")
+local Catalog = require(game:GetService("ReplicatedStorage").Shared.Catalog)
 local Repairs = require(game:GetService("ReplicatedStorage").Shared.Repairs)
 local Paper = require(script.Parent.Paper)
 local c, f = Paper.c, Paper.f
@@ -38,12 +39,24 @@ function Hand.new(ui)
 	return self
 end
 
+-- Preserve the final few frames when sweeping through a short strip.
+function Hand:flush()
+	if self.contact and self.pending > 0 and self.ui.state.progress[self.contact] ~= 1 then
+		self.ui:send("work", self.contact, math.min(self.pending, 0.125))
+	end
+	self.pending = 0
+end
+
 function Hand:release(cancel)
-	if self.iron and not cancel and self.ui:isWorking() then
-		self.ui:send("up", self.iron.id)
+	if not cancel and self.ui:isWorking() then
+		if self.iron then
+			self.ui:send("up", self.iron.id)
+		else
+			self:flush()
+		end
 	end
 	self.held, self.click, self.touch, self.iron = nil, nil, nil, nil
-	self.pending = 0
+	self.contact, self.pending, self.heating = nil, 0, false
 	if self.ui.foley then
 		self.ui.foley:loop("heat", false)
 	end
@@ -86,6 +99,10 @@ function Hand:press(input)
 		self.pad = false
 	else
 		self.pad = true
+		local selected = self.points[self.cursor]
+		if selected and self.ui.state.progress[selected.id] == 1 then
+			self:next(1)
+		end
 	end
 	self.held = true
 	local state = self.ui.state
@@ -93,6 +110,7 @@ function Hand:press(input)
 	local hit = self:hit()
 	if not hit or state.progress[hit.id] == 1 then
 		if not step.seconds then
+			self:release(true)
 			self.ui:notice("Use the highlighted spot.", 1.3)
 		end
 		return
@@ -167,15 +185,25 @@ function Hand:view()
 	if ui.portrait then
 		local above, below = 96 * ui.scale, 116 * ui.scale
 		local available = safe.Y - above - below
-		x = (start.X + safe.X / 2) / viewport.X
+		local kind = ui.state.step and ui.state.step.kind
+		local opened = kind and kind ~= "heat" and kind ~= "lift" and kind ~= "test"
+		-- The hinged panel projects almost five studs left of the phone center.
+		local fit = if opened then 1.12 else 1.55
+		fraction = math.min(safe.X * fit / viewport.Y, available / viewport.Y, 0.77)
+		local shift = if opened then math.min(safe.X * 0.14, fraction * viewport.Y * 0.135) else 0
+		x = (start.X + safe.X / 2 + shift) / viewport.X
 		y = (start.Y + above + available / 2) / viewport.Y
-		fraction = math.min((safe.X * 1.55) / viewport.Y, available / viewport.Y, 0.77)
 	else
 		x = (start.X + safe.X * 0.567) / viewport.X
-		y = 0.503
-		fraction = math.min(0.81, (safe.X * 0.53) / viewport.Y)
+		-- All four edges have to accept a touch start inside the Core UI safe area.
+		local margin = math.min(18, safe.Y * 0.06)
+		fraction = math.min(0.81, safe.X * 0.53 / viewport.Y, (safe.Y - 2 * margin) / viewport.Y)
+		local inset = margin + fraction * viewport.Y / 2
+		local offset = math.max(0, safe.Y / 2 - inset)
+		local middle = start.Y + safe.Y / 2
+		y = math.clamp(viewport.Y * 0.503, middle - offset, middle + offset) / viewport.Y
 	end
-	fraction = math.clamp(fraction, 0.32, 0.84)
+	fraction = math.clamp(fraction, 0.10, 0.84)
 	self.unit = fraction * viewport.Y / 9
 	return ui.bench:view(aspect, x, y, fraction)
 end
@@ -382,15 +410,17 @@ function Hand:tick(dt)
 		self.needle.Position = U(0, -4)
 	end
 	local using = self.held and hit and p.progress[hit.id] ~= 1
-	if using and step.seconds then
-		if hit.id ~= self.contact then
-			self.pending = 0
-			self.contact = hit.id
+	if self.held and step.seconds then
+		local key = if using then hit.id else nil
+		if key ~= self.contact then
+			self:flush()
+			self.contact = key
 		end
-		self.pending += math.min(dt, 0.08)
-		if self.pending >= 0.053 then
-			ui:send("work", hit.id, math.min(self.pending, 0.125))
-			self.pending = 0
+		if using then
+			self.pending += math.min(dt, 0.08)
+			if self.pending >= 0.053 then
+				self:flush()
+			end
 		end
 	end
 	local heating = step.kind == "heat" and using and true or false

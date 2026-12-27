@@ -150,8 +150,15 @@ local function roller(m)
 	rod(m, "End", v(2.631, 0.33, 0), v(2.873, 0.33, 0), 0.354, carbon)
 end
 
-local builders =
-	{ heat = hotAir, driver = driver, iron = iron, lift = suction, plug = spudger, tweezers = tweezers, seal = roller }
+local builders = {
+	heat = hotAir,
+	driver = driver,
+	iron = iron,
+	lift = suction,
+	plug = spudger,
+	tweezers = tweezers,
+	seal = roller,
+}
 local keyFor = {
 	unscrew = "driver",
 	screw = "driver",

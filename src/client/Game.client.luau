@@ -372,6 +372,7 @@ end
 safe:GetPropertyChangedSignal("AbsoluteSize"):Connect(resize)
 UIS:GetPropertyChangedSignal("PreferredInput"):Connect(function()
 	if ui.state and not ui.busy and not ui.hand.held then
+		ui.hand.pad = UIS.PreferredInput == Enum.PreferredInput.Gamepad
 		ui:redraw()
 	end
 end)

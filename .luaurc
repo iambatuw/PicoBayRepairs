@@ -1,0 +1,21 @@
+{
+  "globals": [
+    "CFrame",
+    "Color3",
+    "ColorSequence",
+    "ColorSequenceKeypoint",
+    "Enum",
+    "Font",
+    "game",
+    "Instance",
+    "script",
+    "task",
+    "TweenInfo",
+    "UDim",
+    "UDim2",
+    "Vector2",
+    "Vector3",
+    "warn",
+    "workspace"
+  ]
+}

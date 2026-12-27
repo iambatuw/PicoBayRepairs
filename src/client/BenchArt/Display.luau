@@ -1,6 +1,7 @@
 -- An illustrated lock screen, drawn directly on the moving display glass.
 -- Coordinates use the physical panel's 400 x 850 artwork grid.
 local Shape = require(script.Parent.Shape)
+local Instrument = require(script.Parent.Instrument)
 local ink = Shape.ink
 local Display = {}
 Display.__index = Display
@@ -178,13 +179,23 @@ local function fractures(ui)
 		{ { 118, 327 }, { 73, 329 }, { 35, 311 }, { 2, 324 } },
 		{ { 118, 327 }, { 88, 308 }, { 80, 283 }, { 2, 253 } },
 		{ { 118, 327 }, { 92, 366 }, { 2, 399 } },
-		{ { 88, 308 }, { 107, 292 }, { 129, 302 }, { 151, 304 }, { 170, 352 }, { 121, 375 }, { 92, 366 }, {
-			73,
-			329,
-		}, {
-			88,
-			308,
-		} },
+		{
+			{ 88, 308 },
+			{ 107, 292 },
+			{ 129, 302 },
+			{ 151, 304 },
+			{ 170, 352 },
+			{ 121, 375 },
+			{ 92, 366 },
+			{
+				73,
+				329,
+			},
+			{
+				88,
+				308,
+			},
+		},
 		{ { 80, 283 }, { 88, 256 }, { 115, 258 }, { 166, 252 }, { 179, 305 } },
 		{ { 35, 311 }, { 47, 358 }, { 83, 369 }, { 88, 420 } },
 		{ { 170, 352 }, { 162, 383 }, { 143, 399 }, { 132, 402 } },
@@ -217,12 +228,12 @@ local names = {
 local results = {
 	display = { "Touch detected", "No dead zones", "Colors verified" },
 	battery = { "Battery detected", "Voltage stable", "Capacity verified" },
-	port = { "Cable detected", "Current stable", "Fast charge ready" },
+	port = { "Port detected", "Current stable", "Fast charge ready" },
 	notch = { "Sensor detected", "Screen dims", "Wake restored" },
 	frame = { "Corners aligned", "Buttons clear", "Seal flush" },
 	speaker = { "Left channel", "Right channel", "Tone sweep clear" },
 	camera = { "Focus locked", "Exposure stable", "Image sharp" },
-	button = { "Key detected", "Release detected", "Double tap verified" },
+	button = { "Switch detected", "Return spring OK", "Signal stable" },
 }
 
 function Display.new(glass, job)
@@ -246,12 +257,10 @@ function Display.new(glass, job)
 	end
 	self.diag = layer(ui, "Pico diagnostics")
 	shape(self.diag, "Instrument", 200, 490, 372, 343, "092634", 32, 0, 0.07)
-	self.bars = {}
-	for i = 1, 13 do
-		self.bars[i] = shape(self.diag, "Meter", 200 + (i - 7) * 10, 365, 6, 8, "8CF4BC", 3)
-	end
-	text(self.diag, 200, 414, 350, 30, names[job.fault] or "Phone check", "F0FFF1")
-	self.result = text(self.diag, 200, 463, 350, 21, "Diagnostics", "CCF5EA", Enum.Font.GothamMedium)
+	self.instrument = Instrument(self.diag, job.fault, shape, text)
+	text(self.diag, 200, 417, 350, 30, names[job.fault] or "Phone check", "F0FFF1")
+	self.result = text(self.diag, 200, 457, 350, 24, "Diagnostics", "CCF5EA", Enum.Font.GothamMedium)
+	self.status = text(self.diag, 200, 494, 350, 20, "System check", "8CF4BC")
 	self.cells = {}
 	for i = 1, 3 do
 		local x = 80 + (i - 1) * 120
@@ -291,10 +300,10 @@ function Display:set(fresh, testing, passed, progress)
 		cell[2].TextColor3 = ink(if done then "133D3D" else "FFFCE5")
 		cell[2].Text = if done then "OK" else tostring(i)
 	end
-	self.result.Text = if n == 3
-		then "All checks passed"
-		elseif n == 0 then "Run all three checks"
-		else self.results[self.lastCheck]
+	self.result.Text = if n == 0 then "Run all three checks" else self.results[self.lastCheck]
+	self.status.Text = if n == 3 then "All checks passed" else n .. " / 3 passed"
+	self.completed = n
+	self.instrument(self.clock, n, self.checks, self.lastCheck)
 end
 
 -- A low update rate keeps the hand-drawn display lively without redrawing
@@ -308,10 +317,7 @@ function Display:step(dt)
 	self.accumulator = 0
 	local t = self.clock
 	if self.diag.Visible then
-		for i, bar in self.bars do
-			local h = 7 + math.abs(math.sin(i * 0.84 + t * 2.7) + math.sin(t * 5.63 - i * 0.81)) * 10
-			bar.Size = UDim2.fromOffset(6, math.round(h))
-		end
+		self.instrument(t, self.completed, self.checks, self.lastCheck)
 	else
 		self.sky.craft.Position =
 			UDim2.fromOffset(math.round(10 * math.sin(t * 0.51)), math.round(4 * math.sin(t * 2.23)))

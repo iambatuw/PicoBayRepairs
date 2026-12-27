@@ -60,16 +60,25 @@ local function flush(player, session)
 		repeat
 			local release = session.leaving
 			session.nextSave = os.clock() + 60 + math.random(0, 15)
-			local result = retry(function()
-				return session.vault:save(session.model.data, release)
-			end)
+			local result
+			if release then
+				result = session.vault:release(session.model.data, task.wait)
+			else
+				result = retry(function()
+					if session.leaving then
+						-- Stop backing off an autosave and proceed straight to the final write.
+						return "leaving"
+					end
+					return session.vault:save(session.model.data, false)
+				end)
+			end
 			if result == "lost" then
 				session.leaving = true
 				if player.Parent then
 					player:Kick("Your workshop opened in another session. Please rejoin.")
 				end
 				break
-			elseif result ~= "ok" then
+			elseif result ~= "ok" and result ~= "leaving" then
 				warn("Pico Bay could not save the workshop after retries")
 				session.nextSave = math.min(session.nextSave, os.clock() + 12)
 				if not release and not session.leaving then

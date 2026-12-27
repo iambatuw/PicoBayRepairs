@@ -20,16 +20,40 @@ end
 
 local function ribbon(parent)
 	local m = B.model(parent, "Display cable")
-	local last = v(-2.205, 0.012, -1.633)
+	local links = {}
 	for i = 1, 10 do
-		local t = i / 10
-		local at = v(-2.205 + t * 2.906, 0.024 + math.sin(t * math.pi) * 0.157, -1.633)
-		B.line(m, "Flex", last, at, 0.204, 0.024, "B85636")
-		B.line(m, "Conductor", last + v(0, 0.016, 0.02), at + v(0, 0.016, 0.02), 0.035, 0.019, "F3A856")
+		links[i] = {
+			B.box(m, "Flex", 0, 0, 0, 0.29, 0.024, 0.204, "B85636"),
+			B.box(m, "Conductor", 0, 0, 0, 0.29, 0.019, 0.035, "F3A856"),
+		}
+	end
+	return links
+end
+
+-- Both ends travel independently while the glass swings in and the ZIF
+-- clip seats. Keep the cable bowed over the battery clip during that move.
+function Sequence:routeFlex()
+	if not self.flexVisible then
+		return
+	end
+	local start = (self.phone.screen:GetPivot() * cf(-1.894, -0.192, -1.066)).Position
+	local finish = (self.phone.contacts.ribbon.model:GetPivot() * cf(0, 0.016, -0.178)).Position
+	if start == self.flexStart and finish == self.flexEnd then
+		return
+	end
+	self.flexStart, self.flexEnd = start, finish
+	local last = start
+	for i, pair in self.flex do
+		local t = i / #self.flex
+		local at = start:Lerp(finish, t) + v(0, 0.212, -0.404) * math.sin(t * pi)
+		local length = (at - last).Magnitude + 0.018
+		local pose = B.between(last, at)
+		pair[1].Size = v(length, 0.024, 0.204)
+		pair[1].CFrame = pose
+		pair[2].Size = v(length, 0.019, 0.035)
+		pair[2].CFrame = pose * cf(0, 0.016, 0.02)
 		last = at
 	end
-	B.box(m, "Connector tail", 0.696, -0.009, -1.486, 0.206, 0.061, 0.39, "D08743")
-	return m
 end
 
 function Sequence.new(parent, job, origin)
@@ -116,6 +140,7 @@ function Sequence:motion(dt)
 		end
 		self.phone.screen:PivotTo(cf(self.origin) * poseAt(self.angle))
 	end
+	self:routeFlex()
 	Targets.animate(self.rim, dt)
 	if self.showPanel then
 		self.phone.display:step(dt)
@@ -179,8 +204,16 @@ function Sequence:glass(kind, done, progress, passed)
 	local press = kind == "close" and amount(progress, "glass") or 0
 	self.pad.Transparency = 1 - 0.39 * math.clamp((press - 0.51) * 4, 0, 1)
 	p.display:set(fresh, kind == "test", passed, progress)
-	local flex = done["unscrew/shield"] and not loose and not done["plug/battery"]
-	self:move(self.flex, self.pivots[self.flex] + v(0, if flex then 0 else -5, 0))
+	local visible = done["unscrew/shield"] and (not loose or kind == "plug") and not done["plug/battery"]
+		or false
+	if visible ~= self.flexVisible then
+		self.flexVisible = visible
+		for _, pair in self.flex do
+			for _, part in pair do
+				part.Transparency = if visible then 0 else 1
+			end
+		end
+	end
 end
 
 function Sequence:hardware(kind, done, progress)
@@ -207,7 +240,7 @@ function Sequence:hardware(kind, done, progress)
 	for id, plug in p.contacts do
 		local part = if id == "power" then "battery" else "display"
 		local lifted = done["unplug/" .. part] and not done["plug/" .. part]
-		local target = if lifted then cf(0, 0.147, -0.214) * rot(-0.618, 0, 0) else CFrame.identity
+		local target = if lifted then Phone.lidOpen else CFrame.identity
 		self:move(plug.model, self.pivots[plug.model] * target, 0.162, 0.117)
 	end
 end
@@ -238,11 +271,8 @@ function Sequence:components(kind, part, done, progress)
 	local fault = self.job.fault
 	local installed = done["install/" .. fault]
 	for _, mark in p.marks do
-		mark.Transparency = if installed or (
-					kind == "install"
-					and part == fault
-					and amount(progress, part) > 0
-				)
+		mark.Transparency = if installed
+				or (kind == "install" and part == fault and amount(progress, part) > 0)
 			then 1
 			else 0
 	end
@@ -315,6 +345,7 @@ function Sequence:update(state)
 	Targets.place(self.corners, step, progress, self.origin)
 	self:glass(kind, done, progress, kind == "fixed")
 	self:hardware(kind, done, progress)
+	self:routeFlex()
 	self:tabs(kind, done, progress)
 	self:components(kind, step and step.part, done, progress)
 	self.first = false
@@ -366,7 +397,7 @@ function Sequence:grasp(point)
 		end
 	elseif kind == "plug" or kind == "unplug" then
 		local id = if step.part == "battery" then "power" else "ribbon"
-		return (self.phone.contacts[id].model:GetPivot() * cf(0, 0.058, 0)).Position
+		return (self.phone.contacts[id].model:GetPivot() * Phone.lidTip).Position
 	elseif kind == "solder" or kind == "desolder" then
 		local index = nearest(Phone.pads[step.part], point - self.origin)
 		local joint = self.phone.pads[index]

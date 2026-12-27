@@ -65,4 +65,20 @@ function Vault:save(profile, release)
 	return if ok then status else "error"
 end
 
+-- Unlike an autosave, the final write has no later periodic save to recover it.
+-- Retry transient failures for at most one lease, checking ownership on every attempt.
+function Vault:release(profile, waitForRetry)
+	local deadline = self.clock() + leaseSeconds
+	local delay = 1
+	while true do
+		local result = self:save(profile, true)
+		local remaining = deadline - self.clock()
+		if result ~= "error" or remaining <= 0 then
+			return result
+		end
+		waitForRetry(math.min(delay, remaining))
+		delay = math.min(delay * 2, 12)
+	end
+end
+
 return Vault

@@ -63,11 +63,13 @@ Open the sliders in the home view for sound and reduced motion. The repair area 
 The standalone place includes the models and Luau scripts. To work on the source, install **Rojo 7.8.1**, **Luau 0.751** and **Python 3.12** or compatible versions. Run these commands from the repository root.
 
 ```sh
-luau tests/Workshop.spec.luau tests/Vault.spec.luau tests/Progression.spec.luau
 python tools/build.py
+python tools/check.py
 ```
 
-The Python build runs Rojo, places the home and harbor in `Workspace.BayPreview` and frames the Studio camera. At runtime the server moves those templates to `ReplicatedStorage.BayArt`. A plain `rojo build -o Game.rbxlx` also runs the game, without the Edit preview. Model files under `src/bay` are checked in. Regenerate them with `python art/bay/build.py` after editing the room or harbor.
+The build runs Rojo, places the home and harbor in `Workspace.BayPreview` and frames the Studio camera. At runtime the server moves those templates to `ReplicatedStorage.BayArt`. A plain `rojo build -o Game.rbxlx` also runs the game, without the Edit preview. Model files under `src/bay` are checked in. Regenerate them with `python art/bay/build.py` after editing the room or harbor.
+
+The check script compiles and analyzes all Luau files, runs the test suites and compares the scripts inside the standalone place with their sources. It also checks the workshop models and imported module names.
 
 | Path | Responsibility |
 | --- | --- |

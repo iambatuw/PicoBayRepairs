@@ -24,6 +24,12 @@ Phone.pads = {
 	button = { { 1.61, 0.48 }, { 1.61, 1.16 }, { 1.61, 1.84 } },
 }
 Phone.contacts = { power = { -0.67, -1.26 }, ribbon = { 0.69, -1.26 } }
+Phone.lidOpen = cf(0, 0.147, -0.214) * rot(-0.618, 0, 0)
+Phone.lidTip = cf(0, 0.059, 0)
+function Phone.lidPivot(id)
+	local pt = Phone.contacts[id]
+	return cf(pt[1], -0.095, pt[2])
+end
 Phone.tabs = { { -1.20, 2.68 }, { 0.15, 2.68 } }
 
 local function traces(m, x, z, y, w, d)
@@ -404,7 +410,7 @@ function Phone.build(parent, job)
 		phone.tabs[i] = tab
 	end
 	for id, pt in Phone.contacts do
-		local tab = Build.model(phone.parts.board, id, cf(pt[1], -0.095, pt[2]))
+		local tab = Build.model(phone.parts.board, id, Phone.lidPivot(id))
 		box(tab, "Lid", pt[1], -0.095, pt[2], 0.812, 0.056, 0.389, "BA642C")
 		local cap = box(
 			tab,
