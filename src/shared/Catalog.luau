@@ -1,0 +1,294 @@
+-- The job board, price sheet and receipt all read the same catalog.
+local Catalog = {}
+
+Catalog.customers = {
+	{
+		name = "Hana",
+		trade = "Florist",
+		intro = "My phone slipped off the flower cart. Can you save the screen?",
+		thanks = "I can see every petal again!",
+	},
+	{
+		name = "Kai",
+		trade = "Surf coach",
+		intro = "I leave home at 100%. By the second lesson it's dead.",
+		thanks = "A full day at the beach on one charge!",
+	},
+	{
+		name = "Jun",
+		trade = "Photographer",
+		intro = "The cable only works if I hold it sideways.",
+		thanks = "That little click is music to my ears.",
+	},
+	{
+		name = "Nori",
+		trade = "Baker",
+		intro = "During calls my cheek keeps pressing the mute button.",
+		thanks = "Now I can take orders with flour on my hands.",
+	},
+	{
+		name = "Ren",
+		trade = "Bike courier",
+		intro = "I took a tumble on the pier. Look at that bent corner.",
+		thanks = "It fits my handlebar mount again!",
+	},
+	{
+		name = "Aya",
+		trade = "Sailor",
+		intro = "I missed the morning ferry. My alarm was silent!",
+		thanks = "I'll hear that alarm from the next cabin.",
+	},
+	{
+		name = "Ken",
+		trade = "Fishmonger",
+		intro = "The photos of my catch all come out blurry.",
+		thanks = "Look at those scales. Sharp as a pin!",
+	},
+	{
+		name = "Emi",
+		trade = "Musician",
+		intro = "The side button's stuck. It keeps waking up in my pocket.",
+		thanks = "No more pocket calls during rehearsal.",
+	},
+}
+
+Catalog.order = { "display", "battery", "port", "notch", "frame", "speaker", "camera", "button" }
+Catalog.faults = {
+	display = {
+		title = "Cracked screen",
+		part = "Display",
+		fee = 95,
+		xp = 50,
+		issue = "The screen cracked this morning. A piece of glass just fell out.",
+		check = "Touch response",
+	},
+	battery = {
+		title = "Battery drain",
+		part = "Battery",
+		fee = 110,
+		xp = 55,
+		issue = "The battery drops from full to empty before lunch.",
+		check = "Battery health",
+	},
+	port = {
+		title = "Loose charging port",
+		part = "USB-C port",
+		fee = 145,
+		xp = 70,
+		issue = "I've tried three cables. None of them stay connected.",
+		check = "Charging current",
+	},
+	notch = {
+		title = "Faulty notch sensor",
+		part = "Notch sensor",
+		fee = 120,
+		xp = 55,
+		issue = "The screen stays on against my ear during calls.",
+		check = "Proximity sensor",
+	},
+	frame = {
+		title = "Bent housing",
+		part = "Housing",
+		fee = 175,
+		xp = 80,
+		issue = "I dropped it on the boardwalk. Can you straighten out this frame?",
+		check = "Frame alignment",
+	},
+	speaker = {
+		title = "Silent speaker",
+		part = "Speaker",
+		fee = 120,
+		xp = 55,
+		issue = "The phone rings, but all I feel is a buzz.",
+		check = "Speaker output",
+	},
+	camera = {
+		title = "Blurry rear lens",
+		part = "Rear camera",
+		fee = 130,
+		xp = 60,
+		issue = "Every photo is blurry, even after cleaning the lens.",
+		check = "Camera focus",
+	},
+	button = {
+		title = "Jammed side button",
+		part = "Button flex",
+		fee = 155,
+		xp = 75,
+		issue = "The side button won't spring back when I press it.",
+		check = "Side button",
+	},
+}
+
+local models = { "Cove S", "Reef Mini", "Luma 8", "Cove Air", "Reef Pro", "Luma 7", "Tide X", "Cove Plus" }
+local colors = { "FA8261", "47C6D7", "7797F8", "F4B4CF", "F6B842", "A8A2F0", "80CCA4", "EA6C89" }
+
+-- The first eight open listings tour the neighborhood. Later rounds rotate who brings what.
+function Catalog.job(completed, focus)
+	local index = completed % #Catalog.order + 1
+	local round = math.floor(completed / #Catalog.order)
+	local person = (index + round * 3 - 1) % #Catalog.customers + 1
+	local fault = focus or Catalog.order[index]
+	local spec = Catalog.faults[fault]
+	return {
+		id = completed + 1,
+		customer = person,
+		fault = fault,
+		color = colors[person],
+		model = models[(person + round - 1) % #models + 1],
+		quote = spec.fee,
+		xp = spec.xp,
+	}
+end
+
+function Catalog.message(job, pickup)
+	local person = Catalog.customers[job.customer]
+	if job.fault == Catalog.order[job.customer] then
+		return if pickup then person.thanks else person.intro
+	end
+	if pickup then
+		return "It's working again! I'll tell my friends at the pier."
+	end
+	return Catalog.faults[job.fault].issue
+end
+
+Catalog.goods = {
+	heat = {
+		name = "Heat gun Mk II",
+		tab = "Tools",
+		price = 90,
+		level = 1,
+		detail = "Soften each strip in half the time.",
+	},
+	driver = {
+		name = "Power driver",
+		tab = "Tools",
+		price = 125,
+		level = 2,
+		detail = "Turn shield screws twice as fast.",
+	},
+	iron = {
+		name = "Digital iron",
+		tab = "Tools",
+		price = 155,
+		level = 2,
+		detail = "A wider timing window for solder joints.",
+	},
+	shop = {
+		name = "Harbor storefront",
+		tab = "Shop",
+		price = 350,
+		level = 3,
+		jobs = 4,
+		detail = "Move into the shop on the pier. Unlock staff and fixtures.",
+	},
+	shelves = {
+		name = "Case display",
+		tab = "Shop",
+		price = 155,
+		level = 3,
+		needs = "shop",
+		detail = "Sell a case for $24 with each repair.",
+	},
+	lights = {
+		name = "Bench lights",
+		tab = "Shop",
+		price = 180,
+		level = 3,
+		needs = "shop",
+		detail = "Earn 20 extra XP per repair.",
+	},
+	clerk = {
+		name = "Yui",
+		tab = "Team",
+		price = 235,
+		level = 4,
+		needs = "shop",
+		detail = "Your clerk speeds up visits and earns $18 per pickup.",
+	},
+	tech = {
+		name = "Sora",
+		tab = "Team",
+		price = 310,
+		level = 5,
+		needs = "shop",
+		detail = "Your technician handles two screws on each side of the job.",
+	},
+}
+Catalog.shelves =
+	{ Tools = { "heat", "driver", "iron" }, Shop = { "shop", "shelves", "lights" }, Team = { "clerk", "tech" } }
+Catalog.petOrder = { "cat", "otter", "bird" }
+Catalog.pets = {
+	cat = { name = "Miso", type = "Calico", detail = "Customers tip an extra $15." },
+	otter = { name = "Pip", type = "Sea otter", detail = "Save 20% on all tools." },
+	bird = { name = "Sunny", type = "Gull", detail = "Earn 15 extra XP per repair." },
+}
+
+function Catalog.level(xp)
+	return 1 + math.floor(xp / 100)
+end
+
+function Catalog.price(data, key)
+	local item = Catalog.goods[key]
+	if item.tab == "Tools" and data.pet == "otter" then
+		return math.floor(item.price * 0.8)
+	end
+	return item.price
+end
+
+function Catalog.lock(data, key)
+	local spec = Catalog.goods[key]
+	if not spec then
+		return "Unknown item"
+	end
+	if data.owned[key] then
+		return "Owned"
+	end
+	if spec.needs and not data.owned[spec.needs] then
+		return "Open the shop first"
+	end
+	if spec.jobs and data.jobs < spec.jobs then
+		return "Finish " .. spec.jobs .. " jobs"
+	end
+	if Catalog.level(data.xp) < spec.level then
+		return "Level " .. spec.level
+	end
+	local short = Catalog.price(data, key) - data.cash
+	if short > 0 then
+		return "Need $" .. short .. " more"
+	end
+	return nil
+end
+
+function Catalog.egg(data)
+	local pool = {}
+	for _, id in ipairs(Catalog.petOrder) do
+		if not data.pets[id] then
+			table.insert(pool, id)
+		end
+	end
+	local earned = math.min(#Catalog.petOrder, math.floor(data.jobs / 2))
+	return earned - (#Catalog.petOrder - #pool), pool
+end
+
+function Catalog.reward(data)
+	local job = data.job
+	local bonus = if data.errors == 0 then 10 else 0
+	local cases = if data.owned.shelves then 24 else 0
+	local sales = if data.owned.clerk then 18 else 0
+	local tip = if data.pet == "cat" then 15 else 0
+	local xp = job.xp + (if data.owned.lights then 20 else 0) + (if data.pet == "bird" then 15 else 0)
+	return {
+		base = job.quote,
+		bonus = bonus,
+		cases = cases,
+		sales = sales,
+		tip = tip,
+		total = job.quote + bonus + cases + sales + tip,
+		xp = xp,
+		up = Catalog.level(data.xp + xp) > Catalog.level(data.xp),
+		egg = data.jobs < 6 and data.jobs % 2 == 1,
+	}
+end
+
+return Catalog

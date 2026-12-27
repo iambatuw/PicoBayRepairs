@@ -1,0 +1,502 @@
+local Catalog = require(game:GetService("ReplicatedStorage").Shared.Catalog)
+local Paper = require(script.Parent.Paper)
+local Cast = require(script.Parent.Cast)
+local c, f = Paper.c, Paper.f
+local Counter = {}
+local U = UDim2.fromOffset
+
+local function brand(a, x, y, compact, shop)
+	local width = if compact then 52 else 213
+	local p = a.frame(a.root, "ShopSign", x, y, width, 54, c.paper, if compact then 26 else 17)
+	a.outline(p, 2.4)
+	a.icon(p, "bay", -2, -2, 57)
+	if not compact then
+		a.label(p, "Pico Bay", 64, 1, 141, 32, f.display, 25)
+		a.label(p, if shop then "Harbor Repairs" else "Home workshop", 65, 28, 142, 21, f.bold, 15, c.teal)
+	end
+end
+
+local function wallet(ui, compact)
+	local a, p = ui.kit, ui.state
+	local w = if compact then 201 else 264
+	local bar = a.frame(a.root, "Earnings", ui.w - w - 15, 14, w, 54, c.paper, 18)
+	a.outline(bar, 2.5)
+	local half = if compact then 94 else 116
+	a.icon(bar, "coin", 9, 11, 31)
+	a.fit(a.label(bar, "$" .. p.cash, 44, 0, half - 45, 54, f.title, 23))
+	a.frame(bar, "Divider", half + 3, 11, 2, 32, c.rule, 1)
+	local level = Catalog.level(p.xp)
+	local x = half + 15
+	a.label(bar, "Lv. " .. level, x, 6, 72, 24, f.title, 18)
+	if not compact then
+		a.right(bar, (p.xp % 100) .. " XP", w - 90, 6, 75, 24, f.bold, 15, c.teal)
+	end
+	local track = a.frame(bar, "Experience", x, 33, w - x - 14, 10, c.tan, 5)
+	if p.xp % 100 > 0 then
+		a.frame(track, "Earned", 0, 0, (w - x - 14) * ((p.xp % 100) / 100), 10, c.teal, 5)
+	end
+end
+
+local function dock(ui)
+	local a, p = ui.kit, ui.state
+	local portrait = ui.portrait
+	local compact = ui.w < 706 and not portrait
+	local unit = if compact then 75 else 92
+	local w = unit * 3 + 12
+	local height = if compact then 64 else 74
+	local x, y = 16, ui.h - height - 17
+	local strip = a.frame(a.root, "Dock", x, y, w, height, c.paper, 19)
+	a.outline(strip, 2.6)
+	local eggs = Catalog.egg(p)
+	for i, item in ipairs({ { "upgrade", "shop", "Upgrades" }, { "buddies", "paw", "Buddies" }, {
+		"log",
+		"book",
+		"Logbook",
+	} }) do
+		local bx = 6 + (i - 1) * unit
+		local b = a:target(strip, item[1], bx, 4, unit, height - 8, c.paper, 14, function()
+			ui:go(item[1])
+		end)
+		local size = if compact then 29 else 34
+		a.icon(b, item[2], (unit - size) / 2, 5, size, if i == 2 then c.teal else c.ink)
+		a.center(b, item[3], 0, height - 33, unit, 24, f.bold, if compact then 14 else 16)
+		if i == 2 and eggs > 0 then
+			local badge = a.frame(b, "Eggs", unit / 2 + 10, 2, 23, 23, c.gold, 12)
+			a.outline(badge, 1.6)
+			a.center(badge, tostring(eggs), 0, 0, 23, 23, f.title, 15)
+		end
+		if i > 1 then
+			a.frame(strip, "Divider", bx - 1, 15, 1, height - 30, c.rule)
+		end
+	end
+	a:button(
+		a.root,
+		"Settings",
+		"",
+		if portrait then ui.w - 66 else x + w + 11,
+		y + (height - 50) / 2,
+		50,
+		50,
+		function()
+			ui:go("settings")
+		end,
+		{ icon = "sliders", iconSize = 25, r = 25, fill = c.cream }
+	)
+end
+
+local function objective(ui)
+	local a, p = ui.kit, ui.state
+	local goal, note, count
+	if p.jobs == 0 then
+		goal, note = "Your first repair", "Post a listing to find a neighbor."
+	elseif p.jobs < 4 then
+		goal, note, count = "Open the shop", "Finish four jobs and save $350.", p.jobs .. "/4"
+	elseif not p.owned.shop then
+		goal, note =
+			"Harbor storefront",
+			if p.cash >= 350
+				then "Ready to buy in Upgrades."
+				else "Save $" .. (350 - p.cash) .. " more for the lease."
+	elseif p.jobs < 8 then
+		goal, note, count = "Local specialist", "Unlock custom listings at 8 jobs.", p.jobs .. "/8"
+	else
+		goal, note = "Open for business", "Choose a repair on BayNet."
+	end
+	local w = math.min(340, ui.w - 400)
+	local y = ui.h - 87
+	if ui.portrait then
+		w = math.min(ui.w - 32, 325)
+		y = ui.h - 177
+	end
+	if w < 278 or (ui.portrait and ui.h < 580) then
+		return
+	end
+	local sheet = a.frame(a.root, "Goal", ui.w - 16 - w, y, w, 71, c.deep, 15)
+	a.outline(sheet, 2, c.ink)
+	a.icon(sheet, "pin", 14, 11, 22, c.gold)
+	a.label(sheet, goal, 43, 6, w - 59, 32, f.title, 20, c.paper)
+	if count then
+		a.right(sheet, count, w - 64, 7, 47, 30, f.mono, 17, c.aqua)
+	end
+	a.fit(a.label(sheet, note, 17, 36, w - 31, 26, f.body, 17, c.paper), 14)
+end
+
+function Counter.home(ui, fixed)
+	local a, data = ui.kit, ui.state
+	brand(a, 15, 14, ui.w < 540, data.owned.shop)
+	wallet(ui, ui.w < 640)
+	if not fixed then
+		dock(ui)
+		objective(ui)
+	else
+		local w = math.min(412, ui.w - 30)
+		local bar = a.frame(a.root, "MessageHint", (ui.w - w) / 2, ui.h - 83, w, 58, c.deep, 15)
+		a.outline(bar, 2)
+		a.fit(
+			a.center(
+				bar,
+				"Tell " .. Catalog.customers[data.job.customer].name .. " the phone is ready.",
+				11,
+				0,
+				w - 22,
+				58,
+				f.title,
+				20,
+				c.paper
+			)
+		)
+	end
+	local action = function()
+		ui:go("computer")
+	end
+	local center = a:target(a.root, "Monitor", 0, 0, 122, 86, nil, nil, action)
+	center.Selectable = false
+	local w = if ui.w < 600 then 192 else 222
+	local marker = a.frame(a.root, "Callout", 0, 0, w, 68)
+	local arrow = a.frame(marker, "Point", w / 2 - 8, 45, 16, 16, c.gold, 2)
+	arrow.Rotation = 45
+	a.outline(arrow, 2.5)
+	local btn = a:button(
+		marker,
+		if fixed then "Inbox" else "OpenComputer",
+		if fixed then "Open inbox" else "Open computer",
+		0,
+		0,
+		w,
+		53,
+		action,
+		{ icon = if fixed then "mail" else "computer", iconSize = 27, primary = true, size = if w > 200
+			then 21
+			else 19 }
+	)
+	a.frame(btn, "ArrowSeam", w / 2 - 8, 50, 16, 5, c.gold, 2)
+	ui.spot = { frame = marker, hot = center, width = w }
+end
+
+function Counter.travel(ui)
+	local a, data = ui.kit, ui.state
+	local person = Catalog.customers[data.job.customer]
+	local pick = data.phase == "returning"
+	local w = math.min(ui.w - 28, 425)
+	local panel = a:sheet(a.root, "OnTheWay", (ui.w - w) / 2, ui.h - 115, w, 88, c.paper, 18, true)
+	Cast.portrait(a.view(panel, "Neighbor", 10, 9, 69, 69, c.sky), data.job.customer)
+	a.fit(a.label(panel, person.name .. " is on the way", 91, 10, w - 101, 32, f.title, 22))
+	a.fit(
+		a.label(
+			panel,
+			if pick then "Pickup message sent" else "Listing posted on BayNet",
+			91,
+			43,
+			w - 101,
+			23,
+			f.body,
+			17,
+			c.teal
+		)
+	)
+	local track = a.frame(panel, "Route", 92, 71, w - 113, 6, c.tan, 4)
+	ui.travel = {
+		bar = a.frame(track, "Walk", 0, 0, 0, 6, c.teal, 4),
+		w = w - 113,
+		time = os.clock(),
+		duration = math.max(0.03, data.travel),
+	}
+end
+
+function Counter.meet(ui)
+	local a, data, w, h = ui.kit, ui.state, ui.w, ui.h
+	local person = Catalog.customers[data.job.customer]
+	local item = Catalog.faults[data.job.fault]
+	local pick = data.phase == "pickup"
+	local low = ui.portrait or h < 400
+	local width = math.min(if ui.portrait then w - 28 else w * 0.46, 478)
+	local height = if low then 266 else 321
+	local x = if ui.portrait then (w - width) / 2 else w - width - math.max(18, w * 0.055)
+	local y = if ui.portrait then h - height - 19 else (h - height) * 0.48
+	local sheet = a:sheet(a.root, "Neighbor", x, y, width, height, c.paper, 22, true)
+	local tongue = a.frame(
+		sheet,
+		"Tail",
+		if ui.portrait then width / 2 - 12 else -11,
+		if ui.portrait then -10 else height * 0.42,
+		23,
+		23,
+		c.paper,
+		3
+	)
+	tongue.Rotation = 45
+	local left = 21
+	a.label(sheet, person.name, left, if low then 5 else 11, width - 148, 45, f.display, if low then 29 else 33)
+	a.fit(a.right(sheet, person.trade, width - 154, if low then 7 else 15, 132, 38, f.bold, 17, c.teal))
+	a.label(
+		sheet,
+		Catalog.message(data.job, pick),
+		left,
+		if low then 48 else 61,
+		width - 42,
+		if low then 65 else 78,
+		f.body,
+		if low then 17 else 21,
+		c.ink,
+		nil,
+		true
+	)
+	local line = if low then 120 else 152
+	a.dash(sheet, left, line, width - left * 2)
+	local tag = a.frame(sheet, "Device", left, line + 12, 35, 46, Color3.fromHex(data.job.color), 10)
+	a.icon(tag, "phone", 4, 8, 27)
+	a.fit(
+		a.label(
+			sheet,
+			if pick then "Ready to collect" else item.title,
+			left + 46,
+			line + 9,
+			width - 150,
+			28,
+			f.title,
+			20
+		)
+	)
+	a.label(sheet, data.job.model, left + 46, line + 34, width - 142, 25, f.body, 16, c.gray)
+	local cash = if pick then Catalog.reward(data).total else data.job.quote
+	a.fit(a.right(sheet, "$" .. cash, width - 101, line + 10, 81, 44, f.display, 28, c.teal))
+	local verb = if pick then "pay" else "take"
+	a:button(
+		sheet,
+		if pick then "Collect" else "TakePhone",
+		if pick then "Return phone  +$" .. cash else "Take phone",
+		left,
+		height - 72,
+		width - 42,
+		52,
+		function()
+			ui:send(verb)
+		end,
+		{ arrow = true, primary = true, fill = if pick then c.aqua else c.gold }
+	)
+end
+
+local function computerFrame(ui, title)
+	local a = ui.kit
+	local w = math.min(ui.w - 24, 596)
+	local h = math.min(ui.h - 20, 438)
+	local p = a:sheet(a.root, "BayNet", (ui.w - w) / 2, (ui.h - h) / 2, w, h, c.paper, 19, true)
+	a.frame(p, "Title", 0, 0, w, 56, c.deep, 18)
+	a.frame(p, "Trim", 0, 33, w, 23, c.deep)
+	a.icon(p, "bay", 11, 6, 44)
+	a.label(p, "BayNet", 63, 1, 105, 53, f.display, 25, c.paper)
+	if w >= 410 then
+		a.frame(p, "Divider", 169, 16, 2, 24, c.aqua)
+		a.label(p, title, 187, 2, w - 262, 52, f.bold, 18, c.mint)
+	end
+	a:button(p, "Close", "", w - 52, 6, 44, 44, function()
+		ui:go()
+	end, { icon = "close", iconSize = 21, border = false, fill = c.pine, color = c.paper })
+	return p, w, h
+end
+
+function Counter.computer(ui)
+	local a, p = ui.kit, ui.state
+	local fixed = p.phase == "fixed"
+	local panel, w, h = computerFrame(ui, if fixed then "Messages" else "Local listings")
+	local short = h < 389
+	local small = w < 460
+	local pad = if small then 20 else 29
+	if fixed then
+		local person = Catalog.customers[p.job.customer]
+		local size = if short then 55 else 72
+		Cast.portrait(a.view(panel, "Portrait", pad, 72, size, size, c.sky), p.job.customer)
+		local left = pad + size + 14
+		a.label(panel, person.name, left, if short then 66 else 72, w - left - 20, 38, f.display, 26)
+		a.fit(
+			a.label(
+				panel,
+				p.job.model .. "  /  " .. Catalog.faults[p.job.fault].title,
+				left,
+				if short then 98 else 108,
+				w - left - pad,
+				28,
+				f.bold,
+				17,
+				c.gray
+			)
+		)
+		a.dash(panel, pad, if short then 136 else 160, w - pad * 2)
+		local y = if short then 147 else 178
+		a.label(panel, "Pickup message", pad, y, w - pad * 2, 27, f.bold, 17, c.teal)
+		local bubble = a.frame(panel, "Draft", pad, y + 31, w - 2 * pad, h - y - 119, c.mint, 14)
+		local location = if p.owned.shop then "the shop" else "my place"
+		a.label(
+			bubble,
+			"Hey "
+				.. person.name
+				.. ", your "
+				.. p.job.model
+				.. " passed all three checks. You can pick it up at "
+				.. location
+				.. " now.",
+			15,
+			0,
+			w - 2 * pad - 30,
+			h - y - 119,
+			f.body,
+			if short or small then 17 else 21,
+			c.deep,
+			nil,
+			true
+		)
+		a:button(panel, "Send", "Send pickup message", pad, h - 72, w - 2 * pad, 52, function()
+			ui:send("ready")
+		end, { icon = "mail", primary = true })
+	else
+		local x = pad
+		local unlocked = p.jobs >= #Catalog.order
+		local title = if p.owned.shop then "Pico Bay Repairs" else "Phone repairs at home"
+		a.fit(
+			a.label(
+				panel,
+				title,
+				x,
+				if short then 65 else 78,
+				w - 2 * pad,
+				if short then 40 else 47,
+				f.display,
+				if small then 27 else 33
+			)
+		)
+		local y = if short then 110 else 137
+		local copy = if p.owned.shop
+			then "Bring your phone to our shop on the pier. We'll message you when it's ready."
+			else "Cracked screen or a dead battery? Drop your phone at my place. I'll message you when it's ready."
+		a.label(
+			panel,
+			copy,
+			x,
+			y,
+			w - 2 * pad,
+			if short then 62 else 76,
+			f.body,
+			if short or small then 17 else 20,
+			c.ink,
+			nil,
+			true
+		)
+		local line = if short then 177 else 226
+		a.dash(panel, x, line, w - 2 * pad)
+		local pick = a.frame(panel, "Listing", x, line + 12, w - 2 * pad, h - line - 98, c.mint, 12)
+		local height = h - line - 98
+		local inner = w - 2 * pad
+		if unlocked then
+			local id = Catalog.order[ui.focus]
+			local label = if id then Catalog.faults[id].title else "Any repair"
+			a:button(pick, "Previous", "", 6, (height - 44) / 2, 44, 44, function()
+				ui.focus = (ui.focus - 1) % 9
+				ui:redraw()
+			end, { icon = "left", iconSize = 18, fill = c.paper, border = false })
+			a:button(pick, "Next", "", inner - 50, (height - 44) / 2, 44, 44, function()
+				ui.focus = (ui.focus + 1) % 9
+				ui:redraw()
+			end, { icon = "right", iconSize = 18, fill = c.paper, border = false })
+			a.fit(a.center(pick, label, 54, 0, inner - 108, height, f.title, 20, c.deep))
+		else
+			a.icon(pick, "pin", 13, (height - 28) / 2, 28, c.teal)
+			a.fit(
+				a.label(
+					pick,
+					if p.owned.shop then "Pier storefront" else "Home workshop",
+					49,
+					0,
+					inner - 118,
+					height,
+					f.title,
+					19,
+					c.deep
+				)
+			)
+			a.right(pick, "Free", inner - 73, 0, 57, height, f.bold, 18, c.teal)
+		end
+		a:button(panel, "Post", "Post listing", x, h - 72, w - 2 * pad, 52, function()
+			ui:send("post", Catalog.order[ui.focus])
+		end, { arrow = true, primary = true })
+	end
+end
+
+function Counter.receipt(ui)
+	local a, p = ui.kit, ui.state
+	local r = p.receipt
+	local short = ui.h < 475
+	local w, h = math.min(428, ui.w - 26), math.min(if short then 385 else 495, ui.h - 18)
+	local x = if ui.portrait then (ui.w - w) / 2 else math.min(ui.w - w - 25, ui.w * 0.54)
+	local sheet = a:sheet(a.root, "Receipt", x, (ui.h - h) / 2, w, h, c.paper, 17, true)
+	local z = if short then 9 else 15
+	local y = if short then 62 else 88
+	a.icon(sheet, "bay", 18, z, if short then 44 else 54)
+	a.label(
+		sheet,
+		"Paid in full",
+		if short then 73 else 81,
+		z,
+		w - 149,
+		if short then 44 else 54,
+		f.display,
+		if short then 26 else 30
+	)
+	a.fit(
+		a.right(
+			sheet,
+			string.format("#%03d", p.jobs),
+			w - 90,
+			z,
+			68,
+			if short then 44 else 54,
+			f.mono,
+			17,
+			c.gray
+		)
+	)
+	a.dash(sheet, 21, y, w - 42)
+	local line = if short then 25 else 36
+	local rows = {
+		{ Catalog.faults[p.job.fault].title, r.base },
+		{ "Care bonus", r.bonus },
+	}
+	if r.tip + r.sales + r.cases > 0 then
+		table.insert(rows, { "Shop sales & tips", r.tip + r.sales + r.cases })
+	end
+	for i, item in rows do
+		a.label(sheet, item[1], 22, y + 5 + line * (i - 1), w - 146, line, f.body, if short then 17 else 19)
+		a.right(sheet, "$" .. item[2], w - 110, y + 5 + line * (i - 1), 86, line, f.mono, 18)
+	end
+	y += 12 + line * #rows
+	a.dash(sheet, 21, y, w - 42)
+	local size = if short then 42 else 60
+	a.label(sheet, "+$" .. r.total, 23, y + 4, w - 140, size, f.display, if short then 30 else 39, c.teal)
+	a.right(sheet, "+" .. r.xp .. " XP", w - 148, y + 4, 124, size, f.title, 23, c.teal)
+	local bottom = h - 74
+	local note = if r.egg
+		then "An egg is ready in Buddies!"
+		elseif r.up then "Level " .. Catalog.level(p.xp) .. " reached!"
+		elseif p.jobs == 1 then "One more job earns your first egg."
+		else "Your balance is now $" .. p.cash .. "."
+	a.center(
+		sheet,
+		note,
+		15,
+		y + size + 5,
+		w - 30,
+		bottom - y - size - 8,
+		f.bold,
+		if short then 16 else 19,
+		c.gray,
+		true
+	)
+	a:button(sheet, "NextJob", "Back to work", 20, h - 70, w - 40, 50, function()
+		ui:send("next")
+	end, { primary = true, arrow = true })
+	if ui.celebrate then
+		ui.celebrate = false
+		a:burst(sheet, w / 2, y + 18)
+	end
+end
+
+return Counter

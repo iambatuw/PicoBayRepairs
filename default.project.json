@@ -1,0 +1,49 @@
+{
+  "name": "Pico Bay Repairs",
+  "tree": {
+    "$className": "DataModel",
+    "Workspace": {
+      "$className": "Workspace",
+      "$properties": { "StreamingEnabled": false, "FallenPartsDestroyHeight": -200 }
+    },
+    "Lighting": {
+      "$className": "Lighting",
+      "$properties": {
+        "Ambient": [0.486, 0.478, 0.573],
+        "OutdoorAmbient": [0.576, 0.584, 0.663],
+        "Brightness": 2.25,
+        "ColorShift_Top": [0.11, 0.071, 0.024],
+        "ClockTime": 14.4,
+        "GeographicLatitude": 26,
+        "GlobalShadows": true,
+        "ShadowSoftness": 0.6,
+        "EnvironmentDiffuseScale": 0.35,
+        "EnvironmentSpecularScale": 0.25
+      }
+    },
+    "ReplicatedStorage": {
+      "$className": "ReplicatedStorage",
+      "Shared": {"$path": "src/shared"},
+      "BayArt": {"$path": "src/bay"}
+    },
+    "ServerScriptService": {
+      "$className": "ServerScriptService",
+      "Pico": {"$path": "src/server"}
+    },
+    "StarterPlayer": {
+      "$className": "StarterPlayer",
+      "StarterPlayerScripts": {
+        "$className": "StarterPlayerScripts",
+        "Pico": {"$path": "src/client"}
+      }
+    },
+    "StarterGui": {
+      "$className": "StarterGui",
+      "$properties": { "ScreenOrientation": "Sensor" }
+    },
+    "Players": {
+      "$className": "Players",
+      "$properties": { "CharacterAutoLoads": false }
+    }
+  }
+}

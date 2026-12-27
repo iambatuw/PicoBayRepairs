@@ -1,0 +1,9 @@
+* text=auto eol=lf
+*.rbxl binary
+*.rbxm binary
+*.rbxmx text eol=lf -diff
+*.rbxlx text eol=lf -diff
+*.jpg binary
+*.png binary
+*.webp binary
+*.blend binary
