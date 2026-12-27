@@ -19,11 +19,21 @@ local function fresh()
 	}
 end
 
+local function initialStock(catalog, shelves)
+	local stock = {}
+	for _, key in ipairs(catalog.stockOrder) do
+		stock[key] = if shelves then 1 else 0
+	end
+	return stock
+end
+
 function Workshop.new(catalog, repairs, saved, draw)
 	local p = saved or fresh()
 	assert(p.version == 1, "Unreadable profile version")
 	-- Add new collections lazily. Existing workshop profiles retain their current ticket.
 	p.records = p.records or {}
+	-- Only profiles predating the display have no stock table. Zero counts are final.
+	p.stock = p.stock or initialStock(catalog, p.owned.shelves)
 	p.flips = p.flips or 0
 	p.samples = p.samples or 0
 	p.claims = p.claims or 0
@@ -143,6 +153,11 @@ function Workshop:issue(job)
 	p.serial += 1
 	job.id = p.serial
 	job.material = self.catalog.material(p)
+	if not job.resale and p.owned.shelves and self.catalog.atShop(p) then
+		local order = self.catalog.stockOrder
+		-- The first repeat customer after eight deliveries asks for a case.
+		job.request = order[(p.jobs - 8) % #order + 1]
+	end
 	p.job = job
 	p.errors = 0
 	self.steps = self.repairs.plan(job.fault)
@@ -241,6 +256,8 @@ function Workshop:idle(now, verb, key)
 		p.owned[key] = true
 		if key == "shop" then
 			p.atHome = false
+		elseif key == "shelves" then
+			p.stock = initialStock(catalog, true)
 		end
 	elseif verb == "hatch" then
 		local eggs, choices = catalog.egg(p)
@@ -254,6 +271,40 @@ function Workshop:idle(now, verb, key)
 			return false
 		end
 		p.pet = key
+	else
+		return false
+	end
+	return true, verb
+end
+
+function Workshop:accessory(verb, key)
+	local p, catalog = self.data, self.catalog
+	if not p.owned.shelves or not catalog.atShop(p) then
+		return false
+	end
+	if verb == "order" then
+		local item = catalog.accessories[key]
+		if not item or p.cash < item.cost or p.stock[key] >= catalog.stockLimit then
+			return false
+		end
+		p.cash -= item.cost
+		p.stock[key] += 1
+	elseif verb == "fit" then
+		local job = p.job
+		if not job.request or key ~= job.request or job.fit ~= nil or job.fitted or p.stock[key] < 1 then
+			return false
+		end
+		p.stock[key] -= 1
+		job.fit = 0
+	elseif verb == "press" then
+		local job = p.job
+		if not job.fit or job.fit >= 4 or key ~= tostring(job.fit + 1) then
+			return false
+		end
+		job.fit += 1
+		if job.fit == 4 then
+			job.fitted = true
+		end
 	else
 		return false
 	end
@@ -276,6 +327,12 @@ function Workshop:act(now, verb, key, ticket, index, seconds)
 		return true, verb
 	end
 	if p.phase == "idle" then
+		if verb == "order" then
+			if ticket ~= nil and ticket ~= 0 then
+				return false
+			end
+			return self:accessory(verb, key)
+		end
 		return self:idle(now, verb, key)
 	end
 	if not p.job or p.job.id ~= ticket then
@@ -285,7 +342,13 @@ function Workshop:act(now, verb, key, ticket, index, seconds)
 		self:enter(1, now)
 	elseif p.phase == "repair" then
 		return self:work(now, verb, key, index, seconds)
-	elseif p.phase == "fixed" and not p.job.resale and verb == "ready" then
+	elseif p.phase == "fixed" and not p.job.resale then
+		if verb ~= "ready" then
+			return self:accessory(verb, key)
+		end
+		if p.job.fit ~= nil and not p.job.fitted then
+			return false
+		end
 		if p.owned.report then
 			p.lastReport = table.clone(p.job)
 		end

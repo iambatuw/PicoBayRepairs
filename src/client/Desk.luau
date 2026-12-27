@@ -73,14 +73,14 @@ local staff = {
 	clerk = {
 		portrait = 9,
 		role = "Clerk",
-		station = "Pickup desk · Right",
+		station = "Showroom pickup",
 		benefit = "Faster visits and $18 extra per sale.",
 		backdrop = c.lemon,
 	},
 	tech = {
 		portrait = 10,
 		role = "Technician",
-		station = "Parts bench · Left",
+		station = "Technician lab",
 		benefit = "Removes and refits two screws per job.",
 		backdrop = c.sky,
 	},

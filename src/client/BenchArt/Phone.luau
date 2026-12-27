@@ -3,7 +3,7 @@ local Build = require(script.Parent.Shape)
 local Display = require(script.Parent.Display)
 local box, disc, round, stamp = Build.box, Build.disc, Build.rounded, Build.stamp
 local cf, rot, v = CFrame.new, CFrame.Angles, Vector3.new
-local alloy, gold, graphite, copper, pcb = "BFCED5", "F7C16D", "263446", "DB7842", "115359"
+local alloy, gold, graphite, copper = "BFCED5", "F7C16D", "263446", "CE753E"
 local metal = Enum.Material.Metal
 local Phone = {}
 
@@ -16,15 +16,6 @@ Phone.lidTip = cf(0, 0.059, 0)
 function Phone.lidPivot(id, layout)
 	local pt = layout.contacts[id]
 	return cf(pt[1], -0.095, pt[2])
-end
-
-local function traces(m, x, z, y, w, d)
-	box(m, "Trace field", x, y, z, w, 0.014, d, pcb)
-	for i = 1, 6 do
-		local xp = x + (i - 3.5) * w / 7.8
-		box(m, "Via", xp, y + 0.013, z + d * 0.39, 0.05, 0.018, 0.074, gold, metal)
-		box(m, "Track", xp, y + 0.014, z + d * 0.22, 0.021, 0.011, d * 0.29, "7EB594")
-	end
 end
 
 -- The separate button flex stays on the board side at the original repair target.
@@ -99,99 +90,174 @@ local function frame(m, accent, device, l)
 	end
 end
 
-local function battery(m, _, device, l)
-	local x = l.slots.battery[1]
-	local skin = if l.cell == "twin" then "233751" elseif l.cell == "split" then "313040" else "192B3B"
-	round(m, "Battery seam", x, -0.321, 1.04, 2.85, 0.207, 3.95, 0.18, "6E7C79", metal)
-	if l.cell == "twin" then
-		for _, s in { -1, 1 } do
-			round(m, "Half cell", x + s * 0.708, -0.262, 1.04, 1.34, 0.224, 3.84, 0.11, skin)
-			for i = 1, 3 do
-				box(m, "Weld", x + s * 0.708 + (i - 2) * 0.20, -0.139, 2.19, 0.13, 0.02, 0.11, alloy, metal)
-			end
-		end
-	elseif l.cell == "split" then
-		for _, s in { -1, 1 } do
-			round(m, "Series cell", x, -0.262, 1.04 + s * 0.97, 2.76, 0.224, 1.852, 0.119, skin)
-			box(m, "Series link", x + s * 0.9, -0.142, 1.04, 0.31, 0.042, 0.37, copper, metal)
-		end
-	else
-		round(m, "Cell", x, -0.262, 1.04, 2.76, 0.224, 3.84, 0.16, skin)
+-- Each pouch has a bright folded foil edge below the dark shrink-wrap.
+local function pouch(m, x, z, w, d, skin)
+	round(m, "Crimped edge", x, -0.324, z, w, 0.201, d, 0.11, "7B8282", metal)
+	round(m, "Cell laminate", x, -0.261, z, w - 0.063, 0.213, d - 0.083, 0.093, skin)
+	for _, s in { -1, 1 } do
+		box(m, "Fold", x + s * (w / 2 - 0.085), -0.149, z, 0.038, 0.018, d - 0.32, "515C66")
 	end
-	box(m, "Power flex", l.contacts.power[1], -0.176, -0.947, 0.44, 0.06, 0.47, copper)
-	box(m, "Top tape", x, -0.145, -0.36, 2.64, 0.014, 0.086, "485160")
-	box(m, "Bottom tape", x, -0.145, 2.4, 2.64, 0.014, 0.08, "485160")
-	local coil = l.cell == "coil"
-	if coil then
-		disc(m, "Ferrite", x, -0.131, 1.26, 2.14, 0.032, "0F2030")
-		for i = 1, 6 do
-			disc(
+end
+
+local function winding(m, x, z, d, shield, loop)
+	disc(m, "Ferrite", x, -0.133, z, d, 0.033, "11181F")
+	-- Each disc masks the centre of the previous turn. Narrow alternating
+	-- insulator and copper bands produce a single concentric winding.
+	for i = 1, 12 do
+		disc(
+			m,
+			"Induction winding",
+			x,
+			-0.123 + i * 0.004,
+			z,
+			d * (0.966 - i * 0.033),
+			0.018,
+			if i % 2 == 0 then "642E22" elseif loop then "C89354" else "BB6A43",
+			metal
+		)
+	end
+	disc(m, "Ferrite core", x, -0.071, z, d * 0.554, 0.022, "202630")
+	for _, s in { -1, 1 } do
+		box(m, "Winding tap", x + s * 0.071, -0.108, z - d / 2 - 0.104, 0.102, 0.019, 0.287, shield, metal)
+	end
+	if loop then
+		for i = 0, 7 do
+			local a = math.pi * i / 4
+			local tab = box(
 				m,
-				"Induction winding",
-				x,
-				-0.12 + i * 0.008,
-				1.26,
-				2.06 - i * 0.117,
-				0.019,
-				if i % 2 == 0 then "EC9D62" else "974D35",
+				"Flux guide",
+				x + math.cos(a) * d * 0.492,
+				-0.099,
+				z + math.sin(a) * d * 0.492,
+				0.115,
+				0.044,
+				0.238,
+				"4D5965",
 				metal
 			)
+			tab.CFrame *= rot(0, -a, 0)
 		end
-		disc(m, "Coil core", x, -0.064, 1.26, 1.21, 0.016, graphite)
 	end
-	local labelZ = if coil then -0.088 else 0.23
-	if l.cell == "twin" then
-		box(m, "Band", x, -0.134, 0.37, 2.48, 0.026, 0.921, "172639")
+end
+
+local function battery(m, _, device, l)
+	local x, r = l.slots.battery[1], l.rail
+	local skin = ({ "20252D", "25333F", "232628", "292534", "193139", "262B36" })[l.revision]
+	local coil = l.cell == "coil" or l.cell == "loop"
+	local twin = l.cell == "twin"
+	local stepped = l.cell == "stepped"
+	local split = l.cell == "split"
+	-- A narrow neck clears the screw posts on the connector bridge.
+	box(m, "Cell protection PCB", x + 0.18 * r, -0.317, -0.612, 1.51, 0.181, 0.34, l.mask)
+	box(m, "Thermistor", x + 0.55 * r, -0.204, -0.64, 0.31, 0.083, 0.204, graphite)
+	box(m, "Power flex", l.contacts.power[1], -0.176, -0.833, 0.411, 0.059, 0.674, copper)
+	for i = -1, 1 do
+		box(m, "Bus", l.contacts.power[1] + i * 0.092, -0.141, -0.79, 0.034, 0.016, 0.404, gold)
 	end
+	if twin then
+		for _, s in { -1, 1 } do
+			pouch(m, x + s * 0.709, 1.21, 1.365, 3.56, skin)
+			for i = -1, 1 do
+				box(m, "Cell weld", x + s * 0.709 + i * 0.18, -0.141, 2.24, 0.117, 0.027, 0.104, alloy, metal)
+			end
+		end
+	elseif split then
+		pouch(m, x, 0.092, 2.814, 1.319, skin)
+		pouch(m, x, 1.898, 2.814, 2.172, skin)
+		for _, s in { -1, 1 } do
+			box(m, "Series link", x + s * 0.884, -0.144, 0.767, 0.263, 0.038, 0.361, copper, metal)
+			box(m, "Jumper", x + s * 0.884, -0.119, 0.767, 0.174, 0.021, 0.324, gold, metal)
+		end
+	elseif stepped then
+		pouch(m, x - 0.35 * r, 1.21, 2.096, 3.56, skin)
+		pouch(m, x + 1.06 * r, 1.79, 0.661, 2.399, "3D3B46")
+		box(m, "Cell bridge", x + 0.76 * r, -0.143, 1.94, 0.53, 0.026, 0.18, copper)
+	else
+		pouch(m, x, 1.21, 2.817, 3.56, skin)
+	end
+	local labelX = x - (if stepped then 0.28 elseif coil then 0 else 0.146) * r
+	local labelZ = if coil then -0.185 elseif twin then 0.34 else 0.116
+	local band = if stepped then 1.77 else 2.12
+	box(m, "Pack label", labelX, -0.139, labelZ, band, 0.024, if coil then 0.36 else 0.652, "303944")
 	stamp(
 		m,
-		"Cell name",
-		cf(x, -0.102, labelZ),
-		2.02,
-		0.34,
+		"Manufacturer",
+		cf(labelX, -0.114, labelZ - (if coil then 0 else 0.124)),
+		band - 0.22,
+		0.235,
 		string.upper(device.brand),
-		"DFEADF",
+		"E0E5E1",
 		Enum.Font.GothamBold
 	)
 	if not coil then
 		stamp(
 			m,
-			"Battery type",
-			cf(x, -0.098, 0.655),
-			2.08,
-			0.203,
-			"Li-ion  /  " .. l.chip .. " • " .. (if l.cell == "pouch" then "1S" else "2S"),
-			"A4BFC1",
+			"Pack code",
+			cf(labelX, -0.115, labelZ + 0.177),
+			band - 0.179,
+			0.144,
+			"Li-ion  " .. l.chip .. " / " .. (if l.cell == "pouch" then "1S" else "2S"),
+			"B8C4CF",
 			Enum.Font.Code
 		)
 	end
-	local z = if coil then 1.26 else 1.60
-	for _, p in { { 0.18, -0.36, -0.11, 0 }, { -0.11, 0, 0.11, 0 }, { 0.11, 0, -0.19, 0.36 } } do
-		Build.line(
-			m,
-			"Lightning",
-			v(x + p[1], -0.042, z + p[2]),
-			v(x + p[3], -0.042, z + p[4]),
-			0.096,
-			0.02,
-			"FFD264"
-		)
-	end
-	if not coil and l.cell ~= "twin" then
-		for i = 1, 7 do
+	local cx = if coil then x else labelX
+	local z = if coil then 1.313 elseif split then 1.501 else 1.39
+	if coil then
+		winding(m, x, z, if l.cell == "loop" then 1.864 else 2.07, l.shield, l.cell == "loop")
+	else
+		-- Serial strip and fine print remain visible
+		-- as geometry in the album's viewport without SurfaceGui support.
+		local codeX = labelX - 0.053 * r
+		box(m, "Serial label", codeX, -0.127, 2.003, 1.157, 0.034, 0.27, "CBD1C9")
+		for i = 1, 14 do
 			box(
 				m,
-				"Charge scale",
-				x + (i - 4) * 0.19,
-				-0.136,
-				2.16,
-				0.141,
-				0.025,
-				0.07,
-				if i <= 5 then "A0CCBF" else "445E63"
+				"Serial bar",
+				codeX + (i - 7.5) * 0.074,
+				-0.103,
+				2.003,
+				if (i + l.revision) % 3 == 0 then 0.06 else 0.029,
+				0.021,
+				0.218,
+				"1E2A34"
 			)
 		end
+		for i, w in { 1.17, 0.96, 1.024 } do
+			box(m, "Rating", codeX + (w - 1.17) / 2, -0.124, 0.68 + i * 0.084, w, 0.024, 0.033, "919FAA")
+		end
 	end
+	local printY = if coil then -0.056 else -0.136
+	disc(m, "Insulator", cx, printY, z, 0.724, 0.045, "111B24")
+	local zigzag = { { 0.155, -0.273 }, { -0.093, 0 }, { 0.093, 0 }, { -0.156, 0.26 } }
+	for i = 2, #zigzag do
+		local a, b = zigzag[i - 1], zigzag[i]
+		Build.line(
+			m,
+			"Warning",
+			v(cx + a[1], printY + 0.031, z + a[2]),
+			v(cx + b[1], printY + 0.031, z + b[2]),
+			0.073,
+			0.014,
+			"F2CF79"
+		)
+	end
+	-- The folded tail belongs to the cell and travels with it. Leave the
+	-- gap between the pull tabs clear for the release animation.
+	local lane = if stepped then 0.515 elseif coil then 1.177 else 1.138
+	local bx = x + r * lane
+	local finish = if coil then 2.119 else 2.333
+	if stepped then
+		finish = 1.486
+	end
+	local start = -0.481
+	box(m, "Monitoring flex", bx, -0.113, (finish + start) / 2, 0.225, 0.04, finish - start, "A35C32")
+	box(m, "Flex insulator", bx, -0.089, (finish + start) / 2, 0.151, 0.023, finish - start - 0.122, "211F24")
+	local busX = x + r * 0.39
+	box(m, "Folded tail", (bx + busX) / 2, -0.113, start, math.abs(bx - busX) + 0.224, 0.042, 0.186, copper)
+	box(m, "Bond pad", busX, -0.119, start - 0.068, 0.17, 0.107, 0.149, gold, metal)
+	box(m, "NTC pad", bx, -0.095, finish, 0.291, 0.045, 0.209, l.shield, metal)
+	box(m, "Thermistor", bx, -0.065, finish, 0.176, 0.028, 0.111, graphite)
 end
 
 -- Build in the same plane for both the cartridge and the larger rear cover.
@@ -294,109 +360,189 @@ function Phone.optics(m, device, x0, y, z0, k, accent, extension)
 end
 
 local function camera(m, accent, device, l)
-	local x = l.slots.camera[1]
-	round(m, "Optics mount", x, -0.33, -3.13, 1.6, 0.21, 2.01, 0.223, "536978", metal)
-	Phone.optics(m, device, x, -0.269, -3.13, 1, accent)
+	local x, z, k = l.slots.camera[1], l.slots.camera[2], l.optics
+	round(m, "Optics mount", x, -0.33, z, 1.6 * k, 0.21, 2.01 * k, 0.17, "48545E", metal)
+	local housing = Build.model(m, "OIS carriage", cf(x, 0, z))
+	Phone.optics(housing, device, x, -0.269, z, k, accent)
+	-- All lens parts are symmetric along local Z. Reflect X in the
+	-- cartridge, retaining a right-handed basis for each individual part.
+	local function mirror(vector)
+		return v(-vector.X, vector.Y, vector.Z)
+	end
+	for _, part in housing:GetChildren() do
+		local pose = part.CFrame
+		part.CFrame =
+			CFrame.fromMatrix(v(2 * x - pose.X, pose.Y, pose.Z), mirror(pose.XVector), mirror(pose.YVector))
+	end
+	if device.cluster == "stack" or device.cluster == "spine" then
+		local bx = x - 0.49 * k
+		box(m, "Image link", bx, -0.204, z + 0.47 * k, 0.332, 0.052, 0.62, copper)
+		box(m, "OIS driver", bx, -0.16, z + 0.47 * k, 0.253, 0.059, 0.369, "131E26")
+		for i = -1, 1 do
+			box(m, "Bond finger", bx + i * 0.089, -0.172, z + 0.71 * k, 0.041, 0.021, 0.083, gold)
+		end
+	end
 end
 
 local function notch(m, _, device, l)
-	local x = l.slots.notch[1]
-	local s = if device.cutout == "corner" then -1 else l.side
-	local wide = not l.centered
-	local length = if wide then 2.12 else 1.15
-	round(m, "Front sensor", x, -0.29, -3.76, length, 0.245, 0.91, 0.145, graphite)
+	local x, z = l.slots.notch[1], l.slots.notch[2]
+	local kind = device.cutout
+	round(m, "Sensor carrier", x, -0.29, z, l.sensorWidth, 0.245, l.sensorHeight, 0.121, graphite)
 	local function lens(pos, d)
-		disc(m, "Selfie lens", pos, -0.163, -3.76, d, 0.124, alloy, metal)
-		disc(m, "Aperture", pos, -0.099, -3.76, d * 0.8, 0.037, "13293A")
-		disc(m, "Glass", pos, -0.075, -3.758, d * 0.47, 0.019, "244475")
-		disc(m, "Glint", pos + 0.043, -0.062, -3.819, 0.085, 0.009, "81C1EA")
+		disc(m, "Lens barrel", pos, -0.165, z, d, 0.111, "6A777F", metal)
+		disc(m, "Aperture", pos, -0.105, z, d * 0.84, 0.037, "0C1522")
+		disc(m, "Glass", pos, -0.081, z, d * 0.50, 0.02, "233F5D")
+		disc(m, "Glint", pos + 0.036, -0.068, z - 0.034, d * 0.19, 0.011, "80C2E1")
 	end
-	local twin = device.cutout == "dual" or device.cutout == "pill"
-	lens(x + s * (if wide then 0.66 elseif twin then 0.245 else 0), if wide then 0.624 else 0.468)
-	if twin then
-		lens(x + s * (if wide then 0.08 else -0.246), 0.37)
+	if kind == "dual" then
+		lens(-0.18, 0.33)
+		lens(0.18, 0.33)
+	elseif kind == "pill" then
+		lens(0.33, 0.34)
+		lens(-0.21, 0.26)
+	elseif kind == "corner" then
+		lens(-1.55, 0.49)
+	else
+		lens(if kind == "notch" then -0.59 else 0, if l.centered then 0.36 else 0.5)
 	end
-	if wide then
-		local ear = x - s * 0.553
-		box(m, "Earpiece", ear, -0.154, -3.837, 0.85, 0.054, 0.345, "060F17")
+	if not l.centered then
+		local ear = if kind == "corner" then -0.35 else -1.32
+		box(m, "Receiver shield", ear, -0.15, z, 0.82, 0.066, 0.47, l.shield, metal)
+		box(m, "Earpiece", ear, -0.11, z, 0.67, 0.035, 0.28, "12171C")
 		for i = -3, 3 do
-			box(m, "Filter", ear + i * 0.103, -0.119, -3.837, 0.046, 0.024, 0.267, "516272")
+			box(m, "Filter", ear + i * 0.086, -0.088, z, 0.028, 0.019, 0.245, "697780")
+		end
+		box(m, "Signal flex", -0.78, -0.257, -3.24, 0.38, 0.048, 0.39, copper)
+		for i = 1, 3 do
+			box(m, "Receiver contact", -0.7 - i * 0.04, -0.228, -3.24, 0.02, 0.016, 0.31, gold)
+		end
+	else
+		local lead = if kind == "corner" then -1 else 1
+		box(m, "Signal link", lead * 1.09, -0.315, z, 0.79, 0.072, 0.21, copper)
+		box(m, "Signal return", lead * 1.14, -0.315, -3.54, 0.27, 0.072, 0.93, copper)
+		if kind == "corner" then
+			box(m, "Selfie bracket", -1.55, -0.27, z, 0.61, 0.24, 0.56, graphite)
 		end
 	end
-	box(m, "Signal flex", x, -0.275, -3.22, 0.60, 0.048, 0.32, copper)
+end
+
+-- A row of ceramic passives with tinned ends and a coloured dielectric.
+local function passives(m, x, y, z, count, pitch)
+	for i = 1, count do
+		local at = x + (i - (count + 1) / 2) * pitch
+		box(m, "Solder ends", at, y, z, 0.065, 0.033, 0.145, alloy, metal)
+		box(m, "MLCC", at, y + 0.014, z, 0.067, 0.039, 0.081, if i % 3 == 0 then "282D33" else "B78E62")
+	end
+end
+
+local function can(m, x, z, w, d, tint)
+	round(m, "EMI fence", x, -0.19, z, w, 0.094, d, 0.045, "6B777B", metal)
+	box(m, "Stamped cover", x, -0.134, z, w - 0.058, 0.03, d - 0.055, tint, metal)
+	box(m, "Fold line", x, -0.113, z + d / 2 - 0.089, w - 0.15, 0.012, 0.023, "68767D")
+	for _, s in { -1, 1 } do
+		disc(m, "Spot weld", x + s * (w / 2 - 0.09), -0.113, z - d / 2 + 0.084, 0.064, 0.016, "6D7986", metal)
+	end
 end
 
 local function board(m, _, _, l)
-	local x = l.cpu
-	local z = -2.51
-	local side = l.side
-	local r = l.rail
-	-- The top board wraps the camera, with a shield either side of a central lens.
+	local x, z, r = l.cpu, -2.51, l.rail
+	local short = l.package == "split"
+	local pair = l.package == "pair"
+	local w = if l.centered then 0.936 elseif pair then 0.992 else 1.121
+	-- Follow the cutout for the lens cartridge rather than spanning it.
 	if l.centered then
 		for _, s in { -1, 1 } do
-			box(m, "Optics wing", 1.42 * s, -0.337, -2.44, 1.17, 0.20, 1.28, l.mask)
+			box(m, "Optics wing", 1.375 * s, -0.337, -2.51, 1.279, 0.20, 1.303, l.mask)
 		end
-		box(m, "Antenna can", -x, -0.178, z, 0.99, 0.1, 0.88, l.shield, metal)
-		for i = 1, 4 do
-			box(m, "Vent", -x - 0.35 + i * 0.14, -0.119, z, 0.058, 0.02, 0.54, graphite)
+		can(m, -x, z, 1.017, 0.891, l.shield)
+		for i = -2, 2 do
+			box(m, "Vent", -x + 0.118 * i, -0.104, z, 0.05, 0.023, 0.478, graphite)
 		end
 	else
-		box(m, "Main board", 0.805 * side, -0.337, -2.15, 2.413, 0.20, 1.91, l.mask)
-		local rx = if l.package == "pair" then 0.18 * side else 1.54 * side
-		traces(m, rx, z, -0.224, 0.82, 0.971)
-		for i = 1, 4 do
-			box(
-				m,
-				"Capacitor",
-				rx,
-				-0.184,
-				-2.974 + 0.143 * i,
-				0.47,
-				0.069,
-				0.082,
-				if i % 2 == 1 then graphite else l.shield,
-				metal
-			)
+		box(m, "Main board", -0.725, -0.337, -2.59, 2.56, 0.20, 1.28, l.mask)
+		local rx = if pair then -0.131 else -1.512
+		if short then
+			can(m, rx, -2.764, 0.836, 0.61, l.shield)
+			passives(m, rx, -0.198, -2.312, 6, 0.116)
+			box(m, "PMIC", rx, -0.173, -2.121, 0.789, 0.122, 0.164, "19242D")
+		elseif pair then
+			for _, s in { -1, 1 } do
+				local px = rx + 0.265 * s
+				box(m, "RF module", px, -0.183, -2.602, 0.448, 0.107, 0.701, "141F25")
+				box(m, "Heat spreader", px, -0.117, -2.617, 0.363, 0.045, 0.542, l.shield, metal)
+				passives(m, px, -0.202, -2.108, 4, 0.113)
+			end
+		else
+			can(m, rx, z, 0.813, 0.964, l.shield)
+			stamp(m, "RF revision", cf(rx, -0.093, z), 0.51, 0.173, l.chip .. " RF", "505C67", Enum.Font.Code)
+			for i = -2, 2 do
+				disc(m, "Vent", rx + 0.098 * i, -0.103, z + 0.186, 0.05, 0.03, graphite)
+			end
 		end
 	end
-	box(m, "Bridge", 0, -0.337, -1.324, 3.32, 0.198, 1.252, l.mask)
-	local short = l.package == "split"
-	box(
-		m,
-		"Side board",
-		r * 1.485,
-		-0.337,
-		if short then -0.1 else 1.048,
-		1.128,
-		0.20,
-		if short then 1.6 else 3.725,
-		l.mask
-	)
+	-- The frame posts occupy the four outer corners of the connector bridge.
+	box(m, "Connector bridge", 0, -0.337, -1.336, 3.64, 0.198, 1.245, l.mask)
+	local lane = if short then 0.613 elseif pair then 0.828 else 1.117
+	box(m, "Spine", r * (2.03 - lane / 2), -0.337, -0.463, lane, 0.2, 0.91, l.mask)
+	if l.cell == "stepped" then
+		can(m, r * 0.658, -0.034, 0.711, 0.917, l.shield)
+		box(m, "Shield substrate", r * 0.946, -0.337, -0.04, 1.379, 0.198, 0.94, l.mask)
+	end
 	if short then
-		box(m, "Daughterboard", r * 1.485, -0.337, 2.46, 1.128, 0.20, 0.91, l.mask)
-		box(m, "Flex bridge", r * 1.51, -0.354, 1.28, 0.73, 0.07, 1.84, copper)
+		box(m, "FPC bridge", r * 1.51, -0.354, 1.192, 0.81, 0.073, 2.465, "202936")
+		box(m, "Secondary board", r * 1.485, -0.337, 2.543, 1.108, 0.2, 0.853, l.mask)
+	else
+		box(m, "Side board", r * 1.486, -0.337, 1.48, 1.095, 0.2, 2.966, l.mask)
 	end
-	traces(m, r * 1.468, 2.548, -0.224, 1.01, 0.71)
-	local w = if l.centered then 0.91 else 1.11
-	round(m, "RF shield", x, -0.184, z, w, 0.105, 0.94, 0.092, l.shield, metal)
-	box(m, "Silicon", x, -0.127, z, w - 0.17, 0.03, 0.693, graphite)
-	stamp(m, "Core", cf(x, -0.103, z), 0.67, 0.304, l.chip, "E7EAD9")
-	for k = 0, 5 do
-		for _, sign in { -1, 1 } do
-			box(m, "Edge pad", x + (k - 2.5) * w / 6, -0.19, z + 0.535 * sign, 0.071, 0.051, 0.084, gold, metal)
+	-- Processor module, registration dot, thermal pad, bond pads and test header.
+	can(m, x, z, w, 0.925, l.shield)
+	box(m, "SoC package", x, -0.1, z, w - 0.228, 0.052, 0.589, "151E27")
+	box(m, "Cut graphite", x, -0.067, z, w - 0.315, 0.024, 0.471, if pair then "263743" else "30353D")
+	disc(m, "Pin one", x - w / 2 + 0.211, -0.046, z - 0.156, 0.059, 0.019, gold)
+	stamp(m, "Core", cf(x, -0.04, z), 0.507, 0.213, l.chip, "E0E7E5", Enum.Font.Code)
+	for sign = -1, 1, 2 do
+		passives(m, x, -0.193, z + sign * 0.542, 7, w / 8)
+	end
+	for _, s in { -1, 1 } do
+		for i = 0, 2 do
+			disc(m, "Test point", s * (1.036 + i * 0.123), -0.214, -1.748, 0.073, 0.062, gold, metal)
 		end
 	end
+	passives(m, 0, -0.184, -1.719, 5, 0.108)
 	if l.package == "stack" then
-		round(m, "Memory shield", r * 1.114, -0.196, 0.86, 0.303, 0.073, 2.56, 0.052, l.shield, metal)
-		for i = 1, 3 do
-			box(m, "Memory", r * 1.111, -0.144, -0.72 + i * 0.78, 0.239, 0.032, 0.58, graphite)
+		box(m, "Memory fence", r * 1.107, -0.196, 1.042, 0.302, 0.078, 2.372, l.shield, metal)
+		for i = 0, 2 do
+			local mz = 0.237 + i * 0.778
+			box(m, "Memory", r * 1.109, -0.134, mz, 0.252, 0.057, 0.646, "19232C")
+			box(m, "Lot code", r * 1.112, -0.099, mz - 0.143, 0.119, 0.023, 0.032, "AAB3AC")
 		end
 	else
-		box(m, "Side rail", r * 1.088, -0.211, 0.823, 0.16, 0.083, 2.88, if short then copper else "30333C")
-		for i = 1, 5 do
-			box(m, "Data trace", r * (0.97 + i * 0.044), -0.165, 0.848, 0.016, 0.023, 2.747, gold)
+		-- Two shielded antenna feeds run from the transceiver down to the
+		-- charge board. Their outer braid is separate from the central ribbon.
+		for i = 0, 1 do
+			local px = r * (1.025 + i * 0.153)
+			Build.rod(
+				m,
+				"Antenna cable",
+				v(px, -0.166, -0.333),
+				v(px, -0.166, 2.36),
+				0.062,
+				if i == 0 then "E4E2D8" else "212631"
+			)
+			for _, endZ in { -0.333, 2.36 } do
+				disc(m, "Coax jack", px, -0.167, endZ, 0.139, 0.102, gold, metal)
+				disc(m, "Snap cap", px, -0.109, endZ, 0.092, 0.026, alloy, metal)
+			end
 		end
 	end
+	local bx = r * 1.509
+	if l.package ~= "stack" then
+		box(m, "Coax header", r * 1.111, -0.318, -0.352, 0.357, 0.18, 0.318, l.mask)
+		box(m, "Header neck", r * 1.131, -0.328, -0.579, 0.243, 0.164, 0.278, l.mask)
+	end
+	box(m, "Dock IC", bx, -0.177, 2.641, 0.431, 0.118, 0.302, "171F27")
+	passives(m, bx, -0.18, 2.882, 6, 0.108)
+	box(m, "RF switch", r * 1.88, -0.186, 2.62, 0.143, 0.089, 0.492, l.shield, metal)
 	box(m, "Display lead", l.contacts.ribbon[1], -0.35, -1.401, 0.41, 0.24, 0.527, copper)
 	for _, c in l.contacts do
 		box(m, "ZIF", c[1], -0.212, c[2], 0.77, 0.115, 0.461, "0B252E")
@@ -411,22 +557,42 @@ local function speaker(m, _, _, l)
 	disc(m, "Coil", 1.424 * l.sound, -0.158, 3.575, 0.878, 0.083, alloy, metal)
 	disc(m, "Coil gasket", 1.424 * l.sound, -0.105, 3.575, 0.722, 0.041, "0C2236")
 	disc(m, "Magnet", 1.424 * l.sound, -0.076, 3.575, 0.466, 0.032, "436172", metal)
+	for _, sign in { -1, 1 } do
+		disc(m, "Speaker rivet", 1.424 * l.sound + sign * 0.416, -0.146, 3.247, 0.107, 0.055, gold, metal)
+		box(m, "Magnet slot", 1.424 * l.sound + sign * 0.076, -0.054, 3.575, 0.039, 0.022, 0.247, "1B2D39")
+	end
 	for i = -1, 1 do
 		disc(m, "Outlet", 1.427 * l.sound + 0.198 * i, -0.149, 4.045, 0.077, 0.075, gold)
 	end
 end
 
 local function port(m, _, _, l)
-	box(m, "Charge board", 0, -0.318, 3.61, 1.555, 0.206, 1.088, l.mask)
-	round(m, "USB-C socket", 0, -0.205, 3.952, 1.18, 0.195, 0.856, 0.088, alloy, metal)
-	box(m, "USB-C shield", 0, -0.099, 4.26, 1.101, 0.029, 0.083, "304153")
-	for side = -1, 1, 2 do
-		box(m, "Key slot", side * 0.352, -0.102, 3.845, 0.115, 0.041, 0.19, "38475B")
+	round(m, "Charging daughterboard", 0, -0.322, 3.645, 1.61, 0.201, 1.134, 0.092, l.mask)
+	local r = l.rail
+	-- A low flex joins the dock to the bottom of the board, beyond the
+	-- release tabs. It travels with the replaceable USB-C assembly.
+	Build.line(m, "Dock flex", v(0.61 * r, -0.256, 3.198), v(1.151 * r, -0.256, 2.852), 0.149, 0.049, copper)
+	box(m, "Connector", r * 1.108, -0.19, 2.85, 0.26, 0.079, 0.221, "222E39")
+	for j = -1, 1 do
+		box(m, "Dock finger", r * 1.108 + j * 0.063, -0.14, 2.85, 0.032, 0.034, 0.146, gold)
 	end
+	round(m, "USB-C socket", 0, -0.205, 3.988, 1.123, 0.195, 0.763, 0.083, "87949C", metal)
+	box(m, "Shield", 0, -0.099, 3.932, 1.054, 0.033, 0.572, alloy, metal)
+	box(m, "Throat", 0, -0.094, 4.275, 1.02, 0.036, 0.109, "18252B")
+	box(m, "Tongue", 0, -0.068, 4.277, 0.704, 0.021, 0.036, "8799A7")
+	for side = -1, 1, 2 do
+		box(m, "Locking slot", side * 0.337, -0.076, 3.883, 0.116, 0.021, 0.189, "414E54")
+		box(m, "Seat", side * 0.646, -0.193, 3.936, 0.123, 0.069, 0.447, l.shield, metal)
+		disc(m, "Dock rivet", side * 0.683, -0.132, 3.662, 0.109, 0.075, gold, metal)
+	end
+	stamp(m, "Port code", cf(0, -0.069, 3.971), 0.425, 0.148, l.chip, "3A4554", Enum.Font.Code)
 end
 
 local function button(m, _, _, l)
 	round(m, "Button flex", 1.61 * l.rail, -0.183, 1.151, 0.577, 0.088, 2.155, 0.118, copper)
+	for _, sign in { -1, 1 } do
+		box(m, "Etch", 1.61 * l.rail + sign * 0.242, -0.134, 1.151, 0.016, 0.014, 1.791, "834834")
+	end
 	box(m, "Dome switch", 1.947 * l.rail, -0.173, 1.16, 0.16, 0.13, 0.601, alloy, metal)
 	for _, offset in { -0.844, 0.85 } do
 		box(m, "Stiffener", 1.61 * l.rail, -0.109, 1.16 + offset, 0.535, 0.035, 0.066, gold)

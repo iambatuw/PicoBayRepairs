@@ -53,7 +53,12 @@ local Chart = require(source:WaitForChild("Chart"))
 local Programs = require(source:WaitForChild("Programs"))
 local Trade = require(source:WaitForChild("Trade"))
 local Boutique = require(source:WaitForChild("Boutique"))
+local Accessories = require(source:WaitForChild("Accessories"))
+local Rooms = require(source:WaitForChild("Rooms"))
 local pages = {
+	showroom = Rooms.show,
+	labRoom = Rooms.show,
+	stock = Accessories.stock,
 	map = Chart.draw,
 	supplies = Programs.shop,
 	apps = Programs.shop,
@@ -183,6 +188,8 @@ function ui:redraw()
 		Counter.computer(self)
 	elseif page then
 		Desk[page](self)
+	elseif phase == "fixed" and self.state.job.request and not self.state.job.fitted then
+		Accessories.request(self)
 	elseif phase == "idle" or phase == "fixed" then
 		Counter.home(self, phase == "fixed")
 	elseif phase == "arriving" or phase == "returning" then
@@ -211,6 +218,11 @@ function ui:cameraName()
 	if self.island then
 		return "island"
 	end
+	if self.page == "showroom" or self.page == "stock" then
+		return "showroom"
+	elseif self.page == "labRoom" then
+		return "labRoom"
+	end
 	if
 		self.page == "computer"
 		or self.page == "apps"
@@ -227,6 +239,9 @@ function ui:cameraName()
 		return "home"
 	end
 	local phase = self.state.phase
+	if self.bay.shop and (phase == "arriving" or phase == "returning") then
+		return "showroom"
+	end
 	if self.state.job and self.state.job.resale then
 		return "home"
 	end
@@ -327,6 +342,7 @@ function ui:openShop()
 	task.delay(1.85, function()
 		self.opening = nil
 		self.busy = false
+		self.page = "showroom"
 		self:redraw()
 	end)
 end
@@ -357,6 +373,23 @@ function ui:receive(data, event)
 		self.foley:play("post")
 	elseif event == "arrived" then
 		self.foley:play("bell")
+	elseif event == "order" then
+		self.pendingOrder = nil
+		self.foley:play("pay")
+		for key, count in data.stock do
+			if count > before.stock[key] then
+				self:notice(Catalog.accessories[key].name .. " delivered. In stock  " .. count, 1.2)
+			end
+		end
+	elseif event == "fit" then
+		self.page = nil
+		self.foley:play("peel")
+	elseif event == "press" then
+		self.foley:play("snap", 0.92 + data.job.fit * 0.05)
+		if data.job.fitted then
+			local item = Catalog.accessories[data.job.request]
+			self:notice(item.name .. " fitted  +$" .. item.price .. " at pickup")
+		end
 	elseif event == "take" then
 		self.foley:play("swipe")
 	elseif event == "source" then
@@ -381,7 +414,11 @@ function ui:receive(data, event)
 			self:openShop()
 			return
 		end
-		if self.page ~= "apps" and self.page ~= "supplies" then
+		if Catalog.atShop(data) and (name == "shelves" or name == "clerk" or name == "shop") then
+			self.page = "showroom"
+		elseif Catalog.atShop(data) and name == "tech" then
+			self.page = "labRoom"
+		elseif self.page ~= "apps" and self.page ~= "supplies" then
 			self.page = nil
 		end
 		if item then
@@ -462,6 +499,7 @@ line.OnClientEvent:Connect(function(kind, data, extra, key, value)
 		ui.state.errors = extra
 		ui:notice(if data == "hot" then "Too hot. Let go sooner." else "Too early. Wait for green.", 1.5)
 	elseif kind == "notice" then
+		ui.pendingOrder = nil
 		ui:notice(data)
 	end
 end)
@@ -523,7 +561,7 @@ local function controls()
 	end)
 	bind("Back", { K.Q, K.ButtonB }, function()
 		if ui.page and ui.page ~= "hatch" then
-			ui:go()
+			ui:go(if ui.page == "stock" then "showroom" else nil)
 		end
 	end)
 	bind("Next", { K.Right, K.Down, K.DPadRight, K.DPadDown }, function()
@@ -584,6 +622,16 @@ RunService:BindToRenderStep("PicoView", Enum.RenderPriority.Camera.Value + 5, fu
 	end
 	cam.CameraType = Enum.CameraType.Scriptable
 	local name = ui:cameraName()
+	-- Only interpolate between cameras that share the same physical room.
+	local zone = if name == "bench" or name == "island"
+		then name
+		elseif not ui.bay.shop then "home"
+		elseif name == "labRoom" then "labRoom"
+		elseif ui.opening or name == "door" or name == "showroom" then "retail"
+		else "studio"
+	if zone ~= ui.zone then
+		ui.zone, ui.jump = zone, true
+	end
 	local size = cam.ViewportSize
 	local cf, angle
 	local aspect = size.X / math.max(1, size.Y)
@@ -593,7 +641,7 @@ RunService:BindToRenderStep("PicoView", Enum.RenderPriority.Camera.Value + 5, fu
 		cf, angle = ui.hand:view()
 	elseif ui.opening then
 		local close, near = ui.bay:view("opening", aspect)
-		local far, wide = ui.bay:view("home", aspect)
+		local far, wide = ui.bay:view("showroom", aspect)
 		local t = math.clamp((os.clock() - ui.opening - 0.21) / 1.22, 0, 1)
 		t = t * t * (3 - 2 * t)
 		cf, angle = close:Lerp(far, t), near + (wide - near) * t
@@ -616,7 +664,7 @@ RunService:BindToRenderStep("PicoView", Enum.RenderPriority.Camera.Value + 5, fu
 		return
 	end
 	if ui.stage ~= "bench" or (ui.cast.guest and ui.cast.guest.exit) then
-		ui.cast:step(dt)
+		ui.cast:step(dt, zone)
 	end
 	if ui.stage == "bench" then
 		if ui:isWorking() then

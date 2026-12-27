@@ -556,9 +556,10 @@ end
 function Art.phone(color, cracked, job)
 	local device = Devices.identify(job)
 	local model = group(nil, "Handset")
-	piece(model, "Case", color or "58C8B3", CF(), 0.554, 1.006, 0.111)
+	local fitted = job and job.fitted and job.request
+	piece(model, "Case", if fitted == "case" then "FF7959" else color or "58C8B3", CF(), 0.554, 1.006, 0.111)
 	piece(model, "Glass", ink, CF(0, 0, 0.042), 0.519, 0.969, 0.044)
-	local display = if cracked then "2A445C" else "20BFB0"
+	local display = if cracked then "2A445C" elseif fitted == "privacy" then "173147" else "20BFB0"
 	piece(model, "Wallpaper", display, CF(0, -0.002, 0.068), 0.474, 0.876, 0.022)
 	oval(model, "Sun", gold, 0.062, 0.159, 0.081, 0.255, 0.251, 0.027)
 	oval(model, "Wave", "158596", 0, -0.011, 0.087, 0.464, 0.164, 0.027, tilt(0, 0, 8))

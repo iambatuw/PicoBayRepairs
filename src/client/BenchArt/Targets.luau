@@ -130,8 +130,12 @@ function Targets.place(corners, step, progress, origin, layout)
 		c.foot.Transparency = alpha
 		if alpha < 1 then
 			local target = layout.slots[step.part]
-			local extent = if step.part == "notch" and layout.centered
-				then { 1.19, 0.982 }
+			local extent = if step.part == "notch"
+				then { layout.sensorWidth + 0.07, layout.sensorHeight + 0.07 }
+				elseif step.part == "camera" then {
+					1.6 * layout.optics + 0.07,
+					2.01 * layout.optics + 0.07,
+				}
 				elseif step.part == "board" then { 1.14, 1.12 }
 				else bounds[step.part]
 			local x = target[1] + extent[1] * c.a / 2

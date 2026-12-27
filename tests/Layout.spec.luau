@@ -19,7 +19,19 @@ for i, key in Catalog.devices.order do
 	assert(l.slots.battery[1] * l.slots.button[1] < 0)
 	assert(l.contacts.power[1] * l.slots.battery[1] > 0)
 	assert(math.abs(l.contacts.power[1] - l.contacts.ribbon[1]) >= 1.15)
-	assert(math.abs(l.slots.notch[1] - l.slots.camera[1]) >= 1.4)
+	-- The rear camera is on the right viewed from the glass. The centred
+	-- lens modules sit below the sensor strip, so compare both dimensions.
+	local camera, sensor = l.slots.camera, l.slots.notch
+	assert(if l.centered then camera[1] == 0 else camera[1] > 0, key)
+	assert(
+		math.abs(camera[1] - sensor[1]) > l.sensorWidth / 2 + 0.8 * l.optics
+			or math.abs(camera[2] - sensor[2]) > l.sensorHeight / 2 + 1.005 * l.optics,
+		key
+	)
+	assert(math.abs(camera[1]) + 0.8 * l.optics < 2.08, key)
+	assert(math.abs(sensor[2]) + l.sensorHeight / 2 < 4.32, key)
+	assert(camera[2] + 1.005 * l.optics < -2, key)
+	assert(math.abs(l.slots.board[1] - camera[1]) > 0.8 * l.optics + 0.56, key)
 	for _, pt in l.tabs do
 		assert(math.abs(pt[1] - l.slots.battery[1]) < 1.1)
 	end

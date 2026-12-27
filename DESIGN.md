@@ -10,6 +10,12 @@ House paint in deep blue-green, mango yellow and milky white. The work mat is da
 
 Let each screen have a distinct job. A business card opens the computer, the directory holds the listing, the ticket follows the phone and a receipt records the handoff. Keep one primary action visible. A tool tracks the pointer and responds before the operator has to read a number. Timed work has a visible release interval and a safe retry. Portrait layouts recompose the scene and move the controls away from the work area.
 
+## Shop scenes
+
+Keep the owner’s upstairs ocean studio separate from the public showroom. Frame the workbench against the water and leave the owner’s tools in clear view. Show customers at the showroom counter, with the accessory display nearby. Yui works at that counter when hired. Give Sora a separate station in the tech lab. Use the same faces on the Team tab and in the shop so players can recognize each hire.
+
+Keep stock counts, order costs and customer prices visible in the showroom. After a repair, show the requested accessory beside the phone. Offer a direct order if the item is out of stock. Before fitting starts, let the player skip the sale. During fitting, highlight the next of four press points and mark each completed point. Once all four are secure, guide the player back to the computer for pickup.
+
 ## Motion
 
 The camera follows attention from room to door to desk. On the bench, parts move in assembly order and tools maintain contact with the target. A returning customer sees a working screen. Respect reduced motion for camera changes and interface movement.

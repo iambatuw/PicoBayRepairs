@@ -63,10 +63,19 @@ local function job(focus)
 	for _, step in sim.steps do
 		repair(step)
 	end
+	local accessory = 0
+	if p.job.request and p.stock[p.job.request] > 0 then
+		local prices = { case = 36, glass = 26, privacy = 52 }
+		accessory = prices[p.job.request]
+		act("fit", p.job.request)
+		for i = 1, 4 do
+			act("press", tostring(i))
+		end
+	end
 	act("ready")
 	visit(if p.owned.clerk then 2 else 3)
 	act("pay")
-	local earned = Catalog.faults[fault].fee + 10 + (if p.owned.shelves then 24 else 0)
+	local earned = Catalog.faults[fault].fee + 10 + accessory
 	earned += (if p.owned.clerk then 18 else 0) + (if p.pet == "cat" then 15 else 0)
 	local experience = Catalog.faults[fault].xp
 		+ (if p.owned.lights then 20 else 0)

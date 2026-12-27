@@ -98,10 +98,10 @@ end
 function Bay:anchors()
 	return {
 		path = { V(22, 0, -7.8), V(7.4, 0, -7.8), V(5.9, 0, -6.3), V(5.9, 0, 1.8) },
-		staff = { forward(9.65, 0.7, -0.94, -9), forward(-8.76, 0.7, -0.94) },
-		pet = if self.shop then forward(-2.98, 0.07, 4.45, 12) else forward(-3.55, 0.07, 4.1, 12),
-		computer = if self.shop then V(-4.73, 4.279, -0.987) else V(-5.68, 4.377, -1.034),
-		bench = if self.shop then V(0.012, 2.815, 2.174) else V(-0.013, 2.964, -0.079),
+		staff = { forward(-0.72, 0.7, 0.19), forward(70, 0.7, -0.17) },
+		pet = if self.shop then forward(-12.93, 19.07, -4.17, 12) else forward(-3.55, 0.07, 4.1, 12),
+		computer = if self.shop then V(-13.551, 23.333, -8.59) else V(-5.68, 4.377, -1.034),
+		bench = if self.shop then V(-8.801, 21.926, -7.09) else V(-0.013, 2.964, -0.079),
 		door = V(5.9, 3.07, 1.8),
 	}
 end
@@ -125,11 +125,17 @@ function Bay:view(name, aspect)
 	-- interaction when the phone rotates or the Studio viewport is resized.
 	local narrow = math.clamp((0.46 - a) / 0.09, 0, 1)
 	if self.shop then
-		-- The pickup and parts desks flank the central workbench.
-		local eye = V(4.85 - 3.45 * p, 9.85 + 6.35 * p + 3.1 * narrow, 20.2 + 1.2 * p + 3.9 * narrow)
-		local look = V(0.27 - 0.38 * p, 3.6 - 0.8 * p, 0.25 - 0.5 * p)
-		local fov = math.clamp(math.deg(2 * math.atan(0.595 / a)), 37.6, 79)
-		return CFrame.lookAt(eye, look), fov
+		-- Independent stages. Only the showroom shares the customer's street.
+		if name == "showroom" then
+			return CFrame.lookAt(V(3.8, 10.1, 20.8), V(0.21, 3.72, 0.23)),
+				math.clamp(math.deg(2 * math.atan(0.568 / a)), 36, 79)
+		elseif name == "labRoom" then
+			return CFrame.lookAt(V(66.7, 8.92, 17.6), V(70, 3.69, 0.42)),
+				math.clamp(math.deg(2 * math.atan(0.51 / a)), 35, 79)
+		end
+		local eye = V(-6.6 - 2.4 * p, 28.43 + 5 * p, 9.65 + 3.7 * p)
+		local look = V(-10.08, 22.46, -7.84)
+		return CFrame.lookAt(eye, look), math.clamp(math.deg(2 * math.atan(0.47 / a)), 35, 79)
 	end
 	local eye = V(5.4 - 4 * p, 9.8 + 6.4 * p + 3.1 * narrow, 19.2 + 2.2 * p + 3.9 * narrow)
 	local look = V(-0.15 + 0.04 * p, 3.6 - 0.8 * p, 0.25 - 0.5 * p)

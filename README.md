@@ -89,7 +89,15 @@ The **Ferry market** lists the cost and base profit of three phones. The resale 
 
 Four deliveries, level 3 and $350 unlock the storefront. Open **Map → Shop** to buy it. Return home between jobs whenever you like. Tools work at either location. A better heat gun and driver halve the time their tasks take. A digital iron makes the release window wider.
 
-At the shop, the case display earns $24 per sale. Bench lights add 20 XP. In **Upgrades → Team**, hire Yui for $235 at level 4 to shorten customer trips and add $18 to sales. Hire Sora for $310 at level 5 to handle two of the four screws during disassembly and reassembly. Confirm each one-time payment separately. Yui works at the pickup desk on the right. Sora works at the parts bench on the left. The center bench is yours.
+The upstairs **Studio** is yours. Post listings at the computer and repair phones overlooking the bay. Bench lights add 20 XP. Use the room selector to visit the **Showroom** for pickups and stock orders or the **Tech lab** to see the technician at work.
+
+![The upstairs studio with a clear workbench and a view of the sailboat.](docs/shop.jpg)
+
+In **Upgrades → Team**, hire Yui for $235 at level 4 to shorten customer trips and add $18 to sales. Hire Sora for $310 at level 5 to handle two of the four screws during disassembly and reassembly. Each hire has a separate confirmation.
+
+| Showroom · Yui | Tech lab · Sora |
+| --- | --- |
+| ![Yui at pickup, with the cases on a wall rack.](docs/showroom.jpg) | ![Sora working beside the microscope and parts drawers.](docs/lab.jpg) |
 
 [See the hiring screen](docs/team.jpg)
 
@@ -97,7 +105,19 @@ After your second, fourth and sixth jobs, hatch an egg. Each hatch picks from th
 
 Visit **Map → Supplies** for better parts. The **Precision kit** costs $240 at level 4 and adds $22 and 10 XP. At level 7 the **Master kit** costs $540 and replaces that bonus with $48 and 20 XP. The best kit you own speeds up fitting and sealing on new jobs.
 
-![The staffed shop with lights, case display and the harbor outside.](docs/shop.jpg)
+### A last request before pickup
+
+Select **Showroom → Add display** to buy the $155 fixture. It comes with one of each accessory. [Manage stock](docs/stock.jpg) orders one unit at a time, up to 12 of each. You can also order a missing item when a customer asks for it.
+
+| Item | Order | Pickup | Fitting |
+| --- | ---: | ---: | --- |
+| [Coral case](docs/case.jpg) | $12 | $36 | Snap all four corners into place. |
+| Clear glass | $8 | $26 | Align the top edge and smooth the bubbles down. |
+| Privacy glass | $18 | $52 | Press the tinted sheet down to the bottom seal. |
+
+Choose **Repair only** to skip the sale. Starting a fitting uses one item. Finish all four points, send the pickup message, then collect the [itemized payment](docs/bill.jpg). Home repairs and ferry resales do not include accessory requests.
+
+![Fitting privacy glass on a customer's Cairn XT.](docs/privacy.jpg)
 
 **Themes** lets you try two cosmetic mats for free in Studio. Robux checkout is disabled in this build. [Launch notes](docs/LAUNCH.md) cover the two optional passes.
 

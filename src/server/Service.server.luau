@@ -241,6 +241,9 @@ line.OnServerEvent:Connect(function(player, verb, key, ticket, index, seconds)
 			if
 				result == "pay"
 				or result == "buy"
+				or result == "order"
+				or result == "fit"
+				or result == "press"
 				or result == "hatch"
 				or result == "source"
 				or result == "sell"

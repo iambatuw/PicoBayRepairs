@@ -10,6 +10,12 @@ Roblox. The first playable build targets Studio, desktops and touch screens. The
 
 A neighbor needs a working phone. Bring it home, find what failed, repair it at the workbench and send a pickup message. The player earns money when the neighbor returns. Each repair leaves a mark in a collection and brings a street-front shop closer.
 
+## Running the harbor shop
+
+The owner works upstairs in the ocean studio. Customers drop off phones and collect repairs in the showroom, where the owner can also order accessories. Hiring Yui for $235 puts her at the showroom counter. She speeds up visits and earns an extra $18 per sale. Hire Sora for $310 to remove and refit two screws per job in the tech lab. Each hire is a separate, one-time payment from the workshop wallet. Both workers stay at the shop when the owner goes home.
+
+The $155 accessory display comes with one case, one clear glass protector and one privacy glass protector. Shop customers can request one accessory per repair. After the repair, the owner can skip the request or fit the item. If the shelf is empty, the owner can order the missing item directly from the request. Starting a fitting uses one unit of stock. Press all four marked points in order, then use the computer to send the pickup message. The customer pays for the fitted item at pickup. Home repairs and ferry resales have no accessory requests.
+
 ## Design commitments
 
 - Show the effect of each tool directly on the device. A strip that received too little heat must still hold the glass down.

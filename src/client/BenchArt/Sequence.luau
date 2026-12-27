@@ -43,10 +43,13 @@ function Sequence:routeFlex()
 		return
 	end
 	self.flexStart, self.flexEnd = start, finish
+	-- The long route crosses the open battery latch on right-rail boards.
+	-- Leave room for its full 0.812 width and the ribbon's half-width.
+	local bow = if self.phone.layout.rail > 0 then 0.655 else 0.404
 	local last = start
 	for i, pair in self.flex do
 		local t = i / #self.flex
-		local at = start:Lerp(finish, t) + v(0, 0.212, -0.404) * math.sin(t * pi)
+		local at = start:Lerp(finish, t) + v(0, 0.212, -bow) * math.sin(t * pi)
 		local length = (at - last).Magnitude + 0.018
 		local pose = B.between(last, at)
 		pair[1].Size = v(length, 0.024, 0.204)
@@ -298,7 +301,16 @@ function Sequence:components(kind, part, done, progress)
 			local off = done["remove/" .. name] and not done["install/" .. name]
 			local pose = self.pivots[component]
 			local slot = if fault == "frame" then Mat.parts[name] else Mat.parts.default
-			if fault == "battery" then
+			-- The board pivot follows the processor on each revision. Put the
+			-- whole board upright in its own well regardless of processor side.
+			if name == "board" then
+				local datum = p.layout.slots.board
+				slot = cf(4.988 + datum[1], -0.4, 1.804 + datum[2])
+			elseif fault == "frame" and name == "battery" then
+				slot = cf(8.49, -0.4, 1.045)
+			elseif fault == "frame" and name == "camera" then
+				slot = cf(8.49, -0.413, 3.982)
+			elseif fault == "battery" then
 				slot = Mat.parts.cell
 			end
 			local onTray = cf(self.origin) * slot

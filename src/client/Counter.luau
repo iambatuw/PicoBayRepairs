@@ -2,6 +2,7 @@ local Catalog = require(game:GetService("ReplicatedStorage").Shared.Catalog)
 local Paper = require(script.Parent.Paper)
 local Cast = require(script.Parent.Cast)
 local PhoneStand = require(script.Parent.PhoneStand)
+local Rooms = require(script.Parent.Rooms)
 local c, f = Paper.c, Paper.f
 local Counter = {}
 
@@ -163,7 +164,11 @@ function Counter.home(ui, fixed)
 	wallet(ui, ui.w < 640)
 	if not fixed then
 		dock(ui)
-		objective(ui)
+		if Catalog.atShop(data) then
+			Rooms.nav(ui)
+		else
+			objective(ui)
+		end
 	else
 		local w = math.min(412, ui.w - 30)
 		local bar = a.frame(a.root, "MessageHint", (ui.w - w) / 2, ui.h - 83, w, 58, c.deep, 15)
@@ -290,7 +295,10 @@ function Counter.meet(ui)
 	a.fit(
 		a.label(
 			sheet,
-			if pick then "Ready to collect" else item.title,
+			if pick and data.job.fitted
+				then Catalog.accessories[data.job.request].name .. " fitted"
+				elseif pick then "Ready to collect"
+				else item.title,
 			left + 46,
 			line + 9,
 			width - 150,
@@ -405,7 +413,7 @@ function Counter.computer(ui)
 		a.fit(
 			a.label(
 				panel,
-				"Pickup message",
+				if p.job.fitted then Catalog.accessories[p.job.request].name .. " fitted" else "Pickup message",
 				pad,
 				y,
 				w - pad * 2 - (if p.owned.report then 149 else 0),
@@ -588,9 +596,16 @@ function Counter.receipt(ui)
 			r.report + r.material,
 		})
 	end
-	if r.tip + r.sales + r.cases > 0 then
-		table.insert(rows, { "Shop sales & tips", r.tip + r.sales + r.cases })
+	if r.tip + r.sales > 0 then
+		table.insert(rows, { "Shop sales & tips", r.tip + r.sales })
 	end
+	if r.cases > 0 then
+		table.insert(
+			rows,
+			{ if p.job.fitted then Catalog.accessories[p.job.request].name else "Case sale", r.cases }
+		)
+	end
+	line = math.min(line, math.floor((h - y - (if short then 173 else 200)) / #rows))
 	for i, item in rows do
 		a.fit(
 			a.label(sheet, item[1], 22, y + 5 + line * (i - 1), w - 146, line, f.body, if short then 17 else 19)

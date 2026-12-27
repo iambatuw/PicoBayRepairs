@@ -428,7 +428,7 @@ function Cast:update(state, anchors)
 	self:step(0)
 end
 
-function Cast:step(dt)
+function Cast:step(dt, zone)
 	if not self.anchors or self.dead then
 		return
 	end
@@ -449,9 +449,11 @@ function Cast:step(dt)
 	self.dirty = false
 	self.accrued %= 1 / 30
 	for slot, rig in self.staff do
-		animateStaff(rig, self.anchors.staff[slot], self.clock, self.still)
+		if not zone or (slot == 1 and zone == "retail") or (slot == 2 and zone == "labRoom") then
+			animateStaff(rig, self.anchors.staff[slot], self.clock, self.still)
+		end
 	end
-	if self.pet then
+	if self.pet and (not zone or zone == "home" or zone == "studio") then
 		animatePet(self.pet, face(self.anchors.pet), self.clock, self.still, false)
 	end
 end

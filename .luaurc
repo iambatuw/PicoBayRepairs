@@ -8,6 +8,8 @@
     "Font",
     "game",
     "Instance",
+    "NumberSequence",
+    "NumberSequenceKeypoint",
     "script",
     "task",
     "TweenInfo",

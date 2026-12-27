@@ -18,6 +18,20 @@ Open **Themes** and choose **Try free** in Studio to preview the colors. No pass
 
 The server confirms ownership through Roblox before equipping a paid style. Keep the zero IDs until the catalog is ready. A free Studio preview grants no ownership.
 
+## Shop playtest
+
+1. Open the harbor shop and check the owner’s upstairs ocean studio, the customer showroom and the tech lab. Both staff stations should start vacant. Hire Yui for $235 and Sora for $310 separately. Verify each wallet deduction and check that Yui works at the showroom counter and Sora works in the tech lab.
+2. Buy the $155 accessory display. Check for one of each item in the showroom. An existing display owner should receive that starter stock once when loading an older save. Order a single item and verify the cost and count. Each type holds up to 12 units.
+3. Complete a customer repair and skip the accessory. On the computer, choose **Send pickup message**. Verify that stock stays unchanged and the customer pays only the repair and applicable bonuses.
+4. On another repair, order the requested item directly if it is missing. Start fitting, press two marked points, then rejoin in a private experience with saves enabled. Check that two points remain and only one item was used. Finish the four presses in order, then send the pickup message from the computer. Check that the receipt includes the accessory price exactly once.
+5. Confirm that home repairs and ferry resales never offer or pay for accessories.
+
+| Accessory | Order cost | Customer price |
+| --- | ---: | ---: |
+| Case | $12 | $36 |
+| Clear glass | $8 | $26 |
+| Privacy glass | $18 | $52 |
+
 ## Before opening the shop to players
 
 - Verify the first ad, first repair and payment from a fresh profile. Test a rejoin mid-repair and a second visit after payment on a separate private experience with its own saved data.

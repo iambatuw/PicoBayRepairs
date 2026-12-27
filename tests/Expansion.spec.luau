@@ -108,7 +108,7 @@ local function customer(staff)
 	visit(if staff then 2 else 3)
 	act("pay")
 	local r = p.receipt
-	assert(r.cases == (if staff then 24 else 0) and r.sales == (if staff then 18 else 0))
+	assert(r.cases == 0 and r.sales == (if staff then 18 else 0))
 	assert(r.report == (if p.owned.report then 14 else 0))
 	assert(r.material == (if p.owned.master then 48 elseif p.owned.precision then 22 else 0))
 	local extra = if p.owned.master then 20 elseif p.owned.precision then 10 else 0

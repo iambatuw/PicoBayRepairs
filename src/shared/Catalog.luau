@@ -176,6 +176,14 @@ function Catalog.message(job, pickup)
 	return Catalog.faults[job.fault].issue
 end
 
+Catalog.stockOrder = { "case", "glass", "privacy" }
+Catalog.stockLimit = 12
+Catalog.accessories = {
+	case = { name = "Case", cost = 12, price = 36, detail = "A snug shell with cushioned corners." },
+	glass = { name = "Clear glass", cost = 8, price = 26, detail = "A clear protector that resists scratches." },
+	privacy = { name = "Privacy glass", cost = 18, price = 52, detail = "Darkens the screen from side angles." },
+}
+
 Catalog.goods = {
 	heat = {
 		name = "Heat gun Mk II",
@@ -207,12 +215,12 @@ Catalog.goods = {
 		detail = "Move into the shop on the pier. Unlock staff and fixtures.",
 	},
 	shelves = {
-		name = "Case display",
+		name = "Accessory display",
 		tab = "Shop",
 		price = 155,
 		level = 3,
 		needs = "shop",
-		detail = "Sell a case for $24 with each repair.",
+		detail = "Fit cases and glass at the shop. Includes one of each.",
 	},
 	lights = {
 		name = "Bench lights",
@@ -373,7 +381,12 @@ function Catalog.reward(data)
 	local job = data.job
 	local bonus = if data.errors == 0 then 10 else 0
 	local shop = Catalog.atShop(data)
-	local cases = if shop and data.owned.shelves then 24 else 0
+	local accessory = shop
+		and data.owned.shelves
+		and not job.resale
+		and job.fitted
+		and Catalog.accessories[job.request]
+	local cases = if accessory then accessory.price else 0
 	local sales = if shop and data.owned.clerk then 18 else 0
 	local tip = if data.pet == "cat" and not job.resale then 15 else 0
 	local kit = Catalog.extras[job.material]
