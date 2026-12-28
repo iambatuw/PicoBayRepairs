@@ -4,7 +4,7 @@
 
 ## Art update and remaining checks
 
-**Verification status.** The Rojo build and offline Luau checks passed. Roblox Studio was unavailable for this update. The Studio bench test, animation and handoff review, in-game camera and shadow checks, frame timing and fallback model review are still pending. The lineup below is a Blender render.
+**Verification status.** The Rojo build, both local showcase builds and all 13 offline Luau suites passed. The Roblox Studio bench test passed across 36 models, covering 288 standard repairs, 36 overhauls and 16 mat swaps. A local Studio playtest completed Hana’s first repair and confirmed the $105 and 50 XP payout. The remaining visual review is tracked below. The lineup is a Blender render.
 
 [See the Blender lineup](docs/neighbors.png) with all eight customers, both employees and three companions.
 
@@ -172,7 +172,7 @@ In **Upgrades → Team**, hire Yui for $235 at level 4 to shorten customer trips
 
 After your second, fourth and sixth jobs, hatch an egg. Each hatch picks from the buddies you have yet to meet. Miso earns $15 tips, Pip saves 20% on tools and Sunny adds 15 XP. One buddy works at a time.
 
-Visit **Map → Supplies** for better parts. The **Precision kit** costs $240 at level 4 and adds $22 and 10 XP. At level 7 the **Master kit** costs $540 and replaces that bonus with $48 and 20 XP. The best kit you own speeds up fitting and sealing on new jobs.
+Visit **Map → Supplies** for better parts. The **Precision kit** costs $240 at level 4 and adds $22 and 10 XP. The **Master kit** requires level 7 and the Precision kit. It costs $540 and replaces the Precision bonus with $48 and 20 XP. The best kit you own speeds up fitting and sealing on new jobs.
 
 ### A last request before pickup
 
@@ -202,7 +202,7 @@ The [harbor tree](docs/coastal-tree.jpg) uses bent branches and layered leaf spr
 
 | Action | Mouse or touch | Keyboard | Controller |
 | --- | --- | --- | --- |
-| Use the highlighted tool | Click, hold or sweep | Hold E or Space | Hold A or RT |
+| Use the highlighted tool | Click, hold or sweep | Hold E, Space or Enter | Hold A or RT |
 | Select a work point | Aim directly | Arrow keys | D-pad |
 | Choose a menu item | Click or tap | Arrows, then Enter | D-pad, then A |
 | Return from a menu | Close button | Q | B |

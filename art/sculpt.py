@@ -156,4 +156,5 @@ for key,offset in (("Fastener",0),("Slotted",.5)):
 output.append("}")
 (root/"src/client/CoastalForms.luau").write_text("\n".join(output)+"\n",encoding="utf8")
 (root/"build").mkdir(exist_ok=True)
-bpy.data.libraries.write(str(root/"build/CoastalForms.blend"), {scene},compress=True)
+bpy.context.window.scene = scene
+bpy.ops.wm.save_as_mainfile(filepath=str(root/"build/CoastalForms.blend"), compress=True, copy=True)
