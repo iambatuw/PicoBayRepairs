@@ -1,5 +1,15 @@
 -- Set each id to its own on-sale pass from this experience. Leave trials off.
 return {
+	customers = {
+		id = 2134335072,
+		name = "2x Customers",
+		description = "Half the wait for drop-off and pickup. Optional auto-post.",
+	},
+	vip = {
+		id = 2134311308,
+		name = "VIP",
+		description = "Earn an extra $25 tip on every paid customer repair.",
+	},
 	sunset = {
 		id = 0,
 		name = "Sunset studio",

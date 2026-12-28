@@ -1,12 +1,21 @@
 # Studio test build
 
-Open [PicoBayRepairs.rbxlx](../PicoBayRepairs.rbxlx) in Roblox Studio and press **Play**. Each new session starts at home with an empty wallet. The public GitHub repository contains a local place file. This build has no live checkout.
+Open [PicoBayRepairs.rbxlx](../PicoBayRepairs.rbxlx) in Roblox Studio and press **Play**. Each new Studio session starts at home with an empty wallet. The [published Roblox beta](https://www.roblox.com/games/86112771401846) uses its own saved profiles and Roblox checkout.
 
 ## Blender models
 
 Play in Studio to inspect the sculpted faces, fabric, bark and foliage. Edit mode uses the original Roblox primitives for the set preview. The procedural geometry is bundled with the place. For a published experience, review Roblox's [EditableMesh requirements](https://create.roblox.com/docs/reference/engine/classes/EditableMesh) before opting into mesh access. With access disabled or a full mesh budget, the simpler models remain visible. No experience settings were changed for this build.
 
-## Optional cosmetic passes
+## Optional passes
+
+| Live pass | Base price | Player gets |
+| --- | ---: | --- |
+| [2x Customers](https://www.roblox.com/game-pass/2134335072/2x-Customers) | 99 Robux | Half the customer travel time and the option to post a new listing when a receipt closes |
+| [VIP](https://www.roblox.com/game-pass/2134311308/VIP) | 149 Robux | A separate $25 workshop tip on every paid customer repair |
+
+Studio previews both benefits without a purchase. In the live game, open **Perks** to see the current price Roblox returns for the account. Warranty jobs and ferry sales do not pay a VIP tip.
+
+### Cosmetic mats
 
 | Pass | Icon for Creator Dashboard | Player gets |
 | --- | --- | --- |
@@ -17,7 +26,7 @@ Open **Themes** and choose **Try free** in Studio to preview the colors. No pass
 
 1. Publish the intended experience under the owner's Roblox account when it is ready. Follow the [Roblox guide to passes](https://create.roblox.com/docs/production/monetization/passes).
 2. Create a separate pass for each mat. Upload its icon, set the description and price, and put it on sale with trials disabled.
-3. Copy the two pass IDs into [PassCatalog](../src/shared/PassCatalog.luau). Both IDs are zero in this build. Use distinct pass IDs from this experience.
+3. Copy the two cosmetic pass IDs into [PassCatalog](../src/shared/PassCatalog.luau). The mat IDs are zero in this build. Use distinct pass IDs from this experience.
 4. Rebuild the place. Confirm that **Themes** displays Roblox's current price for each player. Check ownership on rejoin and verify that a cancelled purchase leaves the current mat in place.
 
 The server confirms ownership through Roblox before equipping a paid style. Keep the zero IDs until the catalog is ready. A free Studio preview grants no ownership.

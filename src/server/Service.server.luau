@@ -28,8 +28,11 @@ local sessions = {}
 local closing = false
 local passes = Passes.new(function(player, flags)
 	local session = sessions[player]
-	if session and session.model and not session.leaving and session.requested then
-		line:FireClient(player, "passes", flags)
+	if session and session.model and not session.leaving then
+		session.model.passes = flags
+		if session.requested then
+			line:FireClient(player, "passes", flags)
+		end
 	end
 end)
 
@@ -50,7 +53,7 @@ local function sync(player, session, event)
 	end
 	data.travel = if data.due then math.max(0, data.due - clock()) else 0
 	data.saving = live
-	data.passes = passes:flags(player)
+	data.passes = session.model.passes
 	line:FireClient(player, "state", data, event)
 end
 
@@ -177,6 +180,7 @@ local function enter(player)
 			return
 		end
 		passes:load(player, session.model.data.settings.finish)
+		session.model.passes = passes:flags(player)
 		session.model:advance(clock())
 		if session.requested then
 			sync(player, session, "load")
@@ -214,7 +218,7 @@ line.OnServerEvent:Connect(function(player, verb, key, ticket, index, seconds)
 		if
 			model.data.phase ~= "idle"
 			or type(key) ~= "string"
-			or (key ~= "classic" and not PassCatalog[key])
+			or (key ~= "classic" and not (PassCatalog[key] and PassCatalog[key].mat))
 		then
 			return
 		end

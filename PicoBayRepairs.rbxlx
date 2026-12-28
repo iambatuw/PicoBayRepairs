@@ -117826,7 +117826,7 @@ function Catalog.egg(data)
 	return earned - (#Catalog.petOrder - #pool), pool
 end
 
-function Catalog.reward(data)
+function Catalog.reward(data, passes)
 	local job = data.job
 	if job.warranty then
 		return {
@@ -117835,6 +117835,7 @@ function Catalog.reward(data)
 			cases = 0,
 			sales = 0,
 			tip = 0,
+			vip = 0,
 			material = 0,
 			report = 0,
 			total = 0,
@@ -117854,7 +117855,9 @@ function Catalog.reward(data)
 		and Catalog.accessories[job.request]
 	local cases = if accessory then accessory.price else 0
 	local sales = if shop and data.owned.clerk then 18 else 0
-	local tip = if data.pet == "cat" and not job.resale then 15 else 0
+	passes = passes or data.passes
+	local vip = if passes and passes.vip and not job.resale then 25 else 0
+	local tip = vip + (if data.pet == "cat" and not job.resale then 15 else 0)
 	local kit = Catalog.extras[job.material]
 	local material = if kit then kit.cash else 0
 	local report = if data.owned.report and not job.resale then 14 else 0
@@ -117868,6 +117871,7 @@ function Catalog.reward(data)
 		cases = cases,
 		sales = sales,
 		tip = tip,
+		vip = vip,
 		material = material,
 		report = report,
 		allowance = allowance,
@@ -118287,6 +118291,16 @@ return NightStock
           <string name="Name">PassCatalog</string>
           <string name="Source">-- Set each id to its own on-sale pass from this experience. Leave trials off.
 return {
+	customers = {
+		id = 2134335072,
+		name = "2x Customers",
+		description = "Half the wait for drop-off and pickup. Optional auto-post.",
+	},
+	vip = {
+		id = 2134311308,
+		name = "VIP",
+		description = "Earn an extra $25 tip on every paid customer repair.",
+	},
 	sunset = {
 		id = 0,
 		name = "Sunset studio",
@@ -118946,8 +118960,11 @@ local sessions = {}
 local closing = false
 local passes = Passes.new(function(player, flags)
 	local session = sessions[player]
-	if session and session.model and not session.leaving and session.requested then
-		line:FireClient(player, "passes", flags)
+	if session and session.model and not session.leaving then
+		session.model.passes = flags
+		if session.requested then
+			line:FireClient(player, "passes", flags)
+		end
 	end
 end)
 
@@ -118968,7 +118985,7 @@ local function sync(player, session, event)
 	end
 	data.travel = if data.due then math.max(0, data.due - clock()) else 0
 	data.saving = live
-	data.passes = passes:flags(player)
+	data.passes = session.model.passes
 	line:FireClient(player, "state", data, event)
 end
 
@@ -119095,6 +119112,7 @@ local function enter(player)
 			return
 		end
 		passes:load(player, session.model.data.settings.finish)
+		session.model.passes = passes:flags(player)
 		session.model:advance(clock())
 		if session.requested then
 			sync(player, session, "load")
@@ -119132,7 +119150,7 @@ line.OnServerEvent:Connect(function(player, verb, key, ticket, index, seconds)
 		if
 			model.data.phase ~= "idle"
 			or type(key) ~= "string"
-			or (key ~= "classic" and not PassCatalog[key])
+			or (key ~= "classic" and not (PassCatalog[key] and PassCatalog[key].mat))
 		then
 			return
 		end
@@ -119351,6 +119369,7 @@ end
 function Workshop.new(catalog, repairs, saved, draw)
 	local p = saved or fresh()
 	assert(p.version == 1, "Unreadable profile version")
+	p.passes = nil -- Entitlements belong to the current server session only.
 	-- Add new collections lazily. Existing workshop profiles retain their current ticket.
 	p.records = p.records or {}
 	catalog.side.init(p)
@@ -119402,6 +119421,7 @@ function Workshop.new(catalog, repairs, saved, draw)
 		catalog = catalog,
 		repairs = repairs,
 		data = p,
+		passes = {},
 		draw = draw or math.random,
 		steps = steps,
 		budget = 0,
@@ -119591,6 +119611,12 @@ function Workshop:lab(verb, key)
 	return true, "cleared"
 end
 
+function Workshop:travelTime(seconds, withClerk)
+	local p = self.data
+	local duration = if self.catalog.atShop(p) and p.owned.clerk then withClerk else seconds
+	return if self.passes.customers then duration * 0.5 else duration
+end
+
 function Workshop:idle(now, verb, key)
 	local p, catalog = self.data, self.catalog
 	if verb == "nightBuy" then
@@ -119643,7 +119669,7 @@ function Workshop:idle(now, verb, key)
 		self:issue(job)
 		catalog.diagnostics.init(job)
 		p.phase = "arriving"
-		p.due = now + (if catalog.atShop(p) and p.owned.clerk then 3 else 5)
+		p.due = now + self:travelTime(5, 3)
 	elseif verb == "buy" then
 		if catalog.lock(p, key) then
 			return false
@@ -119716,7 +119742,7 @@ function Workshop:act(now, verb, key, ticket, index, seconds)
 	end
 	local p = self.data
 	if verb == "setting" then
-		if key ~= "quiet" and key ~= "still" then
+		if key ~= "quiet" and key ~= "still" and not (key == "autoPost" and self.passes.customers) then
 			return false
 		end
 		p.settings[key] = not p.settings[key]
@@ -119779,12 +119805,12 @@ function Workshop:act(now, verb, key, ticket, index, seconds)
 			p.lastReport = table.clone(p.job)
 		end
 		p.phase = "returning"
-		p.due = now + (if self.catalog.atShop(p) and p.owned.clerk then 2 else 3)
+		p.due = now + self:travelTime(3, 2)
 	elseif
 		(p.phase == "pickup" and not p.job.resale and verb == "pay")
 		or (p.phase == "fixed" and p.job.resale and verb == "sell")
 	then
-		local reward = self.catalog.reward(p)
+		local reward = self.catalog.reward(p, self.passes)
 		p.phase = "receipt"
 		p.receipt = reward
 		p.cash += reward.total
@@ -119821,6 +119847,9 @@ function Workshop:act(now, verb, key, ticket, index, seconds)
 		p.phase = "idle"
 		p.job, p.receipt = nil, nil
 		p.index, p.progress, self.steps = 0, {}, {}
+		if self.passes.customers and p.settings.autoPost then
+			return self:idle(now, "post")
+		end
 	else
 		return false
 	end
@@ -124036,7 +124065,7 @@ local function sample(card, spec, w, h)
 	end
 end
 
-local function offer(ui, card, key, w, y, active)
+local function offer(ui, card, key, w, y, active, perk)
 	local a, spec = ui.kit, Catalog[key]
 	local access = (ui.state.passes or {})[key]
 	local function button(label, callback, fill)
@@ -124047,13 +124076,22 @@ local function offer(ui, card, key, w, y, active)
 			color = if fill then c.ink else nil,
 		})
 	end
-	if active then
+	if perk and access == true then
+		if key == "customers" then
+			local auto = ui.state.settings.autoPost
+			button(if auto then "Auto-post on" else "Auto-post off", function()
+				ui:send("setting", "autoPost")
+			end, if auto then c.aqua else c.tan)
+		else
+			button("Active", nil, c.mint)
+		end
+	elseif active then
 		button("In use", nil, c.mint)
-	elseif preview or access == true then
+	elseif not perk and (preview or access == true) then
 		button(if preview then "Try free" else "Equip", function()
 			ui:send("finish", key)
 		end, c.gold)
-	elseif access ~= false or type(spec.id) ~= "number" or spec.id &lt;= 0 or spec.id % 1 ~= 0 then
+	elseif preview or access ~= false or type(spec.id) ~= "number" or spec.id &lt;= 0 or spec.id % 1 ~= 0 then
 		button("Unavailable")
 	else
 		local loading = button("Checking…")
@@ -124082,26 +124120,14 @@ local function offer(ui, card, key, w, y, active)
 	end
 end
 
-function Boutique.draw(ui)
+local function themes(ui, p, w, h)
 	local a = ui.kit
-	local w, h = math.min(600, ui.w - 24), math.min(426, ui.h - 18)
-	local shade = a.frame(a.root, "Shade", -220, -220, ui.w + 440, ui.h + 440, c.dark)
-	shade.BackgroundTransparency = 0.46
-	local p = a:sheet(a.root, "Boutique", (ui.w - w) / 2, (ui.h - h) / 2, w, h, c.paper, 21, true)
-	a.fit(a.label(p, "Workbench themes", 18, 6, w - 90, 43, f.display, 30), 19)
-	a:cross(p, w, function()
-		ui:go()
-	end, c.tan)
-	local note = if preview
-		then "Studio preview · Free for this session"
-		else "Cosmetic passes · Buy once, keep forever"
-	a.fit(a.label(p, note, 19, 45, w - 86, 24, f.bold, 17, c.teal), 12)
-	local width, height = (w - 46) / 2, h - 150
+	local width, height = (w - 46) / 2, h - 160
 	local finish = ui.state.settings.finish
 	for i, key in ipairs({ "sunset", "deepsea" }) do
 		local spec = Catalog[key]
 		local active = finish == key and (preview or (ui.state.passes or {})[key] == true)
-		local card = a.frame(p, key, 16 + (i - 1) * (width + 14), 79, width, height, c.cream, 14)
+		local card = a.frame(p, key, 16 + (i - 1) * (width + 14), 89, width, height, c.cream, 14)
 		a.outline(card, if active then 3 else 1.5, if active then c.teal else c.rule)
 		sample(card, spec, width - 16, height - 150)
 		a.fit(a.center(card, spec.name, 5, height - 136, width - 10, 26, f.title, 22), 15)
@@ -124135,6 +124161,68 @@ function Boutique.draw(ui)
 			end,
 		{ fill = if classic then c.mint else c.tan, color = c.ink, size = 18 }
 	)
+end
+
+local function perks(ui, p, w, h)
+	local a = ui.kit
+	local width, height = w - 32, (h - 117) / 2
+	local compact = width &lt; 420
+	local actionW = if compact then 146 else 190
+	for i, key in ipairs({ "customers", "vip" }) do
+		local spec = Catalog[key]
+		local owned = (ui.state.passes or {})[key] == true
+		local card = a.frame(p, key, 16, 89 + (i - 1) * (height + 12), width, height, c.cream, 14)
+		a.outline(card, if owned then 2.5 else 1.5, if owned then c.teal else c.rule)
+		local left = 13
+		if not compact then
+			local badge = a.frame(card, "Badge", left, 12, 46, 46, if i == 1 then c.sky else c.gold, 23)
+			a.icon(badge, if i == 1 then "clock" else "star", 6, 6, 34, c.deep)
+			left += 56
+		end
+		local titleW = width - left - actionW
+		a.fit(a.label(card, spec.name, left, 6, titleW, 32, f.display, 25), 16)
+		local status = if owned then (if preview then "Preview" else "Owned") else "Game pass"
+		a.label(card, status, left, 35, titleW, 22, f.bold, 15, c.teal)
+		local action = a.frame(card, "Action", width - actionW, 9, actionW, 50)
+		offer(ui, action, key, actionW, 0, false, true)
+		a.dash(card, 13, 66, width - 26)
+		local size = if height &lt; 130 then 15 elseif compact then 17 else 19
+		a.label(card, spec.description, 13, 69, width - 26, height - 73, f.body, size, c.gray, nil, true)
+	end
+end
+
+function Boutique.draw(ui)
+	local a = ui.kit
+	local w, h = math.min(600, ui.w - 24), math.min(426, ui.h - 18)
+	local shade = a.frame(a.root, "Shade", -220, -220, ui.w + 440, ui.h + 440, c.dark)
+	shade.BackgroundTransparency = 0.46
+	local p = a:sheet(a.root, "Boutique", (ui.w - w) / 2, (ui.h - h) / 2, w, h, c.paper, 21, true)
+	local tabW = (w - a:touchSize(46) - 48) / 2
+	for i, name in ipairs({ "Perks", "Themes" }) do
+		local selected = (ui.boutiqueTab or "Perks") == name
+		local function switch()
+			ui:go("boutique", name)
+		end
+		a:button(p, name, name, 16 + (i - 1) * (tabW + 10), 10, tabW, 46, if selected then nil else switch, {
+			fill = if selected then c.deep else c.cream,
+			color = if selected then c.paper else c.ink,
+			size = 21,
+			border = false,
+		})
+	end
+	a:cross(p, w, function()
+		ui:go()
+	end, c.tan)
+	local note = if preview
+		then "Studio preview · Free for this session"
+		elseif ui.boutiqueTab == "Themes" then "Workbench themes · Buy once, keep forever"
+		else "Permanent perks · One-time purchase"
+	a.fit(a.label(p, note, 18, 59, w - 36, 24, f.bold, 16, c.teal), 12)
+	if ui.boutiqueTab == "Themes" then
+		themes(ui, p, w, h)
+	else
+		perks(ui, p, w, h)
+	end
 end
 
 return Boutique
@@ -127237,8 +127325,8 @@ local function dock(ui)
 	end
 	a:button(
 		a.root,
-		"Themes",
-		if label then "Themes" else "",
+		"Perks",
+		if label then "Perks" else "",
 		if wide then styleX else ui.w - 65,
 		if wide then 16 else y - 60,
 		styleW,
@@ -127870,8 +127958,12 @@ function Counter.receipt(ui)
 			r.report + r.material,
 		})
 	end
-	if r.tip + r.sales &gt; 0 then
-		table.insert(rows, { "Shop sales &amp; tips", r.tip + r.sales })
+	local vip = r.vip or 0
+	if r.tip + r.sales &gt; vip then
+		table.insert(rows, { "Shop sales &amp; tips", r.tip + r.sales - vip })
+	end
+	if vip &gt; 0 then
+		table.insert(rows, { "VIP tip", vip })
 	end
 	if r.cases &gt; 0 then
 		table.insert(
@@ -127892,7 +127984,7 @@ function Counter.receipt(ui)
 			86,
 			line,
 			f.mono,
-			18
+			math.min(line, 18)
 		)
 	end
 	y += 12 + line * #rows
@@ -127924,9 +128016,38 @@ function Counter.receipt(ui)
 		c.gray,
 		true
 	)
-	a:button(sheet, "NextJob", "Back to work", 20, h - 70, w - 40, 50, function()
-		ui:send("next")
-	end, { primary = true, arrow = true })
+	local nextX = 20
+	local auto = (p.passes or {}).customers == true and p.settings.autoPost
+	if (p.passes or {}).customers == true then
+		local toggleW = math.min(155, (w - 52) / 2)
+		a:button(
+			sheet,
+			"AutoPost",
+			if auto then "Auto-post on" else "Auto-post off",
+			20,
+			h - 70,
+			toggleW,
+			50,
+			function()
+				ui:send("setting", "autoPost")
+			end,
+			{ fill = if auto then c.aqua else c.tan, size = 17 }
+		)
+		nextX += toggleW + 12
+	end
+	a:button(
+		sheet,
+		"NextJob",
+		if auto then "Post next" else "Back to work",
+		nextX,
+		h - 70,
+		w - nextX - 20,
+		50,
+		function()
+			ui:send("next")
+		end,
+		{ primary = true, arrow = true }
+	)
 	if ui.celebrate then
 		ui.celebrate = false
 		a:burst(sheet, w / 2, y + 18)
@@ -128702,6 +128823,9 @@ function ui:go(name, tab)
 		return
 	end
 	self.page = name
+	if name == "boutique" then
+		self.boutiqueTab = tab or "Perks"
+	end
 	if name == "side" then
 		self.sideTab = tab or "salvage"
 	end
@@ -128950,7 +129074,10 @@ line.OnClientEvent:Connect(function(kind, data, extra, key, value)
 		if ui:isWorking() and ui.bench.scene and ui.bench.scene.finish ~= ui.state.job.finish then
 			ui.bench:update(ui.state)
 		end
-		if ui.page == "boutique" then
+		if
+			ui.page == "boutique"
+			or (not ui.page and (ui.state.phase == "pickup" or ui.state.phase == "receipt"))
+		then
 			ui:redraw()
 		end
 	elseif kind == "mark" then

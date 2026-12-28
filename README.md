@@ -188,7 +188,9 @@ Choose **Repair only** to skip the sale. Starting a fitting uses one item. Finis
 
 ![Fitting privacy glass on a customer's Cairn XT.](docs/privacy.jpg)
 
-**Themes** lets you try two cosmetic mats for free in Studio. Robux checkout is disabled in this build. [Launch notes](docs/LAUNCH.md) cover the two optional passes.
+Open **Perks** for the optional passes. **2x Customers** halves the wait for customer arrivals and pickups. Turn on **Auto-post** to start a new listing when you close a receipt. **VIP** adds a $25 workshop tip to each paid customer repair and itemizes it on the receipt. The [Roblox beta](https://www.roblox.com/games/86112771401846#!/store) displays current prices in Robux.
+
+Switch to **Themes** to preview the two cosmetic mats in Studio. [Launch notes](docs/LAUNCH.md) cover pass setup.
 
 ## Neighbors and harbor
 

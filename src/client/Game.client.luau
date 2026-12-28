@@ -271,6 +271,9 @@ function ui:go(name, tab)
 		return
 	end
 	self.page = name
+	if name == "boutique" then
+		self.boutiqueTab = tab or "Perks"
+	end
 	if name == "side" then
 		self.sideTab = tab or "salvage"
 	end
@@ -519,7 +522,10 @@ line.OnClientEvent:Connect(function(kind, data, extra, key, value)
 		if ui:isWorking() and ui.bench.scene and ui.bench.scene.finish ~= ui.state.job.finish then
 			ui.bench:update(ui.state)
 		end
-		if ui.page == "boutique" then
+		if
+			ui.page == "boutique"
+			or (not ui.page and (ui.state.phase == "pickup" or ui.state.phase == "receipt"))
+		then
 			ui:redraw()
 		end
 	elseif kind == "mark" then

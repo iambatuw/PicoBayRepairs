@@ -412,7 +412,7 @@ function Catalog.egg(data)
 	return earned - (#Catalog.petOrder - #pool), pool
 end
 
-function Catalog.reward(data)
+function Catalog.reward(data, passes)
 	local job = data.job
 	if job.warranty then
 		return {
@@ -421,6 +421,7 @@ function Catalog.reward(data)
 			cases = 0,
 			sales = 0,
 			tip = 0,
+			vip = 0,
 			material = 0,
 			report = 0,
 			total = 0,
@@ -440,7 +441,9 @@ function Catalog.reward(data)
 		and Catalog.accessories[job.request]
 	local cases = if accessory then accessory.price else 0
 	local sales = if shop and data.owned.clerk then 18 else 0
-	local tip = if data.pet == "cat" and not job.resale then 15 else 0
+	passes = passes or data.passes
+	local vip = if passes and passes.vip and not job.resale then 25 else 0
+	local tip = vip + (if data.pet == "cat" and not job.resale then 15 else 0)
 	local kit = Catalog.extras[job.material]
 	local material = if kit then kit.cash else 0
 	local report = if data.owned.report and not job.resale then 14 else 0
@@ -454,6 +457,7 @@ function Catalog.reward(data)
 		cases = cases,
 		sales = sales,
 		tip = tip,
+		vip = vip,
 		material = material,
 		report = report,
 		allowance = allowance,

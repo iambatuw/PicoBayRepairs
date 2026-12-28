@@ -30,6 +30,7 @@ end
 function Workshop.new(catalog, repairs, saved, draw)
 	local p = saved or fresh()
 	assert(p.version == 1, "Unreadable profile version")
+	p.passes = nil -- Entitlements belong to the current server session only.
 	-- Add new collections lazily. Existing workshop profiles retain their current ticket.
 	p.records = p.records or {}
 	catalog.side.init(p)
@@ -81,6 +82,7 @@ function Workshop.new(catalog, repairs, saved, draw)
 		catalog = catalog,
 		repairs = repairs,
 		data = p,
+		passes = {},
 		draw = draw or math.random,
 		steps = steps,
 		budget = 0,
@@ -270,6 +272,12 @@ function Workshop:lab(verb, key)
 	return true, "cleared"
 end
 
+function Workshop:travelTime(seconds, withClerk)
+	local p = self.data
+	local duration = if self.catalog.atShop(p) and p.owned.clerk then withClerk else seconds
+	return if self.passes.customers then duration * 0.5 else duration
+end
+
 function Workshop:idle(now, verb, key)
 	local p, catalog = self.data, self.catalog
 	if verb == "nightBuy" then
@@ -322,7 +330,7 @@ function Workshop:idle(now, verb, key)
 		self:issue(job)
 		catalog.diagnostics.init(job)
 		p.phase = "arriving"
-		p.due = now + (if catalog.atShop(p) and p.owned.clerk then 3 else 5)
+		p.due = now + self:travelTime(5, 3)
 	elseif verb == "buy" then
 		if catalog.lock(p, key) then
 			return false
@@ -395,7 +403,7 @@ function Workshop:act(now, verb, key, ticket, index, seconds)
 	end
 	local p = self.data
 	if verb == "setting" then
-		if key ~= "quiet" and key ~= "still" then
+		if key ~= "quiet" and key ~= "still" and not (key == "autoPost" and self.passes.customers) then
 			return false
 		end
 		p.settings[key] = not p.settings[key]
@@ -458,12 +466,12 @@ function Workshop:act(now, verb, key, ticket, index, seconds)
 			p.lastReport = table.clone(p.job)
 		end
 		p.phase = "returning"
-		p.due = now + (if self.catalog.atShop(p) and p.owned.clerk then 2 else 3)
+		p.due = now + self:travelTime(3, 2)
 	elseif
 		(p.phase == "pickup" and not p.job.resale and verb == "pay")
 		or (p.phase == "fixed" and p.job.resale and verb == "sell")
 	then
-		local reward = self.catalog.reward(p)
+		local reward = self.catalog.reward(p, self.passes)
 		p.phase = "receipt"
 		p.receipt = reward
 		p.cash += reward.total
@@ -500,6 +508,9 @@ function Workshop:act(now, verb, key, ticket, index, seconds)
 		p.phase = "idle"
 		p.job, p.receipt = nil, nil
 		p.index, p.progress, self.steps = 0, {}, {}
+		if self.passes.customers and p.settings.autoPost then
+			return self:idle(now, "post")
+		end
 	else
 		return false
 	end

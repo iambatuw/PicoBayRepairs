@@ -117,8 +117,8 @@ local function dock(ui)
 	end
 	a:button(
 		a.root,
-		"Themes",
-		if label then "Themes" else "",
+		"Perks",
+		if label then "Perks" else "",
 		if wide then styleX else ui.w - 65,
 		if wide then 16 else y - 60,
 		styleW,
@@ -750,8 +750,12 @@ function Counter.receipt(ui)
 			r.report + r.material,
 		})
 	end
-	if r.tip + r.sales > 0 then
-		table.insert(rows, { "Shop sales & tips", r.tip + r.sales })
+	local vip = r.vip or 0
+	if r.tip + r.sales > vip then
+		table.insert(rows, { "Shop sales & tips", r.tip + r.sales - vip })
+	end
+	if vip > 0 then
+		table.insert(rows, { "VIP tip", vip })
 	end
 	if r.cases > 0 then
 		table.insert(
@@ -772,7 +776,7 @@ function Counter.receipt(ui)
 			86,
 			line,
 			f.mono,
-			18
+			math.min(line, 18)
 		)
 	end
 	y += 12 + line * #rows
@@ -804,9 +808,38 @@ function Counter.receipt(ui)
 		c.gray,
 		true
 	)
-	a:button(sheet, "NextJob", "Back to work", 20, h - 70, w - 40, 50, function()
-		ui:send("next")
-	end, { primary = true, arrow = true })
+	local nextX = 20
+	local auto = (p.passes or {}).customers == true and p.settings.autoPost
+	if (p.passes or {}).customers == true then
+		local toggleW = math.min(155, (w - 52) / 2)
+		a:button(
+			sheet,
+			"AutoPost",
+			if auto then "Auto-post on" else "Auto-post off",
+			20,
+			h - 70,
+			toggleW,
+			50,
+			function()
+				ui:send("setting", "autoPost")
+			end,
+			{ fill = if auto then c.aqua else c.tan, size = 17 }
+		)
+		nextX += toggleW + 12
+	end
+	a:button(
+		sheet,
+		"NextJob",
+		if auto then "Post next" else "Back to work",
+		nextX,
+		h - 70,
+		w - nextX - 20,
+		50,
+		function()
+			ui:send("next")
+		end,
+		{ primary = true, arrow = true }
+	)
 	if ui.celebrate then
 		ui.celebrate = false
 		a:burst(sheet, w / 2, y + 18)

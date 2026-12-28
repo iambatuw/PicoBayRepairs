@@ -44,4 +44,6 @@ The $155 accessory display comes with one case, one clear glass protector and on
 
 ## Development choices
 
-The game uses Luau, Roblox native parts, a scripted camera and Rojo. The six phone makers and all model names are fictional. The album and workbench share each handset's camera, battery, circuit board and contact layout. A rotating ferry market lets players refurbish phones between customer jobs. The lab phone runs a tile puzzle. Cosmetic work mats are the only planned Robux purchases. The repair sequences are game mechanics and omit real device procedures.
+The game uses Luau, Roblox native parts, a scripted camera and Rojo. The six phone makers and all model names are fictional. The album and workbench share each handset's camera, battery, circuit board and contact layout. A rotating ferry market lets players refurbish phones between customer jobs. The lab phone runs a tile puzzle. The repair sequences are game mechanics and omit real device procedures.
+
+The beta offers two optional one-time Roblox passes. **2x Customers** halves customer travel times and enables an opt-in auto-post flow that starts the next listing when a receipt closes. **VIP** adds a $25 workshop tip to paid customer repairs. The server checks ownership and calculates each benefit.

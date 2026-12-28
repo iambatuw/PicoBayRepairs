@@ -42,7 +42,7 @@ local function sample(card, spec, w, h)
 	end
 end
 
-local function offer(ui, card, key, w, y, active)
+local function offer(ui, card, key, w, y, active, perk)
 	local a, spec = ui.kit, Catalog[key]
 	local access = (ui.state.passes or {})[key]
 	local function button(label, callback, fill)
@@ -53,13 +53,22 @@ local function offer(ui, card, key, w, y, active)
 			color = if fill then c.ink else nil,
 		})
 	end
-	if active then
+	if perk and access == true then
+		if key == "customers" then
+			local auto = ui.state.settings.autoPost
+			button(if auto then "Auto-post on" else "Auto-post off", function()
+				ui:send("setting", "autoPost")
+			end, if auto then c.aqua else c.tan)
+		else
+			button("Active", nil, c.mint)
+		end
+	elseif active then
 		button("In use", nil, c.mint)
-	elseif preview or access == true then
+	elseif not perk and (preview or access == true) then
 		button(if preview then "Try free" else "Equip", function()
 			ui:send("finish", key)
 		end, c.gold)
-	elseif access ~= false or type(spec.id) ~= "number" or spec.id <= 0 or spec.id % 1 ~= 0 then
+	elseif preview or access ~= false or type(spec.id) ~= "number" or spec.id <= 0 or spec.id % 1 ~= 0 then
 		button("Unavailable")
 	else
 		local loading = button("Checking…")
@@ -88,26 +97,14 @@ local function offer(ui, card, key, w, y, active)
 	end
 end
 
-function Boutique.draw(ui)
+local function themes(ui, p, w, h)
 	local a = ui.kit
-	local w, h = math.min(600, ui.w - 24), math.min(426, ui.h - 18)
-	local shade = a.frame(a.root, "Shade", -220, -220, ui.w + 440, ui.h + 440, c.dark)
-	shade.BackgroundTransparency = 0.46
-	local p = a:sheet(a.root, "Boutique", (ui.w - w) / 2, (ui.h - h) / 2, w, h, c.paper, 21, true)
-	a.fit(a.label(p, "Workbench themes", 18, 6, w - 90, 43, f.display, 30), 19)
-	a:cross(p, w, function()
-		ui:go()
-	end, c.tan)
-	local note = if preview
-		then "Studio preview · Free for this session"
-		else "Cosmetic passes · Buy once, keep forever"
-	a.fit(a.label(p, note, 19, 45, w - 86, 24, f.bold, 17, c.teal), 12)
-	local width, height = (w - 46) / 2, h - 150
+	local width, height = (w - 46) / 2, h - 160
 	local finish = ui.state.settings.finish
 	for i, key in ipairs({ "sunset", "deepsea" }) do
 		local spec = Catalog[key]
 		local active = finish == key and (preview or (ui.state.passes or {})[key] == true)
-		local card = a.frame(p, key, 16 + (i - 1) * (width + 14), 79, width, height, c.cream, 14)
+		local card = a.frame(p, key, 16 + (i - 1) * (width + 14), 89, width, height, c.cream, 14)
 		a.outline(card, if active then 3 else 1.5, if active then c.teal else c.rule)
 		sample(card, spec, width - 16, height - 150)
 		a.fit(a.center(card, spec.name, 5, height - 136, width - 10, 26, f.title, 22), 15)
@@ -141,6 +138,68 @@ function Boutique.draw(ui)
 			end,
 		{ fill = if classic then c.mint else c.tan, color = c.ink, size = 18 }
 	)
+end
+
+local function perks(ui, p, w, h)
+	local a = ui.kit
+	local width, height = w - 32, (h - 117) / 2
+	local compact = width < 420
+	local actionW = if compact then 146 else 190
+	for i, key in ipairs({ "customers", "vip" }) do
+		local spec = Catalog[key]
+		local owned = (ui.state.passes or {})[key] == true
+		local card = a.frame(p, key, 16, 89 + (i - 1) * (height + 12), width, height, c.cream, 14)
+		a.outline(card, if owned then 2.5 else 1.5, if owned then c.teal else c.rule)
+		local left = 13
+		if not compact then
+			local badge = a.frame(card, "Badge", left, 12, 46, 46, if i == 1 then c.sky else c.gold, 23)
+			a.icon(badge, if i == 1 then "clock" else "star", 6, 6, 34, c.deep)
+			left += 56
+		end
+		local titleW = width - left - actionW
+		a.fit(a.label(card, spec.name, left, 6, titleW, 32, f.display, 25), 16)
+		local status = if owned then (if preview then "Preview" else "Owned") else "Game pass"
+		a.label(card, status, left, 35, titleW, 22, f.bold, 15, c.teal)
+		local action = a.frame(card, "Action", width - actionW, 9, actionW, 50)
+		offer(ui, action, key, actionW, 0, false, true)
+		a.dash(card, 13, 66, width - 26)
+		local size = if height < 130 then 15 elseif compact then 17 else 19
+		a.label(card, spec.description, 13, 69, width - 26, height - 73, f.body, size, c.gray, nil, true)
+	end
+end
+
+function Boutique.draw(ui)
+	local a = ui.kit
+	local w, h = math.min(600, ui.w - 24), math.min(426, ui.h - 18)
+	local shade = a.frame(a.root, "Shade", -220, -220, ui.w + 440, ui.h + 440, c.dark)
+	shade.BackgroundTransparency = 0.46
+	local p = a:sheet(a.root, "Boutique", (ui.w - w) / 2, (ui.h - h) / 2, w, h, c.paper, 21, true)
+	local tabW = (w - a:touchSize(46) - 48) / 2
+	for i, name in ipairs({ "Perks", "Themes" }) do
+		local selected = (ui.boutiqueTab or "Perks") == name
+		local function switch()
+			ui:go("boutique", name)
+		end
+		a:button(p, name, name, 16 + (i - 1) * (tabW + 10), 10, tabW, 46, if selected then nil else switch, {
+			fill = if selected then c.deep else c.cream,
+			color = if selected then c.paper else c.ink,
+			size = 21,
+			border = false,
+		})
+	end
+	a:cross(p, w, function()
+		ui:go()
+	end, c.tan)
+	local note = if preview
+		then "Studio preview · Free for this session"
+		elseif ui.boutiqueTab == "Themes" then "Workbench themes · Buy once, keep forever"
+		else "Permanent perks · One-time purchase"
+	a.fit(a.label(p, note, 18, 59, w - 36, 24, f.bold, 16, c.teal), 12)
+	if ui.boutiqueTab == "Themes" then
+		themes(ui, p, w, h)
+	else
+		perks(ui, p, w, h)
+	end
 end
 
 return Boutique
