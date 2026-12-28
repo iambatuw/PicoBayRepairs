@@ -251,4 +251,6 @@ blender -b --python-exit-code 1 -P art/cast/neighbors.py -- --sculpt --final --n
 
 This writes the mesh data to `src/client/CoastalForms.luau`, editable scenes to `build/` and the lineup to `docs/neighbors.png`. Omit `--sculpt --final` to preview the fallback parts in `build/shelf.png`. Run `python art/bay/build.py` after changing the shop or harbor generators, then rebuild and check the place as above.
 
+Run `blender -b --factory-startup --python-exit-code 1 -P art/receiver.py` to regenerate the rear charging coil. It writes `build/ReceiverCoil.blend` and `src/client/ReceiverWinding.luau`. Rebuild the place after changing the winding.
+
 The game uses native Roblox objects and the free Roblox and ProSoundEffects effects referenced in [Foley](src/client/Foley.luau). Sound loads from Roblox during play.

@@ -1,5 +1,6 @@
 -- The receiver coil and upper cover are bonded. They lift as one part.
 local Build = require(script.Parent.Shape)
+local Sculpt = require(script.Parent.Parent.Sculpt)
 local box, disc, round, stamp = Build.box, Build.disc, Build.rounded, Build.stamp
 local cf, v = CFrame.new, Vector3.new
 local metal = Enum.Material.Metal
@@ -33,29 +34,26 @@ function Rear.shield(parent, device, l)
 	end
 	for _, s in { -1, 1 } do
 		box(m, "Pressure strip", s * 1.34, 0.011, -1.24, 0.2, 0.024, 1.16, "373B3F")
-		box(m, "Flex lead", s * 0.11, 0.018, -0.49, 0.134, 0.024, 0.47, "CA7D42", metal)
 	end
 	stamp(m, "Service", cf(0, 0.009, -1.41), 1.79, 0.26, string.upper(device.name), "BEC4CA")
 	round(m, "Heat spreader", 0, -0.021, 1.02, 3.45, 0.029, 3.59, 0.28, "21262A")
 	local z = 1.08
-	disc(m, "NFC rim", 0, 0.004, z, 3.31, 0.019, "484B50")
-	disc(m, "Ferrite", 0, 0.014, z, 3.24, 0.019, "10161B")
-	for i = 0, 19 do
-		disc(
-			m,
-			"Receiver winding",
-			0,
-			0.023 + i * 0.0026,
-			z,
-			3.04 - 0.065 * i,
-			0.011,
-			if i % 2 == 1 then "72391F" elseif i % 4 == 0 then "E4A366" else "CC7940",
-			metal
-		)
+	round(m, "Polyimide feed", 0, 0.017, z - 1.63, 0.46, 0.024, 0.64, 0.08, "8A4A23")
+	for _, s in { -1, 1 } do
+		box(m, "Conductor trace", s * 0.085, 0.031, z - 1.66, 0.043, 0.005, 0.38, "DA995E", metal)
+		box(m, "Gold contact", s * 0.085, 0.033, z - 1.83, 0.10, 0.008, 0.12, "E9BF73", metal)
 	end
-	disc(m, "Core", 0, 0.077, z, 1.75, 0.013, "181D21")
-	disc(m, "Flux sheet", 0, 0.084, z, 1.5, 0.012, "292F33")
-	stamp(m, "Winding code", cf(0, 0.095, z), 0.89, 0.16, "NFC   /   RX", "989F9F", Enum.Font.Code)
+	disc(m, "Graphite carrier", 0, 0.006, z, 3.29, 0.018, "535B60")
+	disc(m, "Ferrite backing", 0, 0.018, z, 3.20, 0.014, "161C22")
+	if not Sculpt.receiver(m, cf(0, 0.042, z)) then
+		for i = 0, 13 do
+			disc(m, "Receiver winding", 0, 0.024 + i * 0.003, z, 3 - 0.092 * i, 0.006,
+				if i % 2 == 0 then "C38357" else "35231C", metal)
+		end
+	end
+	disc(m, "Center insulation", 0, 0.058, z, 1.51, 0.013, "202A32")
+	stamp(m, "Receiver marking", cf(0, 0.068, z - 0.018), 0.68, 0.31, "RX", "82959D", Enum.Font.GothamMedium)
+	box(m, "Receiver index", 0, 0.067, z + 0.25, 0.28, 0.003, 0.023, "566872")
 	return m
 end
 

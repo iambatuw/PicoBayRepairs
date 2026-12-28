@@ -46,6 +46,8 @@ local bark = load(forms.Bark, false)
 local lock = load(forms.Lock, false)
 local cross = load(forms.Fastener, false)
 local blade = load(forms.Slotted, false)
+local receiverForm = require(script.Parent.ReceiverWinding)
+local receiver = load(receiverForm, false)
 local wood = { Bark = true, Branch = true, Fork = true, Twig = true }
 local leaves =
 	{ ["Needle bed"] = true, Spray = true, ["New growth"] = true, Crown = true, ["Sunlit tips"] = true }
@@ -92,6 +94,20 @@ function Sculpt.fastener(parent, frame, slotted)
 	part.Size = Vector3.new(0.329, 0.1, 0.329)
 	part.CFrame = frame
 	part.Parent = parent
+	return true
+end
+function Sculpt.receiver(parent, frame)
+	if not receiver then
+		return false
+	end
+	local winding = receiver:Clone()
+	winding.Name = "Copper winding"
+	winding.Material = Enum.Material.Metal
+	winding.Color = Color3.fromRGB(206, 132, 82)
+	winding.Size = receiverForm.size
+	winding.CFrame = frame * CFrame.new(receiverForm.offset)
+	winding.CastShadow = false
+	winding.Parent = parent
 	return true
 end
 function Sculpt.lock(base)
