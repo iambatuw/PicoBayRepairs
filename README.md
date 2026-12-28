@@ -17,7 +17,7 @@
 
 - [ ] **Characters in motion.** Check the new finger positions as each customer offers and takes back the phone. Watch for gaps at the neck, clipping under hats and folds that collapse during walks. Compare with real-world photo references.
 - [ ] **Studio review.** Compare doorway, counter and bench views with the previous build. Check the trees through the windows, shadows, remaining prop scale, frame time and fallback geometry with editable meshes disabled.
-- [ ] **Repair camera.** Run [the Studio bench checks](tools/studio_bench.luau) and check both drive patterns at gameplay zoom.
+- [x] **Repair camera.** Ran [the Studio bench checks](tools/studio_bench.luau) and verified that all five Ray Mini fasteners, including both drive patterns, are visible at gameplay zoom on desktop.
 
 ## The game
 
