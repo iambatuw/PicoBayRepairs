@@ -275,7 +275,7 @@ local function animateVisitor(rig, path, dt, still)
 	local side = if returning then 1 else -1
 	local rest = CF(-side * 0.206, 0.206, 0.122)
 		* rotate(-0.214 - 0.246 * (admire + check), -side * 0.126, -side * 0.103)
-	local edge = rest * CF(side * 0.244, -0.214, 0.097)
+	local edge = rest * CF(side * 0.297, -0.214, 0.112)
 	rig.grip:PivotTo(heldBy * CFrame.identity:Lerp(edge, hold))
 	if rig.payment then
 		if send < 1 then

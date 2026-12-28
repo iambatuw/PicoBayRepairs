@@ -29,7 +29,9 @@ sc.render.engine='CYCLES'
 sc.render.threads_mode='FIXED'
 sc.render.threads=8
 sc.cycles.samples=6 if "--final" in sys.argv else 2
-sc.cycles.use_denoising=True
+sc.cycles.use_denoising="--no-denoise" not in sys.argv
+if not sc.cycles.use_denoising:
+    sc.cycles.samples=24
 sc.cycles.max_bounces=2
 sc.cycles.diffuse_bounces=1
 sc.cycles.glossy_bounces=1
@@ -87,8 +89,23 @@ def shape(kind):
 
 axis=Matrix.Rotation(math.pi/2,4,'X')
 
+# Apply the same substitutions as Sculpt.luau. The mock exports native parts.
+forms = {"Face":"Face", "Sweep":"Lock", "Sleeve":"Cloth", "Pants":"Cloth", "Trouser":"Cloth"}
+if "--sculpt" in sys.argv:
+    with bpy.data.libraries.load(str(Path.cwd()/"build/CoastalForms.blend")) as (source, target):
+        target.meshes = sorted(set(forms.values()))
+    for mesh in target.meshes:
+        # Roblox fits each mesh's bounding box to the original part.
+        mesh.transform(axis.inverted())
+        low = Vector([min(v.co[i] for v in mesh.vertices) for i in range(3)])
+        high = Vector([max(v.co[i] for v in mesh.vertices) for i in range(3)])
+        mesh.transform(Matrix.Diagonal((*[1/d for d in high-low],1)) @ Matrix.Translation(-(low+high)/2))
+        meshes[mesh.name] = mesh
+
 # Pico Bay's display shelves, measured in studs.
 def piece(name,shape_id,hex,transform):
+    if "--sculpt" in sys.argv and shape_id=="ball" and name in forms:
+        shape_id=forms[name]
     obj=bpy.data.objects.new(name,shape(shape_id))
     sc.collection.objects.link(obj)
     obj.matrix_world=transform
@@ -108,7 +125,10 @@ def plank(x,y,z,w,d,h,color,bevel=.035):
     obj.visible_shadow=False
     return obj
 
-font=bpy.data.fonts.load("C:/Windows/Fonts/seguibl.ttf")
+font_path=Path("C:/Windows/Fonts/seguibl.ttf")
+if not font_path.exists():
+    font_path=Path("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf")
+font=bpy.data.fonts.load(str(font_path))
 def sign(name,x,z,color):
     curve=bpy.data.curves.new(name,'FONT')
     curve.body=name
@@ -177,4 +197,6 @@ rim.rotation_euler=(-rim.location).to_track_quat('-Z','Y').to_euler()
 rim.data.color=(1,.88,.78)
 rim.data.energy=.8
 sc.render.filepath=str(Path.cwd()/('docs/neighbors.png' if "--final" in sys.argv else 'build/shelf.png'))
+if "--sculpt" in sys.argv:
+    bpy.ops.wm.save_as_mainfile(filepath=str(Path.cwd()/"build/Neighbors.blend"),compress=True)
 bpy.ops.render.render(write_still=True)

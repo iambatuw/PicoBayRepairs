@@ -62,11 +62,11 @@ function Bench:step(dt)
 		self.scene:motion(dt)
 	end
 	if self.tool then
-		local contact, orientation, spin = self.aim, nil, nil
+		local contact, orientation, spin, slotted = self.aim, nil, nil, nil
 		if self.down then
-			contact, orientation, spin = self.scene:grasp(self.aim)
+			contact, orientation, spin, slotted = self.scene:grasp(self.aim)
 		end
-		self.tool:step(dt, contact, self.down, orientation, spin)
+		self.tool:step(dt, contact, self.down, orientation, spin, slotted)
 	end
 end
 

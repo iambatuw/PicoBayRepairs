@@ -154,7 +154,9 @@ def speakers(parent, pos):
 
 def task_lamp(parent, pos, rot=O, tint=SUN, on=True):
     l = parent.sub("Anglepoise", pos, rot)
-    l.disk("Foot", (0, .08, 0), .43, .16, INK)
+    l.disk("Rubber sole", (0, .021, 0), .405, .042, INK)
+    l.disk("Foot", (0, .101, 0), .43, .118, STEEL)
+    l.disk("Pivot", (0, .233, 0), .138, .17, INK)
     l.disk("Pad", (0, .173, 0), .371, .086, tint)
     for a, b in (((0, .11, 0), (-.46, 1.47, 0)), ((-.46, 1.47, 0), (.52, 2.33, 0))):
         for z in (-.074, .074):
@@ -174,13 +176,19 @@ def task_lamp(parent, pos, rot=O, tint=SUN, on=True):
 def wall_clock(parent, pos, rim=MELON):
     g = parent.sub("Wall clock", pos)
     g.disk("Case", O, 1.115, .285, rim, "z")
-    g.disk("Glass", (0, 0, .155), .966, .05, MILK, "z")
+    g.disk("Dial", (0, 0, .155), .991, .05, MILK, "z")
+    # Overlapping chords leave the dial below the rolled lip.
+    for i in range(32):
+        a = radians(i*11.25)
+        g.box("Enamel lip", (1.024*sin(a), 1.024*cos(a), .207),
+              (.208, .146, .146), rim, (0, 0, -i*11.25))
+    g.disk("Spindle", (0, 0, .211), .112, .062, INK, "z")
     for i in range(12):
         a = radians(i * 30)
         g.box("Hour", (.804*sin(a), .804*cos(a), .186),
               (.069, .184 if i%3==0 else .089, .026), TEAL, (0, 0, -i*30))
-    g.rod("Hour hand", (0, 0, .217), (-.399, .291, .217), .057, INK)
-    g.rod("Minute hand", (0, 0, .228), (.39, .613, .228), .046, INK)
+    g.rod("Hour hand", (0, 0, .217), (-.399, .291, .217), .035, INK)
+    g.rod("Minute hand", (0, 0, .228), (.39, .613, .228), .028, INK)
     g.box("Seconds", (0, .299, .253), (.036, .925, .018), POPPY)
     g.disk("Pin", (0, 0, .246), .088, .06, MELON, "z")
 

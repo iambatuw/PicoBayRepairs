@@ -1,4 +1,5 @@
 local Devices = require(game:GetService("ReplicatedStorage").Shared.Devices)
+local Sculpt = require(script.Parent.Parent.Sculpt)
 local Build = require(script.Parent.Shape)
 local Display = require(script.Parent.Display)
 local Rear = require(script.Parent.Rear)
@@ -901,11 +902,18 @@ function Phone.build(parent, job)
 		disc(shield, "Countersink", x, 0.014, z, 0.362, 0.014, "070D12")
 		local screw = Build.model(parent, "Screw " .. i, cf(x, 0, z))
 		disc(screw, "Thread", x, -0.13, z, 0.125, 0.247, graphite, metal)
-		disc(screw, "Screw head", x, 0.019, z, 0.329, 0.095, alloy, metal)
-		disc(screw, "Bevel", x, 0.065, z, 0.285, 0.016, "909FAB", metal)
-		for a = 0, 1 do
-			local slot = box(screw, "Driver slot", x, 0.074, z, 0.242, 0.029, 0.058, "182431")
-			slot.CFrame *= rot(0, a * math.pi / 2 + i * 0.307, 0)
+		local phase = i * 0.307
+		local slotted = i % 2 == 0
+		screw:SetAttribute("Slotted", slotted)
+		local recessed = Sculpt.fastener(screw, cf(x, 0.037, z) * rot(0, phase, 0), slotted)
+		if not recessed then
+			disc(screw, "Screw head", x, 0.034, z, 0.329, 0.077, alloy, metal)
+			disc(screw, "Bevel", x, 0.076, z, 0.285, 0.016, "909FAB", metal)
+		end
+		for a = 0, (if slotted then 0 else 1) do
+			local y = if recessed then 0.056 else 0.085
+			local slot = box(screw, "Driver slot", x, y, z, 0.236, 0.004, 0.059, "182431")
+			slot.CFrame *= rot(0, a * math.pi / 2 + phase, 0)
 		end
 		phone.screws[i] = screw
 	end

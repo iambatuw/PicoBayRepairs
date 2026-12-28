@@ -203,15 +203,18 @@ def tree(parent, pos, s, seed=2):
         b.rod("Branch", O, fork, s*(.16-.015*i), "995D40", mat="wood")
         b.rod("Fork", fork, point(span, rise, -.28), .098*s, "AC6D43", mat="wood")
         b.rod("Twig", fork, point(span*.64, rise+.34, .67), .076*s, "AC6D43", mat="wood")
+        # Keep the fork covered but break the repeated silhouette on the windward edge.
+        spread = rng.uniform(.79, 1.13)
+        pitch = rng.uniform(-17, 18)
         k = i//2
-        b.ball("Needle bed", point(span*.81, rise, 0), point(2.88, 1.39, 2.42),
+        b.ball("Needle bed", point(span*.81, rise, 0), point(2.88, 1.39*spread, 2.42),
                palette[k], (4, 16, 12))
-        b.ball("Spray", point(span*.57, rise+.48, .6), point(2.04, 1.67, 1.84),
-               palette[k+1], (7, -8, -14), shadow=False)
+        b.ball("Spray", point(span*.57, rise+.48, .6), point(2.04*spread, 1.67, 1.84),
+               palette[k+1], (pitch, -8, -14), shadow=False)
         b.ball("Spray", point(span, rise+.43, -.56), point(2.27, 1.49, 1.91),
                palette[k+1], (6, 14, 19), shadow=False)
-        b.ball("New growth", point(span+.47, rise+.72, .23), point(1.71, 1.24, 1.51),
-               palette[k+2], (-12, 22, 26), shadow=False)
+        b.ball("New growth", point(span+.47, rise+.72, .23), point(1.71*spread, 1.24*spread, 1.51*spread),
+               palette[k+2], (-12, 22, 26+pitch), shadow=False)
 
     x, y, z = joints[-1]
     g.ball("Crown", (x, y, z), point(3.46, 2.42, 3.23), palette[2], (0, 19, 17))

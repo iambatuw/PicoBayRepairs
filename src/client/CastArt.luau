@@ -181,7 +181,21 @@ local looks = {
 
 local function hair(head, id, dark, mid)
 	local bob = id == 1 or id == 6
-	oval(head, "Hair", dark, 0, 0.14, -0.205, 2.19, 2.12, 1.89)
+	local covered = id == 1 or id == 3 or id == 7
+	oval(head, "Hair", dark, 0, if covered then 0.04 else 0.14, -0.205, 2.19, if covered then 1.88 else 2.12, 1.89)
+	-- Sweep away from an off-centre part, following the forehead.
+	local part = if id % 2 == 0 then -0.17 else 0.16
+	for i = -3, 3 do
+		local x = i * 0.248
+		local side = if x < part then -1 else 1
+		local y = (if covered then 0.518 else 0.628) - 0.206 * x * x
+		local z = 0.92 * math.sqrt(1 - x * x - y * y)
+		local strand = oval(head, "Sweep", if i % 3 == 0 then mid else dark,
+			x, y, z, 0.345, if covered then 0.343 else 0.488, 0.363, tilt(-18, x * 38, side * 38))
+		if Sculpt then
+			Sculpt.lock(strand)
+		end
+	end
 	if bob then
 		oval(head, "Bob", dark, 0, -0.23, -0.43, 2.22, 1.82, 1.44)
 	end
@@ -196,7 +210,7 @@ local function hair(head, id, dark, mid)
 	if id == 2 or id == 4 then
 		-- A row of soft curls, with staggered size and depth.
 		for i = -2, 2 do
-			local r = 0.57 + (i % 2) * 0.13
+			local r = 0.604 + 0.092 * math.sin(i * 2.37 + id)
 			oval(
 				head,
 				"Curl",
@@ -205,8 +219,9 @@ local function hair(head, id, dark, mid)
 				0.68 - 0.077 * math.abs(i),
 				0.673 - i ^ 2 * 0.065,
 				r,
-				r * 0.95,
-				r
+				r * (1 + 0.07 * i),
+				r,
+				tilt(-11, 0, i * 17)
 			)
 		end
 		if id == 2 then
@@ -522,7 +537,7 @@ local function makeHead(rig, id, look, worried)
 			head,
 			"Brow",
 			dark,
-			surface(radius, s * 0.375, browY, 0.002) * tilt(0, 0, s * (if worried then -16 else -5)),
+			surface(radius, s * 0.375, browY, 0.002) * tilt(0, 0, s * (if worried then -19 else -6) + (id % 3 - 1) * 4),
 			0.227,
 			0.072,
 			0.084,
@@ -770,9 +785,7 @@ function Art.person(id, portrait, worried)
 	makeHead(rig, id, look, worried)
 	makeBody(rig, id, look)
 	if not portrait then
-		if id <= 8 then
-			rig.head:ScaleTo(if id == 7 then 0.725 else 0.76)
-		end
+		rig.head:ScaleTo(if id > 8 then 0.868 elseif id == 7 then 0.705 else 0.735)
 		rig.limbs = { [-1] = limbs(rig, look, -1), [1] = limbs(rig, look, 1) }
 		rig.shadow = oval(rig.model, "Contact shadow", "3C3343", 0, 0, 0, 1.915, 0.022, 1.073)
 		rig.shadow.Transparency = 0.75
@@ -893,8 +906,10 @@ end
 function Art.grip(rig)
 	local grip = group(rig.model, "Grip")
 	local skin = (looks[rig.id] or looks[1])[2]
-	for i = 1, 2 do
-		oval(grip, "Fingertip", skin, 0, 0.054 - (i - 1) * 0.096, 0, 0.178, 0.121, 0.235, tilt(-9, 0, 0))
+	for i = -1, 1 do
+		local y = i * 0.096
+		oval(grip, "Knuckle", skin, 0, y, -0.057, 0.139, 0.105, 0.194, tilt(i * 6, 0, 0))
+		oval(grip, "Fingertip", skin, 0, y, 0.033, 0.175 - i * i * 0.024, 0.102, 0.109)
 	end
 	return grip
 end

@@ -43,6 +43,9 @@ local canopy = load(forms.Spray, true)
 local face = load(forms.Face, false)
 local cloth = load(forms.Cloth, false)
 local bark = load(forms.Bark, false)
+local lock = load(forms.Lock, false)
+local cross = load(forms.Fastener, false)
+local blade = load(forms.Slotted, false)
 local wood = { Bark = true, Branch = true, Fork = true, Twig = true }
 local leaves =
 	{ ["Needle bed"] = true, Spray = true, ["New growth"] = true, Crown = true, ["Sunlit tips"] = true }
@@ -76,6 +79,23 @@ local function fit(base, prototype)
 	part.Color = base.Color
 	part.Parent = base.Parent
 	base:Destroy()
+end
+function Sculpt.fastener(parent, frame, slotted)
+	local fastener = if slotted then blade else cross
+	if not fastener then
+		return false
+	end
+	local part = fastener:Clone()
+	part.Name = "Screw head"
+	part.Material = Enum.Material.Metal
+	part.Color = Color3.fromRGB(191, 206, 213)
+	part.Size = Vector3.new(0.329, 0.1, 0.329)
+	part.CFrame = frame
+	part.Parent = parent
+	return true
+end
+function Sculpt.lock(base)
+	fit(base, lock)
 end
 function Sculpt.face(head)
 	fit(head.Face, face)

@@ -58,14 +58,20 @@ local function hotAir(m, pro)
 end
 
 local function driver(m, pro)
-	barrel(m, "Driver tip", 0, 0.126, 0.122, carbon, metal)
+	-- Cross wings clear the 0.238 by 0.060 socket, including at full depth.
+	for i = 0, 1 do
+		local wing = box(m, if i == 0 then "Blade" else "Cross wing", 0.034, 0, 0, 0.068, 0.222, 0.051, titanium, metal)
+		wing.CFrame *= rot(i * math.pi / 2, 0, 0)
+	end
+	barrel(m, "Bit shoulder", 0.068, 0.126, 0.156, carbon, metal)
 	barrel(m, "Bit", 0.126, 0.945, 0.193, steel, metal)
 	barrel(m, "Chuck", 0.905, 1.379, 0.323, titanium, metal)
 	ribs(m, 1.022, 3, 0.09, 0.337, carbon)
 	local tint = if pro then "55DCCA" else gold
 	barrel(m, "Cap", 1.363, 1.622, 0.431, tint)
 	barrel(m, "Precision grip", 1.611, 3.78, 0.568, carbon)
-	ribs(m, 1.706, 5, 0.121, 0.589, titanium)
+	ribs(m, 1.706, 8, 0.081, 0.589, titanium)
+	ribs(m, 3.354, 3, 0.05, 0.584, titanium)
 	for i = 1, 6 do
 		local a = i * math.pi / 3
 		local p = box(
@@ -271,7 +277,7 @@ local function flow(self, pos, down)
 	end
 end
 
-function Tools:step(dt, worldPoint, down, orientation, spin)
+function Tools:step(dt, worldPoint, down, orientation, spin, slotted)
 	self.clock += dt
 	self.contactTime = if down then (self.contactTime or 0) + dt else 0
 	local kind = self.kind
@@ -314,6 +320,7 @@ function Tools:step(dt, worldPoint, down, orientation, spin)
 	end
 	if spin then
 		self.spin = spin
+		self.grip["Cross wing"].Transparency = if slotted then 1 else 0
 	end
 	if self.jaws then
 		for sign, jaw in self.jaws do
@@ -321,7 +328,15 @@ function Tools:step(dt, worldPoint, down, orientation, spin)
 			jaw:PivotTo(self.grip:GetPivot() * cf(2.973, 0, 0) * rot(0, sign * gap, 0))
 		end
 	end
-	local tilt = rot(0, self.heading, 0)
+	-- The bit's local X maps to world Y. Applying the handle heading here
+	-- would rotate the wings a second time relative to the socket.
+	local engaged = kind == "driver" and down and spin ~= nil
+	if engaged then
+		aim = goal
+		self.position = aim
+		pitch = math.pi / 2
+	end
+	local tilt = if engaged then CFrame.identity else rot(0, self.heading, 0)
 	self.grip:PivotTo(
 		cf(aim) * (orientation or CFrame.identity) * tilt * rot(0, 0, pitch) * rot(self.spin, 0, 0)
 	)

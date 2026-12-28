@@ -113,6 +113,21 @@ local function exercise(i, device, fault, overhaul)
 			if step.seconds then
 				state.progress[id] = 0.5
 				draw(state, point.position)
+				if step.kind == "unscrew" or step.kind == "screw" then
+					local screw = bench.scene.phone.screws[j]
+					local grip = bench.tool.grip
+					local slot = screw["Driver slot"]
+					local tip = grip:GetPivot()
+					local offset = slot.CFrame:PointToObjectSpace(tip.Position)
+					assert(math.abs(offset.X) + math.abs(offset.Z) < 0.001, "Driver off center")
+					assert(math.abs(offset.Y) < 0.005, "Bit above socket")
+					assert(tip.XVector.Y > 0.999, "Tilted shaft")
+					local blade = grip.Blade.CFrame.YVector
+					local slotted = screw:GetAttribute("Slotted")
+					assert((grip["Cross wing"].Transparency == 1) == slotted, "Wrong bit")
+					local alignment = math.abs(blade:Dot(slot.CFrame.XVector))
+					assert(alignment > 0.999 or (not slotted and alignment < 0.001), "Bit slipped")
+				end
 				if not overhaul and i == 1 and step.kind == "heat" and j == 2 then
 					local original = state.job.finish
 					changeFinish(state, "sunset")

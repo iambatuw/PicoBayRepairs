@@ -190,12 +190,14 @@ def shelves():
     for row in range(3):
         y = 1.361+row*1.454
         rack.box("Shelf", (0, y, .704), (4.212, .137, .939), BEECH)
+        rack.rod("Rounded nosing", (-2.1, y, 1.175), (2.1, y, 1.175), .069, OAK, mat="wood")
         rack.box("Light", (0, y-.087, 1.074), (3.884, .058, .099), MILK, mat="glow")
         for j in range(4):
             case = rack.sub("Case", ((j-1.5)*.956, y+.736, .781), (-12, 0, 0))
             c = (MELON, POPPY, PINK, SUN, MINT, JADE, TEAL, BLUE, VIOLET, BLUE, TANGERINE, MELON)[4*row+j]
             case.tablet("Cover", O, (.702, 1.215, .144), .126, c, shadow=False)
-            case.disk("Camera opening", (.166, .365, .083), .129, .029, INK, "z")
+            case.disk("Raised bezel", (.166, .365, .083), .145, .035, CREAM, "z")
+            case.disk("Camera opening", (.166, .365, .103), .115, .029, INK, "z")
             case.disk("Seal", (0, -.063, .088), .176, .031, MILK, "z")
     return g
 

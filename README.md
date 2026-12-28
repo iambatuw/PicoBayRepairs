@@ -2,17 +2,22 @@
 
 **A Roblox repair sim by [iambatuw](https://github.com/iambatuw)**
 
+## Art update and remaining checks
+
+**Verification status.** The Rojo build and offline Luau checks passed. Roblox Studio was unavailable for this update. The Studio bench test, animation and handoff review, in-game camera and shadow checks, frame timing and fallback model review are still pending. The lineup below is a Blender render.
+
+[See the Blender lineup](docs/neighbors.png) with all eight customers, both employees and three companions.
+
+- [x] **Characters and hair.** Adjust head proportions and facial contours, add folds around the joints, vary the curls and sweep tapered locks away from the part.
+- [x] **Harbor trees.** Increase trunk taper and vary the spread, tilt and density of the branches and leaf clusters.
+- [x] **Phone screws and tools.** Fit slotted and cross bits to recessed, beveled heads. Align the shaft with the screw axis during turns and add grip ribs.
+- [x] **Shop details.** Set the dial behind a raised rim, add lamp pivots and rubber feet, round the shelf fronts and raise the camera bezels on the case display.
+
 ## To do
 
-The next art update will build on the [current characters and trees](#neighbors-and-harbor). Use Blender MCP, real-world photo references and the character, hair and vegetation modeling skills for this work.
-
-- [ ] **Customers and staff.** Rebuild the full figures in Blender with more natural proportions, expressive faces and clothing that folds at the joints. Shape the fingers around the phone and check the grip as each customer hands it over.
-- [ ] **Hair.** Give each style a hairline, a part and a direction of growth. Vary the size and shape of curls, taper the ends and fit the hair under hats without clipping.
-- [ ] **Harbor trees.** Taper trunks into branching limbs and vary the density of leaf clusters. Check the view through the shop windows for sharp edges, dark patches and repeated shapes.
-- [ ] **Phone screws.** Model beveled heads and recessed drive patterns. Match each recess to its driver bit and keep it legible at the repair camera’s zoom level.
-- [ ] **Screwdrivers and bench tools.** Add textured grips, metal shafts and distinct bit profiles. Keep the tip centered in the screw throughout each turn.
-- [ ] **Wall clock and shop props.** Start with a recessed dial, raised rim and separate hands. Review the lamps, shelves, displays and remaining props for believable scale, materials and edge detail.
-- [ ] **Studio review.** Compare the new models with the current ones from the doorway, counter and repair bench. Check walking and handoff animations, shadows, frame time and the fallback models.
+- [ ] **Characters in motion.** Check the new finger positions as each customer offers and takes back the phone. Watch for gaps at the neck, clipping under hats and folds that collapse during walks. Compare with real-world photo references.
+- [ ] **Studio review.** Compare doorway, counter and bench views with the previous build. Check the trees through the windows, shadows, remaining prop scale, frame time and fallback geometry with editable meshes disabled.
+- [ ] **Repair camera.** Run [the Studio bench checks](tools/studio_bench.luau) and check both drive patterns at gameplay zoom.
 
 ## The game
 
@@ -189,9 +194,9 @@ Choose **Repair only** to skip the sale. Starting a fitting uses one item. Finis
 
 ![Eight visitors in the Studio character review](docs/customers.jpg)
 
-The [harbor tree](docs/coastal-tree.jpg) uses bent branches and layered leaf sprays. Blender supplies the face, cloth, leaves and bark. [The generator](art/sculpt.py) writes the mesh data already included in the game. Blender is optional for playing. Studio uses a shared mesh for each shape. If editable meshes are unavailable, the game keeps the built-in models.
+The [harbor tree](docs/coastal-tree.jpg) uses bent branches and layered leaf sprays. Blender supplies the face, hair, cloth, leaves, bark and screw heads. [The generator](art/sculpt.py) writes the mesh data already included in the game. Blender is optional for playing. Studio uses a shared mesh for each shape. If editable meshes are unavailable, the game keeps the built-in models.
 
-[Earlier character lineup with both employees and the three buddies](docs/neighbors.png)
+[Blender character lineup with both employees and the three buddies](docs/neighbors.png)
 
 ## Controls
 
@@ -236,4 +241,14 @@ Local Studio sessions start fresh and never write to a live profile. In a publis
 
 ### Assets
 
-The character lineup uses the game’s own geometry. To reproduce it on Windows, run `pwsh -File art/cast/ensemble.ps1` with Luau on PATH, then `blender --background --python art/cast/neighbors.py -- --final` with Blender 5.3 and Segoe UI Black installed. The game uses native Roblox objects and the free Roblox and ProSoundEffects effects referenced in [Foley](src/client/Foley.luau). Sound loads from Roblox during play.
+To rebuild the Blender assets and lineup from the repository root, run the following with Luau, Python and Blender on PATH. The renderer uses Segoe UI Black on Windows or DejaVu Sans Bold on Linux.
+
+```sh
+blender -b --python-exit-code 1 -P art/sculpt.py
+python tools/lineup.py
+blender -b --python-exit-code 1 -P art/cast/neighbors.py -- --sculpt --final --no-denoise
+```
+
+This writes the mesh data to `src/client/CoastalForms.luau`, editable scenes to `build/` and the lineup to `docs/neighbors.png`. Omit `--sculpt --final` to preview the fallback parts in `build/shelf.png`. Run `python art/bay/build.py` after changing the shop or harbor generators, then rebuild and check the place as above.
+
+The game uses native Roblox objects and the free Roblox and ProSoundEffects effects referenced in [Foley](src/client/Foley.luau). Sound loads from Roblox during play.

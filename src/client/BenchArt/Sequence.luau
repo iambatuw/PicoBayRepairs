@@ -474,7 +474,9 @@ function Sequence:grasp(point)
 		if amount(self.progress, "s" .. index) < 1 then
 			local screw = self.phone.screws[index]:GetPivot()
 			local spin = math.atan2(-screw.XVector.Z, screw.XVector.X) + index * 0.307
-			return screw.Position + v(0, 0.087, 0), nil, spin
+			local model = self.phone.screws[index]
+			local depth = if model["Screw head"]:IsA("MeshPart") then 0.059 else 0.087
+			return screw.Position + v(0, depth, 0), nil, spin, model:GetAttribute("Slotted")
 		end
 	elseif kind == "plug" or kind == "unplug" then
 		local id = if step.part == "battery" then "power" else "ribbon"
